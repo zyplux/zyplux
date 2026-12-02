@@ -28,7 +28,7 @@
     "cz": "node apps/cz/src/index.ts",
     "lint:mermaid": "pnpm run --silent cz lint-mermaid",
     "release:prepare": "uv run airlock prepare",
-    "skills:refresh": "skills experimental_install",
+    "skills:install": "skills experimental_install",
     "prepare": "test ! -e .git || lefthook install",
     "lint:workflows": "actionlint -shellcheck 'uv run --no-sync shellcheck' -pyflakes 'uv run --no-sync pyflakes'"
   },

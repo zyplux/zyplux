@@ -51,8 +51,3 @@ hash = "sha256:v2:9fb4f508fd5b80a6e1f3a07d729af7f6980ef5626296cb6c1c0ab547f7f66a
 manifest = "apps/clipy/pyproject.toml"
 hash = "sha256:v2:98b54f6187c1971f005c036363e465b35a75d3d5ebd9ad2cb4484a702228716b"
 depends_on = ["airlock", "cerberus"]
-
-[config-to-kv]
-kind = "action"
-manifest = "apps/action-config-to-kv/pyproject.toml"
-hash = "sha256:89bd33243becbf6e35c67b0925084d2bef03a78dd82219a55fb17d1d9c750b6c"
