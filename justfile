@@ -102,5 +102,5 @@ totchef:
     uv run totchef up --recipe apps/totchef/examples/totchef_recipe.toml
 
 # Install the skills recorded in skills-lock.json.
-skills:
+install-skills:
     pnpm run skills:install

@@ -6,16 +6,16 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "networkx>=3.7",
-    "pydantic>=2.14.3",
-    "pyyaml>=6.0.3",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
     "rust-just>=1.59.0",
     "semantic-version>=2.10.0",
-    "tree-sitter>=0.26.1",
+    "tree-sitter>=0.27.0",
     "tree-sitter-bash>=0.25.1",
     "tree-sitter-python>=0.25.0",
     "tree-sitter-typescript>=0.23.2",
-    "typer>=0.29.2",
-    "zyplux-airlock>=2.2.4",
+    "typer>=0.29.3",
+    "zyplux-airlock>=2.2.5",
 ]
 
 [project.scripts]

@@ -6,11 +6,11 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "26.13.1",
+      "version": "26.14.0",
       "onFail": "download"
     }
   },
-  "packageManager": "pnpm@12.21.0",
+  "packageManager": "pnpm@12.26.0",
   "scripts": {
     "knip": "knip",
     "format": "pnpm run format:prettier && pnpm run format:md && pnpm run format:py",
@@ -33,6 +33,7 @@
     "lint:workflows": "actionlint -shellcheck 'uv run --no-sync shellcheck' -pyflakes 'uv run --no-sync pyflakes'"
   },
   "devDependencies": {
+    "@kjanat/actionlint": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-istanbul": "catalog:",
     "@zyplux/eslint-config": "workspace:*",
@@ -44,7 +45,6 @@
     "prettier": "catalog:",
     "skills": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:",
-    "@kjanat/actionlint": "catalog:"
+    "vitest": "catalog:"
   }
 }
