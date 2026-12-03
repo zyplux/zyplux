@@ -101,6 +101,6 @@ dump-rules:
 totchef:
     uv run totchef up --recipe apps/totchef/examples/totchef_recipe.toml
 
-# Refresh every skill in skills-lock.json from its upstream source.
-bump-skills:
-    pnpm run skills:refresh
+# Install the skills recorded in skills-lock.json.
+install-skills:
+    pnpm run skills:install

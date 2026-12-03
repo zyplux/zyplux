@@ -37,6 +37,10 @@
   dir: apps/cz
   intents:
     - optique-patch
+'@zyplux/cz@1.0.2':
+  dir: apps/cz
+  intents:
+    - cz-optique-1-4
 '@zyplux/eslint-config@0.12.2':
   dir: packages/eslint-config
   intents:
@@ -57,6 +61,10 @@
   dir: packages/eslint-config
   intents:
     - eslint-plugins
+'@zyplux/eslint-config@0.12.7':
+  dir: packages/eslint-config
+  intents:
+    - eslint-plugin-upgrades
 '@zyplux/spectra@0.4.0':
   dir: packages/spectra
   intents:
@@ -69,6 +77,10 @@
   dir: packages/spectra
   intents:
     - spawn-options
+'@zyplux/spectra@0.4.3':
+  dir: packages/spectra
+  intents:
+    - spectra-vitest-patch
 '@zyplux/util@0.9.4':
   dir: packages/util-ts
   intents:
@@ -85,6 +97,10 @@ totchef@0.0.12:
   dir: apps/totchef
   intents:
     - apt-report
+totchef@0.0.13:
+  dir: apps/totchef
+  intents:
+    - totchef-report-contract
 zyplux-airlock@2.0.0:
   dir: apps/airlock
   intents:
@@ -126,6 +142,10 @@ zyplux-airlock@2.2.5:
   dir: apps/airlock
   intents:
     - airlock-typer
+zyplux-airlock@2.2.6:
+  dir: apps/airlock
+  intents:
+    - airlock-runtime-upgrades
 zyplux-cerberus@0.25.1:
   dir: apps/cerberus
   intents:
@@ -195,6 +215,10 @@ zyplux-cerberus@0.29.2:
   dir: apps/cerberus
   intents:
     - fallow-3-43-2
+zyplux-cerberus@0.29.3:
+  dir: apps/cerberus
+  intents:
+    - cerberus-fallow-3-52
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:
@@ -219,6 +243,10 @@ zyplux-clipy@0.2.2:
   dir: apps/clipy
   intents:
     - clipy-dependencies
+zyplux-clipy@0.2.3:
+  dir: apps/clipy
+  intents:
+    - clipy-runtime-upgrades
 zyplux-config-to-kv@1.0.1:
   dir: apps/action-config-to-kv
   intents:

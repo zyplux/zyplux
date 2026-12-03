@@ -13,7 +13,6 @@ members = [
     "apps/cerberus",
     "apps/clipy",
     "apps/action-setup-pm",
-    "apps/action-config-to-kv",
     "apps/totchef",
     "apps/token_stats",
 ]
@@ -23,13 +22,12 @@ zyplux-airlock = { workspace = true }
 
 [tool.pytest.ini_options]
 pythonpath = ["tests/release_fixtures"]
-addopts = "-n auto --cov=airlock --cov=cerberus --cov=clipy --cov=setup_pm --cov=config_to_kv --cov=totchef --cov=token_stats --cov-report=term-missing --durations=20"
+addopts = "-n auto --cov=airlock --cov=cerberus --cov=clipy --cov=setup_pm --cov=totchef --cov=token_stats --cov-report=term-missing --durations=20"
 testpaths = [
     "tests/airlock",
     "tests/cerberus",
     "tests/clipy",
     "tests/setup_pm",
-    "tests/config_to_kv",
     "tests/totchef",
     "tests/token_stats",
 ]
@@ -49,7 +47,6 @@ paths = [
     "apps/cerberus/src",
     "apps/clipy/src",
     "apps/action-setup-pm/src",
-    "apps/action-config-to-kv/src",
     "apps/totchef/src",
     "apps/token_stats/src",
     "tests/airlock",
@@ -57,7 +54,6 @@ paths = [
     "tests/clipy",
     "tests/release_fixtures",
     "tests/setup_pm",
-    "tests/config_to_kv",
     "tests/totchef",
     "tests/token_stats",
 ]
@@ -75,8 +71,8 @@ ignore_names = [
 [dependency-groups]
 lint = [
     "pyflakes>=4.1.0",
-    "ruff>=0.17.5",
-    "rumdl>=0.3.5",
+    "ruff>=0.17.6",
+    "rumdl>=0.3.10",
     "shellcheck-py>=0.11.0.1",
     "vulture>=2.16",
 ]
@@ -87,10 +83,10 @@ test = [
     "tomli-w>=1.2.0",
 ]
 type = [
-    "pyrefly>=1.4.1",
-    "types-networkx>=3.6.1.20261117",
-    "types-pyyaml>=6.0.12.20261113",
+    "pyrefly>=1.5.2",
+    "types-networkx>=3.6.1.20261126",
+    "types-pyyaml>=6.0.12.20261122",
     # psutil ships no type stubs of its own; apps/clipy's ctop.py needs this to resolve them.
-    "types-psutil>=7.2.2.20261111",
-    "types-docker>=7.2.0.20261102",
+    "types-psutil>=7.2.2.20261122",
+    "types-docker>=7.2.0.20261122",
 ]

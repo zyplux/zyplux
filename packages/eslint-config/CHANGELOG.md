@@ -1,5 +1,11 @@
 # @zyplux/eslint-config
 
+## 0.12.7
+
+### Patch Changes
+
+- Update ESLint plugin dependencies and require ESLint 10.16 or later.
+
 ## 0.12.6
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # totchef
 
+## 0.0.13
+
+### Patch Changes
+
+- Use a consistent instance-based contract for versioned cooks and update Python runtime dependencies.
+
 ## 0.0.12
 
 ### Patch Changes

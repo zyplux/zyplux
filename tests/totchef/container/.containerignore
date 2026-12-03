@@ -6,5 +6,4 @@
 !apps/cerberus/pyproject.toml
 !apps/clipy/pyproject.toml
 !apps/action-setup-pm/pyproject.toml
-!apps/action-config-to-kv/pyproject.toml
 !apps/token_stats/pyproject.toml

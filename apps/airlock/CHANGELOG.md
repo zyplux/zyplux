@@ -1,5 +1,11 @@
 # zyplux-airlock
 
+## 2.2.6
+
+### Patch Changes
+
+- Raise the minimum versions of HTTP, metadata, configuration and CLI dependencies.
+
 ## 2.2.5
 
 ### Patch Changes
