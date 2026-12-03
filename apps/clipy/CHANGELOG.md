@@ -1,5 +1,11 @@
 # zyplux-clipy
 
+## 0.2.3
+
+### Patch Changes
+
+- Update Tree-sitter, Typer, Airlock and Cerberus requirements.
+
 ## 0.2.2
 
 ### Patch Changes

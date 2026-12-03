@@ -1,6 +1,6 @@
 {
   "name": "@zyplux/cz",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Repository helper CLI: PRs, workspace maintenance, reports and file chunking.",
   "keywords": [
     "cli",

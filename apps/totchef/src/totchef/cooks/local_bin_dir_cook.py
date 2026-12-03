@@ -78,10 +78,6 @@ class LocalBinDirCook(VersionedCook):
         return sorted(self._scripts())
 
     @override
-    def get_hooks(self) -> tuple[str | None, str | None]:
-        return self.hooks
-
-    @override
     def list_installed(self) -> dict[str, str]:
         installed: dict[str, str] = {}
         for name in self._scripts():

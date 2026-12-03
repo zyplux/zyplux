@@ -88,6 +88,13 @@ class StateChangeOutcome:
 
 
 @dataclass(frozen=True)
+class VersionReport:
+    names: list[str]
+    installed: dict[str, str]
+    latest: dict[str, str | None]
+
+
+@dataclass(frozen=True)
 class ReportRow:
     """One end-of-run report row, assembled by chef. before/current/latest: pre-run state, state now, upgrade target."""
 
@@ -128,15 +135,16 @@ class CookBase:
 
 
 class VersionedCook(CookBase):
+    hooks: tuple[str | None, str | None] = (None, None)
+
     @property
     @override
     def unit_count(self) -> int:
         return len(self.list_requested())
 
-    @staticmethod
-    def get_hooks() -> tuple[str | None, str | None]:
+    def get_hooks(self) -> tuple[str | None, str | None]:
         """The section-level (pre_hook, post_hook); pre_hook gates the sync, post_hook fires after a change."""
-        return (None, None)
+        return self.hooks
 
     def list_requested(self) -> list[str]:
         raise NotImplementedError
@@ -147,14 +155,9 @@ class VersionedCook(CookBase):
     def find_latest(self, names: list[str]) -> dict[str, str | None]:
         raise NotImplementedError
 
-    def read_report_versions(self, latest: dict[str, str | None]) -> tuple[dict[str, str], dict[str, str | None]]:
+    def read_version_report(self, requested: list[str], latest: dict[str, str | None]) -> VersionReport:
         """Read installed versions after sync and reuse the known upstream versions."""
-        return self.list_installed(), latest
-
-    @staticmethod
-    def list_reportable(requested: list[str], _installed_after: dict[str, str], /) -> list[str]:
-        """Row keys for the post-sync report — requested names by default; overridden by cooks splitting finer items."""
-        return requested
+        return VersionReport(requested, self.list_installed(), latest)
 
     def sync(self, to_install: list[str], to_upgrade: list[str]) -> SyncOutcome:
         raise NotImplementedError
@@ -174,10 +177,6 @@ class PackageListCook(VersionedCook):
     @override
     def list_requested(self) -> list[str]:
         return self.packages
-
-    @override
-    def get_hooks(self) -> tuple[str | None, str | None]:
-        return self.hooks
 
     @override
     def find_latest(self, names: list[str]) -> dict[str, str | None]:

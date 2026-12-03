@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 from loguru import logger
 
 from totchef import shell
-from totchef.cook_base import PackageListCook, SyncOutcome
+from totchef.cook_base import PackageListCook, SyncOutcome, VersionReport
 from totchef.logs import log_toon
 
 if TYPE_CHECKING:
@@ -125,9 +125,9 @@ class AptPkgCook(PackageListCook):
         return {p: (None if (c := self._get_policy(p)["candidate"]) == "(none)" else c) for p in names}
 
     @override
-    def read_report_versions(self, latest: dict[str, str | None]) -> tuple[dict[str, str], dict[str, str | None]]:
+    def read_version_report(self, requested: list[str], latest: dict[str, str | None]) -> VersionReport:
         installed = self.list_installed()
-        return installed, self.find_latest(self.packages)
+        return VersionReport(requested, installed, self.find_latest(requested))
 
     @override
     def sync(self, to_install: list[str], to_upgrade: list[str]) -> SyncOutcome:
