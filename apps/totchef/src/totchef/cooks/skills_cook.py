@@ -14,7 +14,7 @@
     """refresh-every-run. The report is one row per installed skill, keyed `<repo>/<skill>`, valued by the """
     """skill's declared version (SKILL.md frontmatter, then package.json, then pyproject.toml) plus a short """
     """`#hash` content id; a never-installed repo's skills are unknowable before its first `add`, so it plans """
-    """as a single repo row that `list_reportable` splits into per-skill rows once the install lands. A skill """
+    """as a single repo row that the final report splits into per-skill rows once the install lands. A skill """
     """of the "cli" kind (e.g. peek) ships its own package.json `bin`; the skills CLI installs its files but """
     """never chmods or links that binary onto PATH, so this cook does — chmod +x plus a symlink in pnpm's """
     """global bin directory, on every sync (even a converged one), best-effort and idempotent. Runs as the """
@@ -34,7 +34,7 @@ from loguru import logger
 from pydantic import BaseModel, Field
 
 from totchef import shell
-from totchef.cook_base import EntrySpec, SyncOutcome, VersionedCook
+from totchef.cook_base import EntrySpec, SyncOutcome, VersionedCook, VersionReport
 from totchef.cooks.pnpm_cook import global_bin_dir
 from totchef.harness import fetch_latest_concurrent, fetch_url, find_binary
 
@@ -368,27 +368,24 @@ class SkillsCook(VersionedCook):
         return requested
 
     @override
-    def get_hooks(self) -> tuple[str | None, str | None]:
-        return self.hooks
-
-    @override
     def list_installed(self) -> dict[str, str]:
         return read_skill_states()
 
     @override
-    def list_reportable(self, requested: list[str], installed_after: dict[str, str], /) -> list[str]:
+    def read_version_report(self, requested: list[str], latest: dict[str, str | None]) -> VersionReport:
         (
             """Row keys per declared repo: every skill installed after the sync — including one a re-add newly """
             """landed, which no requested key could name up front — plus any requested key nothing landed for """
             """(a fresh-repo placeholder whose add failed, a skill that vanished), so failures keep their """
             """rows."""
         )
+        installed = self.list_installed()
         reportable: list[str] = []
         for repo in self.repos:
-            landed = sorted(key for key in installed_after if key.startswith(f"{repo}/"))
-            lost = [key for key in requested if key.startswith(f"{repo}/") and key not in installed_after]
+            landed = sorted(key for key in installed if key.startswith(f"{repo}/"))
+            lost = [key for key in requested if key.startswith(f"{repo}/") and key not in installed]
             reportable += (landed + lost) or [repo]
-        return reportable
+        return VersionReport(reportable, installed, latest)
 
     @override
     def find_latest(self, names: list[str]) -> dict[str, str | None]:

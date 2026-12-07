@@ -95,8 +95,8 @@ def test_a19_1_7_waits_for_a_newly_created_release_to_appear_before_advancing_it
     release: ReleaseFixture,
 ) -> None:
     release.on("gh api graphql", MISSING_RELEASE)
-    replies = iter([[[]], [[build_release("setup-pm-v1.0.0")]]])
-    release.on("gh api --paginate --slurp", lambda _: json.dumps(next(replies)))
+    replies = iter(("[[]]", json.dumps([[build_release("setup-pm-v1.0.0")]])))
+    release.on("gh api --paginate --slurp", lambda _: next(replies))
     release.publish("setup-pm-v1.0.0")
     assert len(release.matching("gh release create")) == 1
     visibility_attempts = 2

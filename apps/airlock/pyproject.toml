@@ -1,19 +1,19 @@
 [project]
 name = "zyplux-airlock"
-version = "2.2.5"
+version = "2.2.6"
 description = "Prepare and publish reviewed npm, Python, container and GitHub Action releases"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "docker>=7.2.0",
-    "httpx>=0.28.1",
+    "httpx>=0.29.0",
     "markdown-it-py>=4.3.0",
-    "packaging>=26.3",
-    "pydantic>=2.14.3",
-    "pyyaml>=6.0.3",
+    "packaging>=26.4",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
     "semantic-version>=2.10.0",
-    "tomlkit>=0.15.2",
-    "typer>=0.29.2",
+    "tomlkit>=0.15.3",
+    "typer>=0.29.3",
 ]
 
 [project.scripts]

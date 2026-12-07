@@ -1,5 +1,11 @@
 # @zyplux/spectra
 
+## 0.4.3
+
+### Patch Changes
+
+- Require Vitest 5.1.2 or later.
+
 ## 0.4.2
 
 ### Patch Changes

@@ -174,16 +174,16 @@ def run_versioned(cook: VersionedCook, section: str, *, dry_run: bool) -> CookRe
     if result.delayed_message:
         logger.info(result.delayed_message)
 
-    installed_after, latest = cook.read_report_versions(latest)
+    report = cook.read_version_report(requested, latest)
     rows = [
         _synced_row(
             name,
             installed_before.get(name),
-            installed_after.get(name),
-            latest.get(name),
+            report.installed.get(name),
+            report.latest.get(name),
             hard_failed=result.status == "hard_fail",
         )
-        for name in cook.list_reportable(requested, installed_after)
+        for name in report.names
     ]
 
     status = result.status

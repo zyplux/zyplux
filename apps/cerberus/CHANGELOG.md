@@ -1,5 +1,11 @@
 # zyplux-cerberus
 
+## 0.29.3
+
+### Patch Changes
+
+- Run Fallow 3.52.0 and update Python runtime dependencies.
+
 ## 0.29.2
 
 ### Patch Changes
