@@ -57,6 +57,7 @@ class Check:
     scope: Scope
     run: Callable[[Repo, Context], CheckResult]
     languages: tuple[Language, ...] = ()
+    is_smoke: bool = False
 
 
 PYTHON_CHECKS = {
@@ -83,42 +84,42 @@ def _list_languages(check_id: str) -> tuple[Language, ...]:
 
 
 ALL: tuple[Check, ...] = tuple(
-    Check(module.ID, module.SUMMARY, module.SCOPE, module.run, _list_languages(module.ID))
-    for module in (
-        cerberus_schema_bite,
-        source_oracle_bite,
-        justfile_bite,
-        ci_workflow_gate_bite,
-        ci_check_sequence_bite,
-        ci_cerberus_step_bite,
-        workflow_toolchain_only_bite,
-        pyrefly_bite,
-        ruff_bite,
-        line_length_bite,
-        rumdl_bite,
-        knip_bite,
-        vitest_bite,
-        tsc_bite,
-        catalog_pinned_deps_bite,
-        consistent_package_export_entries_bite,
-        explicit_module_side_effects_bite,
-        consistent_workspace_project_references_bite,
-        no_worker_filesystem_imports_bite,
-        vitest_coverage_bite,
-        pnpm_release_age_bite,
-        unique_test_ids_bite,
-        story_tests_lockstep_py_bite,
-        story_tests_lockstep_ts_bite,
-        cli_py_test_seam_bite,
-        lib_py_test_seam_bite,
-        release_readiness_bite,
-        release_surface_version_bump_bite,
-        codeowners_coverage_bite,
-        pytest_bite,
-        jscpd_bite,
-        fallow_bite,
-        zyplux_deps_latest_bite,
-        tool_pins_latest_bite,
+    Check(module.ID, module.SUMMARY, module.SCOPE, module.run, _list_languages(module.ID), is_smoke=phase == "smoke")
+    for module, phase in (
+        (cerberus_schema_bite, "smoke"),
+        (source_oracle_bite, "smoke"),
+        (justfile_bite, "smoke"),
+        (ci_workflow_gate_bite, "smoke"),
+        (ci_check_sequence_bite, "smoke"),
+        (ci_cerberus_step_bite, "smoke"),
+        (workflow_toolchain_only_bite, "smoke"),
+        (pyrefly_bite, "smoke"),
+        (ruff_bite, "smoke"),
+        (line_length_bite, "smoke"),
+        (rumdl_bite, "smoke"),
+        (knip_bite, "smoke"),
+        (vitest_bite, "smoke"),
+        (tsc_bite, "smoke"),
+        (catalog_pinned_deps_bite, "smoke"),
+        (consistent_package_export_entries_bite, "smoke"),
+        (explicit_module_side_effects_bite, "smoke"),
+        (consistent_workspace_project_references_bite, "smoke"),
+        (no_worker_filesystem_imports_bite, "full"),
+        (vitest_coverage_bite, "smoke"),
+        (pnpm_release_age_bite, "smoke"),
+        (unique_test_ids_bite, "smoke"),
+        (story_tests_lockstep_py_bite, "smoke"),
+        (story_tests_lockstep_ts_bite, "smoke"),
+        (cli_py_test_seam_bite, "smoke"),
+        (lib_py_test_seam_bite, "smoke"),
+        (release_readiness_bite, "full"),
+        (release_surface_version_bump_bite, "smoke"),
+        (codeowners_coverage_bite, "smoke"),
+        (pytest_bite, "smoke"),
+        (jscpd_bite, "smoke"),
+        (fallow_bite, "full"),
+        (zyplux_deps_latest_bite, "full"),
+        (tool_pins_latest_bite, "full"),
     )
 )
 

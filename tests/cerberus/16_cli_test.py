@@ -645,3 +645,28 @@ def test_16_15_5_validates_package_metadata_without_implementation_files(
 
     assert result.exit_code == 1, result.output
     assert diagnostic in " ".join(Text.from_ansi(result.output).plain.split())
+
+
+@requires_just
+def test_16_16_1_fixes_enabled_smoke_bites_and_leaves_full_only_bites_for_the_full_gate(
+    conforming_repo: Path, invoke_lint: Callable[..., Result]
+) -> None:
+    justfile = conforming_repo / "justfile"
+    justfile.write_text(justfile.read_text().rstrip() + "   \n")
+    (conforming_repo / ".github" / "CODEOWNERS").unlink()
+    (conforming_repo / "cerberus.toml").write_text("[codeowners_coverage]\noff = true\n")
+
+    result = invoke_lint("--smoke", "--fix")
+
+    assert result.exit_code == 0, result.output
+    assert "cerberus_schema" in result.output
+    assert "justfile" in result.output
+    assert "codeowners_coverage" not in result.output
+    assert "release_readiness" not in result.output
+    assert not justfile.read_text().endswith("   \n")
+
+
+def test_16_16_2_rejects_mixing_smoke_mode_with_named_checks(invoke_lint: Callable[..., Result]) -> None:
+    result = invoke_lint("--smoke", "--check", "justfile")
+    assert result.exit_code == USAGE_ERROR_EXIT
+    assert "--smoke and --check cannot be used together" in result.output

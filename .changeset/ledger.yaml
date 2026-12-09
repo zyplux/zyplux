@@ -252,6 +252,7 @@ zyplux-cerberus@0.29.4:
     - cerberus-bite-performance
     - cerberus-bite-timings
     - cerberus-fallow-3-54
+    - cerberus-smoke
     - shared-release-build
 zyplux-clipy@0.1.0:
   dir: apps/clipy

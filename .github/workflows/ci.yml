@@ -23,6 +23,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./apps/action-setup-pm
+      - run: uv run --no-sync cerberus --smoke --fix
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: pnpm run lint:workflows
       - run: pnpm run knip
       - run: uv run --no-sync vulture

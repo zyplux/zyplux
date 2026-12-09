@@ -26,7 +26,7 @@ def run_cerberus_step(run_check_with_workflows: RunCheckWithWorkflows) -> RunCer
     return partial(run_check_with_workflows, CHECK_ID)
 
 
-@pytest.mark.parametrize("run_step", ["uv run cerberus", "uvx zyplux-cerberus"])
+@pytest.mark.parametrize("run_step", ["uv run cerberus", "uv run --no-sync cerberus", "uvx zyplux-cerberus"])
 def test_7_1_1_passes_when_a_step_runs_cerberus_via_uv_run_or_the_published_uvx_package(
     run_cerberus_step: RunCerberusStep, run_step: str, ok: MakeFinding
 ) -> None:
@@ -34,10 +34,11 @@ def test_7_1_1_passes_when_a_step_runs_cerberus_via_uv_run_or_the_published_uvx_
     assert result.findings == [ok("CI runs cerberus")]
 
 
+@pytest.mark.parametrize("run_step", ["pnpm run test", "uv run --no-sync cerberus --smoke --fix"])
 def test_7_2_1_fails_when_workflow_steps_exist_but_none_run_cerberus(
-    run_cerberus_step: RunCerberusStep, fail: MakeFinding
+    run_cerberus_step: RunCerberusStep, fail: MakeFinding, run_step: str
 ) -> None:
-    result = run_cerberus_step(_workflow("pnpm run test"))
+    result = run_cerberus_step(_workflow(run_step))
     assert result.findings == [fail("no CI workflow runs cerberus (add `uvx zyplux-cerberus` to ci)")]
 
 

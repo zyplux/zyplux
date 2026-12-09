@@ -10,6 +10,8 @@
 
 - Run Fallow 3.54.0 and require Airlock 2.2.6 or later.
 
+- Run fast, independent bites before building and testing with `cerberus --smoke`.
+
 - Build npm packages through Airlock, expose local packing, and validate the assembled archive.
 
 ## 0.29.3

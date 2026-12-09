@@ -31,13 +31,16 @@ uv run cerberus            # lint the current directory
 uv run cerberus PATH       # lint a checkout at PATH
 ```
 
-Runs every bite, reports its elapsed time in milliseconds, and exits non-zero on any failure or error. Run `cerberus list` to see every bite, its scope, and what it verifies.
+Runs every enabled bite, reports its elapsed time in milliseconds, and exits non-zero on any failure or error. Run `cerberus list` to see every bite, its scope, and whether it runs in smoke mode.
+
+Run `uv run cerberus --smoke --fix` after dependency installation to catch fast, independent failures before building or testing. Run the full command after tests so coverage-dependent bites can read the fresh report.
 
 | Option           | Description                                                       |
 | ---------------- | ----------------------------------------------------------------- |
 | `--check NAME`   | Limit to named bite(s); repeatable                                |
 | `--config PATH`  | Overlay file applied in place of the repo root `cerberus.toml`    |
 | `--fix`          | Auto-fix fixable problems (e.g. trailing whitespace)              |
+| `--smoke`        | Run fast, independent bites; cannot be combined with `--check`   |
 | `--verbose`/`-v` | Itemize what each bite measured (clones, dead-code issues)        |
 
 A repo switches a bite off with `off = true` in that bite's `cerberus.toml` table (see Config below); naming an off bite with `--check` still runs it.
