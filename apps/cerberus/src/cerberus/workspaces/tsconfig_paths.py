@@ -46,11 +46,13 @@ def _load_options(
     return options
 
 
-def load_paths(repo: Repo, ctx: Context, path: str, gaps: set[str]) -> tuple[dict[str, list[str]], str | None]:
+def load_paths(repo: Repo, ctx: Context, path: str, gaps: set[str]) -> dict[str, list[str]] | None:
+    if ctx.file(repo, path) is None:
+        return None
     options = _load_options(repo, ctx, path, gaps)
     base = options.get("baseUrl")
     origin = base or options.get("pathsBasePath", posixpath.dirname(path))
     return {
         alias: [posixpath.normpath(posixpath.join(origin, target)) for target in targets]
         for alias, targets in options.get("paths", {}).items()
-    }, base
+    }

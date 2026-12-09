@@ -10,7 +10,7 @@ describe('cz15.1 upgrading a mixed workspace', () => {
     shell,
     upgradeWorkspace,
   }) => {
-    await upgradeWorkspace.stage({ python: true });
+    await upgradeWorkspace.stage({ python: true, skills: true });
     upgradeWorkspace.stubReleases();
     shell.otherwise('');
     shell.on('git ls-files', 'apps/demo/Dockerfile\0');
@@ -29,6 +29,7 @@ describe('cz15.1 upgrading a mixed workspace', () => {
       'uv lock --upgrade',
       'uvx uv-bump -v',
       'uv sync --all-packages --all-groups',
+      'pnpm exec skills update --project',
     ]);
     await expect(upgradeWorkspace.readDockerfile()).resolves.toMatch(/^ARG NODE_VERSION=26\.7\.1/mu);
   });

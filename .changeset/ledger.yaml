@@ -154,6 +154,10 @@ zyplux-airlock@2.2.6:
   dir: apps/airlock
   intents:
     - airlock-runtime-upgrades
+zyplux-airlock@2.2.7:
+  dir: apps/airlock
+  intents:
+    - cerberus-bite-performance
 zyplux-cerberus@0.25.1:
   dir: apps/cerberus
   intents:
@@ -230,6 +234,8 @@ zyplux-cerberus@0.29.3:
 zyplux-cerberus@0.29.4:
   dir: apps/cerberus
   intents:
+    - cerberus-bite-performance
+    - cerberus-bite-timings
     - cerberus-fallow-3-54
 zyplux-clipy@0.1.0:
   dir: apps/clipy

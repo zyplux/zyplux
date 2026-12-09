@@ -25,7 +25,7 @@ cz clone-reference-repo <repo> [ref]    Shallow-clone a reference repo into refe
 cz deps-catalog [--dir DIR] [--out FILE] Resolve every dependency across the repos to its source repo; write catalog.json.
 cz clean [--dry-run] [--exclude DIR...] Remove gitignored build artifacts/caches from this repo, or every repo under the cwd.
 cz lint-mermaid                       Check Mermaid diagrams in tracked and unignored Markdown under the current Git directory.
-cz upgrade [--interactive] [PACKAGE...] Upgrade the pinned toolchain and workspace dependencies. Interactive upgrades also update project skills.
+cz upgrade [--interactive] [PACKAGE...] Upgrade the pinned toolchain, workspace dependencies, and project skills.
 cz workspace-graph [PATH]              Write WORKSPACE_GRAPH.md for pnpm and uv workspaces.
 cz chunk-files [FILE_LIST|-] [--json]   Balance files into word-count chunks; isolate large files.
 ```

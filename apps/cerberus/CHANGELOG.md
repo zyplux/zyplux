@@ -4,6 +4,10 @@
 
 ### Patch Changes
 
+- Read package publication status in one registry lookup, parse dependency lockfiles with LibYAML when available, and reuse TypeScript path aliases during Worker checks.
+
+- Report elapsed time in milliseconds for every Cerberus bite.
+
 - Run Fallow 3.54.0 and require Airlock 2.2.6 or later.
 
 ## 0.29.3

@@ -541,7 +541,9 @@ def test_14_8_6_requires_complete_publication_before_migrating_a_released_finger
         release.serve("https://pypi.org/", Response({"urls": [{"packagetype": "bdist_wheel"}]}))
     release.write("packages/util/src/index.js", "changed after registry upload")
     release.run("prepare")
+    release.requests.clear()
     findings = check_surface(release, "origin/main")
+    assert [request.url for request in release.requests] == ["https://pypi.org/pypi/zyplux-util/1.2.3/json"]
     if is_complete:
         assert findings == [DONE]
     else:

@@ -98,7 +98,7 @@ def test_16_1_2_defaults_to_the_current_directory_when_no_path_argument_is_given
 
 
 @requires_just
-def test_16_1_3_prints_one_line_per_active_bite_with_its_id_and_outcome(
+def test_16_1_3_prints_each_active_bites_id_outcome_and_elapsed_time(
     conforming_repo: Path, invoke_lint: Callable[..., Result], known_check_ids: tuple[str, ...], ctx: Context
 ) -> None:
     (conforming_repo / ".github" / "CODEOWNERS").unlink()
@@ -114,6 +114,8 @@ def test_16_1_3_prints_one_line_per_active_bite_with_its_id_and_outcome(
         assert any(line in result.output for line in rendered)
     assert "error: 💢 codeowners_coverage:" in result.output
     assert "🐾 justfile" in result.output
+    active_ids = set(known_check_ids) - ctx.config.disabled_bites
+    assert len(re.findall(r"\b\d+ms$", result.output, re.MULTILINE)) == len(active_ids)
 
 
 def test_16_1_4_appends_a_bites_measured_detail_to_its_line(
@@ -318,7 +320,7 @@ def test_16_10_1_reports_a_crashing_check_as_an_error_instead_of_aborting_the_ru
     result = invoke_lint("--check", "codeowners_coverage")
 
     assert result.exit_code == 1
-    assert "codeowners_coverage: bite crashed: boom" in result.output
+    assert re.search(r"codeowners_coverage: bite crashed: boom \d+ms", result.output)
 
 
 def test_16_11_1_renders_a_skipped_bite_with_its_skip_glyph_and_reason(

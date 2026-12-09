@@ -49,13 +49,13 @@ export const upgradeCommand = command(
   object({
     command: constant('upgrade' as const),
     interactive: option('--interactive', {
-      description: message`Select toolchain and dependency upgrades interactively and update project skills.`,
+      description: message`Ask before changing toolchain pins and select dependency updates interactively.`,
     }),
     packages: packageArgument,
   }),
   {
     aliases: ['up'],
-    brief: message`Upgrade the pinned toolchain plus JavaScript and Python workspace dependencies.`,
+    brief: message`Upgrade the pinned toolchain, workspace dependencies, and project skills.`,
   },
 );
 
@@ -201,11 +201,7 @@ export const runUpgrade = async ({ interactive, packages }: UpgradeConfig) => {
   await syncTurbo(root, declaredTurbo, latestTurbo, interactive);
   await updateJavaScript(root, packages, interactive);
   await updatePython(root);
-  if (
-    interactive &&
-    manifest.devDependencies?.skills !== undefined &&
-    existsSync(path.join(root, 'skills-lock.json'))
-  ) {
+  if (manifest.devDependencies?.skills !== undefined && existsSync(path.join(root, 'skills-lock.json'))) {
     await runPassthrough(['pnpm', 'exec', 'skills', 'update', '--project'], root);
   }
 };

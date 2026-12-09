@@ -7,7 +7,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -312,21 +312,34 @@ def fetch_pypi_files(target: ReleaseTarget) -> list[PypiFile]:
         raise
 
 
+def fetch_package_publication(target: ReleaseTarget) -> Literal["missing", "partial", "complete"]:
+    if target.spec.kind == "pypi":
+        formats = {file.packagetype for file in fetch_pypi_files(target)}
+        if {"bdist_wheel", "sdist"} <= formats:
+            return "complete"
+        return "partial" if formats else "missing"
+    if target.spec.kind != "npm":
+        msg = f"{target.package_name}: package publication requires an npm or PyPI target"
+        raise ValueError(msg)
+    try:
+        url, headers = load_npm_request(target.directory, target.package_name)
+        versions = fetch_json(url, NpmVersions, headers).versions
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == HTTPStatus.NOT_FOUND:
+            return "missing"
+        raise
+    return "complete" if target.version in versions else "missing"
+
+
 def has_package_artifacts(target: ReleaseTarget) -> bool:
-    return bool(fetch_pypi_files(target)) if target.spec.kind == "pypi" else is_published(target)
+    if target.spec.kind in {"npm", "pypi"}:
+        return fetch_package_publication(target) != "missing"
+    return is_published(target)
 
 
 def is_published(target: ReleaseTarget) -> bool:
     if target.spec.kind == "action":
         return is_action_published(target)
-    try:
-        if target.spec.kind == "npm":
-            url, headers = load_npm_request(target.directory, target.package_name)
-            return target.version in fetch_json(url, NpmVersions, headers).versions
-        if target.spec.kind == "pypi":
-            return {"bdist_wheel", "sdist"}.issubset(file.packagetype for file in fetch_pypi_files(target))
-        return is_container_available(target.package_name, target.version)
-    except httpx.HTTPStatusError as exc:
-        if exc.response.status_code == HTTPStatus.NOT_FOUND:
-            return False
-        raise
+    if target.spec.kind in {"npm", "pypi"}:
+        return fetch_package_publication(target) == "complete"
+    return is_container_available(target.package_name, target.version)

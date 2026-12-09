@@ -29,7 +29,7 @@ uv run cerberus            # lint the current directory
 uv run cerberus PATH       # lint a checkout at PATH
 ```
 
-Runs every bite and exits non-zero on any failure or error, so it drops into CI like any linter. Run `cerberus list` to see every bite, its scope, and what it verifies.
+Runs every bite, reports its elapsed time in milliseconds, and exits non-zero on any failure or error. Run `cerberus list` to see every bite, its scope, and what it verifies.
 
 | Option           | Description                                                       |
 | ---------------- | ----------------------------------------------------------------- |

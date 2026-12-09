@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
+from time import monotonic
 from typing import TYPE_CHECKING, Annotated, Any, override
 
 import typer
@@ -65,6 +66,12 @@ ConfigOpt = Annotated[
 CheckOpt = Annotated[list[str] | None, typer.Option("--check", help="Limit to named bite(s).")]
 
 
+@dataclass(frozen=True)
+class _BiteRun:
+    result: CheckResult
+    elapsed_seconds: float
+
+
 class _UnknownCheckError(typer.BadParameter):
     def __init__(self, check_id: str) -> None:
         message = (
@@ -100,8 +107,10 @@ def _run_check(check: bite_registry.Check, repo: Repo, ctx: Context) -> CheckRes
         return crashed
 
 
-def _failed(results: list[CheckResult]) -> bool:
-    return any(result.status >= Status.FAIL for result in results)
+def _time_check(check: bite_registry.Check, repo: Repo, ctx: Context) -> _BiteRun:
+    started = monotonic()
+    result = _run_check(check, repo, ctx)
+    return _BiteRun(result, monotonic() - started)
 
 
 @app.command()
@@ -158,18 +167,18 @@ def lint(
     selected = _select_checks(check)
     ctx = context.local_context(config.load(), path, fix=fix, verbose=verbose, config_path=config_path)
     repo = ctx.repos()[0]
-    schema_result = _run_check(bite_registry.BY_ID["cerberus_schema"], repo, ctx)
-    if schema_result.problems:
-        _render_lint(repo, [schema_result], verbose=verbose)
+    schema_run = _time_check(bite_registry.BY_ID["cerberus_schema"], repo, ctx)
+    if schema_run.result.problems:
+        _render_lint(repo, [schema_run], verbose=verbose)
         raise typer.Exit(code=1)
     ctx.config = config.load(config_path, repo_root=path)
     off = ctx.config.disabled_bites
     active = selected if check else [chk for chk in selected if chk.id not in off]
 
-    results = [schema_result, *(_run_check(chk, repo, ctx) for chk in active if chk.id != "cerberus_schema")]
+    runs = [schema_run, *(_time_check(chk, repo, ctx) for chk in active if chk.id != "cerberus_schema")]
 
-    _render_lint(repo, results, verbose=verbose)
-    if _failed(results):
+    _render_lint(repo, runs, verbose=verbose)
+    if any(run.result.status >= Status.FAIL for run in runs):
         raise typer.Exit(code=1)
 
 
@@ -241,29 +250,35 @@ def graph_query(
     console.print(query_text(graph, question, depth=depth, dfs=dfs, budget=budget), markup=False, soft_wrap=True)
 
 
-def _render_lint(repo: Repo, results: list[CheckResult], *, verbose: bool) -> None:
+def _render_lint(repo: Repo, runs: list[_BiteRun], *, verbose: bool) -> None:
     console.print(f"🐺 cerberus v{__version__}")
     console.print(f"[bold]{repo.name}[/bold]")
-    problems = [(r.check, f) for r in results for f in r.problems]
-    for result in results:
+    problem_count = 0
+    for run in runs:
+        result = run.result
+        problems = result.problems
+        problem_count += len(problems)
         detail = f" {result.detail}" if result.detail else ""
-        if not result.problems:
+        timing = f" [dim]{run.elapsed_seconds * 1_000:.0f}ms[/dim]"
+        if not problems:
             if result.status is Status.SKIP:
                 reason = "; ".join(f.message for f in result.findings if f.status is Status.SKIP)
-                console.print(f"  {_GLYPH[Status.SKIP]} {result.check}: {reason}{detail}")
+                console.print(f"  {_GLYPH[Status.SKIP]} {result.check}: {reason}{detail}{timing}")
             else:
-                console.print(f"  {_GLYPH[Status.PASS]} {result.check}{detail}")
+                console.print(f"  {_GLYPH[Status.PASS]} {result.check}{detail}{timing}")
         else:
-            for finding in result.problems:
+            for index, finding in enumerate(problems):
                 headline, _, rest = finding.message.partition("\n")
-                console.print(f"error: {_GLYPH[finding.status]} {result.check}: {headline}{detail}")
+                console.print(
+                    f"error: {_GLYPH[finding.status]} {result.check}: {headline}{detail}{timing if index == 0 else ''}"
+                )
                 if rest:
                     console.print(rest)
         if verbose:
             for line in result.verbose_lines:
                 console.print(line, markup=False)
 
-    if not problems:
+    if not problem_count:
         console.print("  [green]🐾 all bites pass[/green]")
     else:
-        console.print(f"\n[bold]error: 💢 {len(problems)} problems[/bold]")
+        console.print(f"\n[bold]error: 💢 {problem_count} problems[/bold]")

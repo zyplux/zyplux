@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from airlock import github
 from airlock.contracts import PackageSpec
 from airlock.errors import RELEASE_ERRORS
-from airlock.registries import has_package_artifacts, is_published
+from airlock.registries import fetch_package_publication
 from airlock.targets import build_release_target, parse_manifest, parse_package, parse_stable_version, resolve_repo_path
 
 from cerberus.model import Finding, Status
@@ -123,7 +123,8 @@ def validate_registry_repair(target: ReleaseTarget, previous: TargetSpec, *, has
     if previous.includes == target.spec.includes and (previous.hash is None or target.spec.hash == previous.hash):
         return []
     try:
-        if not has_package_artifacts(target) or (has_release and is_published(target)):
+        publication = fetch_package_publication(target)
+        if publication == "missing" or (has_release and publication == "complete"):
             return []
     except RELEASE_ERRORS as exc:
         return [Finding(Status.ERROR, f"{target.package_name}: cannot validate registry artifacts: {exc}")]

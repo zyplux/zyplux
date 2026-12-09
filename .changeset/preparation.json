@@ -1,10 +1,19 @@
 {
   "format": 2,
-  "tags": ["cerberus-v0.29.4", "clipy-v0.2.4", "cz-v1.1.0", "eslint-config-v0.12.8"],
+  "tags": [
+    "action-airlock-v2.2.7",
+    "airlock-v2.2.7",
+    "cerberus-v0.29.4",
+    "clipy-v0.2.4",
+    "cz-v1.1.0",
+    "eslint-config-v0.12.8"
+  ],
   "intents": {
+    ".changeset/cerberus-bite-performance.md": "---\n\"zyplux-airlock\": patch\n\"zyplux-cerberus\": patch\n---\n\nRead package publication status in one registry lookup, parse dependency lockfiles with LibYAML when available, and reuse TypeScript path aliases during Worker checks.\n",
+    ".changeset/cerberus-bite-timings.md": "---\n\"zyplux-cerberus\": patch\n---\n\nReport elapsed time in milliseconds for every Cerberus bite.\n",
     ".changeset/cerberus-fallow-3-54.md": "---\n\"zyplux-cerberus\": patch\n---\n\nRun Fallow 3.54.0 and require Airlock 2.2.6 or later.\n",
     ".changeset/clipy-release-dependencies.md": "---\n\"zyplux-clipy\": patch\n---\n\nRequire Airlock 2.2.6 and Cerberus 0.29.3 or later.\n",
-    ".changeset/cz-upgrade-project-skills.md": "---\n\"@zyplux/cz\": minor\n---\n\nUpdate project skills during interactive upgrades in workspaces with a Skills CLI dependency and a skills lockfile.\n",
+    ".changeset/cz-upgrade-project-skills.md": "---\n\"@zyplux/cz\": minor\n---\n\nUpdate project skills during upgrades in workspaces with a Skills CLI dependency and a skills lockfile.\n",
     ".changeset/eslint-typescript-eslint-8-75.md": "---\n\"@zyplux/eslint-config\": patch\n---\n\nUpdate typescript-eslint to 8.75.0 and refresh the resolved rules snapshot.\n"
   },
   "files": {
@@ -19,9 +28,13 @@
           "dir": "packages/eslint-config",
           "intents": ["eslint-typescript-eslint-8-75"]
         },
+        "zyplux-airlock@2.2.7": {
+          "dir": "apps/airlock",
+          "intents": ["cerberus-bite-performance"]
+        },
         "zyplux-cerberus@0.29.4": {
           "dir": "apps/cerberus",
-          "intents": ["cerberus-fallow-3-54"]
+          "intents": ["cerberus-bite-performance", "cerberus-bite-timings", "cerberus-fallow-3-54"]
         },
         "zyplux-clipy@0.2.4": {
           "dir": "apps/clipy",
@@ -30,10 +43,39 @@
       },
       "created": false
     },
+    "apps/airlock/CHANGELOG.md": {
+      "before": {},
+      "after": {
+        "## 2.2.7": "## 2.2.7\n\n### Patch Changes\n\n- Read package publication status in one registry lookup, parse dependency lockfiles with LibYAML when available, and reuse TypeScript path aliases during Worker checks.\n\n"
+      },
+      "created": false
+    },
+    "apps/airlock/package.json": {
+      "before": {
+        "version": "2.2.6"
+      },
+      "after": {
+        "version": "2.2.7"
+      },
+      "created": false
+    },
+    "apps/airlock/pyproject.toml": {
+      "before": {
+        "project": {
+          "version": "2.2.6"
+        }
+      },
+      "after": {
+        "project": {
+          "version": "2.2.7"
+        }
+      },
+      "created": false
+    },
     "apps/cerberus/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.29.4": "## 0.29.4\n\n### Patch Changes\n\n- Run Fallow 3.54.0 and require Airlock 2.2.6 or later.\n\n"
+        "## 0.29.4": "## 0.29.4\n\n### Patch Changes\n\n- Read package publication status in one registry lookup, parse dependency lockfiles with LibYAML when available, and reuse TypeScript path aliases during Worker checks.\n\n- Report elapsed time in milliseconds for every Cerberus bite.\n\n- Run Fallow 3.54.0 and require Airlock 2.2.6 or later.\n\n"
       },
       "created": false
     },
@@ -91,7 +133,7 @@
     "apps/cz/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 1.1.0": "## 1.1.0\n\n### Minor Changes\n\n- Update project skills during interactive upgrades in workspaces with a Skills CLI dependency and a skills lockfile.\n\n"
+        "## 1.1.0": "## 1.1.0\n\n### Minor Changes\n\n- Update project skills during upgrades in workspaces with a Skills CLI dependency and a skills lockfile.\n\n"
       },
       "created": false
     },

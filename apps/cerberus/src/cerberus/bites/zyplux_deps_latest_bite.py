@@ -28,6 +28,7 @@ _PYPI_PINNED = re.compile(r"\b(zyplux-[\w.-]+)==(\d[\w.!+-]*)")
 _GHCR_IMAGE = re.compile(r"ghcr\.io/(zyplux/[\w./-]+?):([\w.-]+)")
 _FLOATING_IMAGE_TAG = "latest"
 _MAX_CONCURRENT_LOOKUPS = 8
+_LOCKFILE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 _FETCHERS: dict[str, Callable[[str], str | None]] = {
     "pypi": registries.fetch_latest_pypi,
@@ -53,7 +54,7 @@ class Usage:
 
 
 def _pnpm_usages(lock: str) -> Iterator[Usage]:
-    for document in yaml.safe_load_all(lock):
+    for document in yaml.load_all(lock, Loader=_LOCKFILE_LOADER):
         packages = document.get("packages") if isinstance(document, dict) else None
         if not isinstance(packages, dict):
             continue

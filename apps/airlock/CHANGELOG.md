@@ -1,5 +1,11 @@
 # zyplux-airlock
 
+## 2.2.7
+
+### Patch Changes
+
+- Read package publication status in one registry lookup, parse dependency lockfiles with LibYAML when available, and reuse TypeScript path aliases during Worker checks.
+
 ## 2.2.6
 
 ### Patch Changes

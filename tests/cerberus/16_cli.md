@@ -6,7 +6,7 @@
 
 ### 16.1.2 defaults to the current directory when no path argument is given
 
-### 16.1.3 prints one line per active bite with its id and outcome
+### 16.1.3 prints each active bite's id, outcome and elapsed time
 
 ### 16.1.4 appends a bite's measured detail to its line
 

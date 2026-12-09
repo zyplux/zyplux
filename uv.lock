@@ -1446,7 +1446,7 @@ type = [
 
 [[package]]
 name = "zyplux-airlock"
-version = "2.2.6"
+version = "2.2.7"
 source = { editable = "apps/airlock" }
 dependencies = [
     { name = "docker" },

@@ -50,6 +50,6 @@ Run `just` for the full recipe list. This repo is the org's quality reference â€
 
 ## Agent skills
 
-`./just ui` updates the project skills alongside the workspace dependencies. `./just install-skills` restores the Wrangler deployment and Workers best practices versions recorded in `skills-lock.json`. Commit lockfile updates. The repository's Cerberus graph skill is version controlled.
+`./just u` and `./just ui` update the project skills alongside the workspace dependencies. `./just install-skills` restores the Wrangler deployment and Workers best practices versions recorded in `skills-lock.json`. Commit lockfile updates. The repository's Cerberus graph skill is version controlled.
 
 Lefthook installs during `pnpm install`. Commits regenerate `line_and_token_stats.md` from staged contents and stage only that report. A generation failure aborts the commit; ordinary `./just stats` measures working files.
