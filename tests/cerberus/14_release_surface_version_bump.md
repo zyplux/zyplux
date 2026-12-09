@@ -66,9 +66,11 @@
 
 ### 14.4.6 uses successful container releases
 
-### 14.4.7 reads release history once for all targets
+### 14.4.7 reads version tags once for all targets
 
 ### 14.4.8 reads action release history from the checkout
+
+### 14.4.9 uses the highest stable version tag for the configured prefix
 
 ## 14.6 reporting through Cerberus
 

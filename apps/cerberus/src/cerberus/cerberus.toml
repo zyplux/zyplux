@@ -191,6 +191,7 @@ min_coverage = 90
 [release_readiness]
 
 [release_surface_version_bump]
+published_version_source = "git_tags"
 
 [codeowners_coverage]
 

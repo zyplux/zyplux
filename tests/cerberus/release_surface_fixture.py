@@ -34,7 +34,9 @@ def check_surface(fixture: ReleaseFixture, base: str | None = None) -> list[dict
     ):
         return [
             {"message": finding.message, "status": finding.status.name.lower()}
-            for finding in check_release_surface(Repo("demo"), local_context(config.load(), fixture.root), base=base)
+            for finding in check_release_surface(
+                Repo("demo"), local_context(config.load(repo_root=fixture.root), fixture.root), base=base
+            )
         ]
 
 

@@ -173,19 +173,35 @@ def validate_target(
     return validate_published(repo, ctx, lookup, release, baseline)
 
 
+def list_published_tags(ctx: Context) -> list[str]:
+    if ctx.config.published_version_source == "git_tags":
+        return ctx.source.list_tags()
+    return [release.tag_name for release in github.fetch_release_history(directory=ctx.source.root)]
+
+
+def find_published_version(tags: list[str], tag_prefix: str) -> Version | None:
+    versions = []
+    for tag in tags:
+        if tag.startswith(tag_prefix):
+            try:
+                versions.append(parse_stable_version(tag.removeprefix(tag_prefix)))
+            except ValueError:
+                continue
+    return max(versions, default=None)
+
+
 def check_release_surface(repo: Repo, ctx: Context, base: str | None = None) -> list[Finding]:
     branch = os.getenv("GITHUB_BASE_REF")
     base = base or (f"origin/{branch}" if branch else None)
     try:
         specs = parse_manifest(ctx.file(repo, "airlock_targets.toml") or "")
         base_specs = load_specs_at_ref(repo, ctx, base) if base and specs else []
-        history = github.fetch_release_history(directory=ctx.source.root) if specs else []
+        tags = list_published_tags(ctx) if specs else []
     except (*RELEASE_ERRORS, GitHistoryUnavailableError) as exc:
         return [Finding(Status.ERROR, f"cannot check release contents: {exc}")]
     findings = []
     for spec in specs:
-        releases = github.select_releases(history, spec.tag_prefix)
-        lookup = PublishedTarget(spec, releases[0][1] if releases else None)
+        lookup = PublishedTarget(spec, find_published_version(tags, spec.tag_prefix))
         findings.extend(validate_target(repo, ctx, lookup, base, base_specs))
     if all(finding.status == Status.PASS for finding in findings):
         findings.append(Finding(Status.PASS, "every published target's version tracks its contents"))

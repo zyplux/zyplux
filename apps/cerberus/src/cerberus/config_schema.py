@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import ConfigDict, create_model
 
+type PublishedVersionSource = Literal["git_tags", "github_releases"]
+
 _SCHEMA_CONFIG = ConfigDict(strict=True, extra="forbid")
 BiteSettings = create_model("BiteSettings", __config__=_SCHEMA_CONFIG, off=(bool, None))
 RecipeSettings = create_model("RecipeSettings", __config__=_SCHEMA_CONFIG, recipe=str, alias=(str, None))
@@ -104,7 +106,12 @@ CONFIG_SCHEMA = create_model(
     cli_py_test_seam=(BiteSettings, None),
     lib_py_test_seam=(BiteSettings, None),
     release_readiness=(BiteSettings, None),
-    release_surface_version_bump=(BiteSettings, None),
+    release_surface_version_bump=(
+        create_model(
+            "ReleaseBumpSettings", __base__=BiteSettings, published_version_source=(PublishedVersionSource, None)
+        ),
+        None,
+    ),
     codeowners_coverage=(BiteSettings, None),
     pytest=(CoverageSettings, None),
     jscpd=(
