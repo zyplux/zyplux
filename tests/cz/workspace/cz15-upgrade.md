@@ -8,7 +8,7 @@
 
 ### cz15.1.2 uses pnpm selection in interactive mode and leaves declined toolchain pins alone
 
-`cz upgrade --interactive` asks before changing Node and external toolchain pins, delegates dependency selection to pnpm, and skips Python commands when no Python workspace exists.
+`cz upgrade --interactive` asks before changing Node and external toolchain pins, delegates dependency selection to pnpm, and updates project skills when the workspace declares the Skills CLI and has a skills lockfile.
 
 ### cz15.1.3 supports a JavaScript-only workspace without an external tool pin
 

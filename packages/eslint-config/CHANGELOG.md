@@ -1,5 +1,11 @@
 # @zyplux/eslint-config
 
+## 0.12.8
+
+### Patch Changes
+
+- Update typescript-eslint to 8.75.0 and refresh the resolved rules snapshot.
+
 ## 0.12.7
 
 ### Patch Changes

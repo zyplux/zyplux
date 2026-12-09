@@ -41,6 +41,10 @@
   dir: apps/cz
   intents:
     - cz-optique-1-4
+'@zyplux/cz@1.1.0':
+  dir: apps/cz
+  intents:
+    - cz-upgrade-project-skills
 '@zyplux/eslint-config@0.12.2':
   dir: packages/eslint-config
   intents:
@@ -65,6 +69,10 @@
   dir: packages/eslint-config
   intents:
     - eslint-plugin-upgrades
+'@zyplux/eslint-config@0.12.8':
+  dir: packages/eslint-config
+  intents:
+    - eslint-typescript-eslint-8-75
 '@zyplux/spectra@0.4.0':
   dir: packages/spectra
   intents:
@@ -219,6 +227,10 @@ zyplux-cerberus@0.29.3:
   dir: apps/cerberus
   intents:
     - cerberus-fallow-3-52
+zyplux-cerberus@0.29.4:
+  dir: apps/cerberus
+  intents:
+    - cerberus-fallow-3-54
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:
@@ -247,6 +259,10 @@ zyplux-clipy@0.2.3:
   dir: apps/clipy
   intents:
     - clipy-runtime-upgrades
+zyplux-clipy@0.2.4:
+  dir: apps/clipy
+  intents:
+    - clipy-release-dependencies
 zyplux-config-to-kv@1.0.1:
   dir: apps/action-config-to-kv
   intents:

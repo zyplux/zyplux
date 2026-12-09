@@ -32,6 +32,7 @@ const RuntimeSchema = z.object({ name: z.literal('node'), version: z.string() })
 const DevEnginesSchema = z.object({ runtime: RuntimeSchema });
 const ToolchainSchema = z.object({ turbo: z.string() });
 const UpgradeManifestSchema = z.object({
+  devDependencies: z.object({ skills: z.string().optional() }).optional(),
   devEngines: DevEnginesSchema,
   packageManager: z.string(),
   toolchain: ToolchainSchema.optional(),
@@ -48,7 +49,7 @@ export const upgradeCommand = command(
   object({
     command: constant('upgrade' as const),
     interactive: option('--interactive', {
-      description: message`Ask before changing toolchain pins and select dependency updates interactively.`,
+      description: message`Select toolchain and dependency upgrades interactively and update project skills.`,
     }),
     packages: packageArgument,
   }),
@@ -200,4 +201,11 @@ export const runUpgrade = async ({ interactive, packages }: UpgradeConfig) => {
   await syncTurbo(root, declaredTurbo, latestTurbo, interactive);
   await updateJavaScript(root, packages, interactive);
   await updatePython(root);
+  if (
+    interactive &&
+    manifest.devDependencies?.skills !== undefined &&
+    existsSync(path.join(root, 'skills-lock.json'))
+  ) {
+    await runPassthrough(['pnpm', 'exec', 'skills', 'update', '--project'], root);
+  }
 };

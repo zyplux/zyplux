@@ -18,7 +18,7 @@ hash = "sha256:7095622604b1adc02db128797f43657e05bb742cb4c33529b9af3e3c87b86857"
 
 [eslint-config]
 manifest = "packages/eslint-config/package.json"
-hash = "sha256:v2:0b13b76ca710c379822fd791abca7068c84a5e7a1ad446263c718fc581ceb103"
+hash = "sha256:v2:95a278703d50feac846dd7eb435287981be8582ece276bbc25752610abfdc79c"
 depends_on = ["util"]
 
 [tsconfig]
@@ -35,12 +35,12 @@ hash = "sha256:v2:6531e3c50db43f332c88d96660d49696b63c1f6a3cae9b354f50a9e63e4018
 
 [cz]
 manifest = "apps/cz/package.json"
-hash = "sha256:v2:455af0f1ba08805f33d071d8c2138f35993890a5253c4603f5be7d94c4c0802b"
+hash = "sha256:v2:7bf7339504b8666704dcdaa585a963800e14333e02cc01971272db186964ba0d"
 depends_on = ["util"]
 
 [cerberus]
 manifest = "apps/cerberus/pyproject.toml"
-hash = "sha256:v2:43c231989a23e583b834e71e7deeb9376df14b14eee4e946aa03c6b1048da0c3"
+hash = "sha256:v2:5a51094a8b7ec4284e5cac4e6d534b69b5ac8b796ce9b2e24a27946656f277b1"
 depends_on = ["airlock"]
 
 [totchef]
@@ -49,5 +49,5 @@ hash = "sha256:v2:27f6a845eb3c1ea07247ecd18b0d52e0c9dcc251f5072173e9164ceef4930d
 
 [clipy]
 manifest = "apps/clipy/pyproject.toml"
-hash = "sha256:v2:da9edcc647e60d3b00e42d9f6b26061992886aa5948b18218e900cf1f4cbf565"
+hash = "sha256:v2:669ddba9f6c7388c8755bd48fadaf6d0a5866dfaeaf7778f34d11d95e94a5ee3"
 depends_on = ["airlock", "cerberus"]

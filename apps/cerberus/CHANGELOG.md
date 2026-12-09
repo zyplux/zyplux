@@ -1,5 +1,11 @@
 # zyplux-cerberus
 
+## 0.29.4
+
+### Patch Changes
+
+- Run Fallow 3.54.0 and require Airlock 2.2.6 or later.
+
 ## 0.29.3
 
 ### Patch Changes

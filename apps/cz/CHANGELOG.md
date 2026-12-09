@@ -1,5 +1,11 @@
 # @zyplux/cz
 
+## 1.1.0
+
+### Minor Changes
+
+- Update project skills during interactive upgrades in workspaces with a Skills CLI dependency and a skills lockfile.
+
 ## 1.0.2
 
 ### Patch Changes
