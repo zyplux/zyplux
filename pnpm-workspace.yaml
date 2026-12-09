@@ -42,8 +42,8 @@ minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - '@zyplux/*'
 
-updateConfig:
-  ignoreDependencies:
+update:
+  ignoreDeps:
     - typescript
 
 versioning:

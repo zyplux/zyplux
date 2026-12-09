@@ -56,9 +56,10 @@ check: install knip typecheck lint test cerberus
 upgrade *args='':
     pnpm run --silent cz upgrade {{ args }}
 
-# Interactively select toolchain and JavaScript upgrades; Python upgrades remain non-interactive.
+# Select toolchain and JavaScript upgrades interactively, then update Python dependencies and project skills.
 upgrade-interactive:
     @pnpm run --silent cz upgrade --interactive
+    pnpm exec skills update --project
 
 # Push the current branch and open a draft PR (-r/--ready marks it ready and enables auto-merge).
 push *flags:
