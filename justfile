@@ -58,7 +58,7 @@ cerberus:
 check: install cerberus-smoke knip typecheck lint test cerberus
 
 # Local gate for iterating without running the test suite.
-check-smoke: install cerberus-smoke knip typecheck lint cerberus
+check-smoke: install cerberus-smoke knip typecheck lint
 
 # Upgrade the pinned toolchain plus JavaScript and Python workspace dependencies through cz.
 upgrade *args='':

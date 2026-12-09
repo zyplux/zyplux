@@ -669,4 +669,4 @@ def test_16_16_1_fixes_enabled_smoke_bites_and_leaves_full_only_bites_for_the_fu
 def test_16_16_2_rejects_mixing_smoke_mode_with_named_checks(invoke_lint: Callable[..., Result]) -> None:
     result = invoke_lint("--smoke", "--check", "justfile")
     assert result.exit_code == USAGE_ERROR_EXIT
-    assert "--smoke and --check cannot be used together" in result.output
+    assert "--smoke and --check cannot be used together" in Text.from_ansi(result.output).plain
