@@ -10,7 +10,7 @@
       "onFail": "download"
     }
   },
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.28.0",
   "scripts": {
     "knip": "knip",
     "format": "pnpm run format:prettier && pnpm run format:md && pnpm run format:py",
