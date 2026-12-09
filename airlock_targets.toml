@@ -35,7 +35,7 @@ hash = "sha256:v2:6531e3c50db43f332c88d96660d49696b63c1f6a3cae9b354f50a9e63e4018
 
 [cz]
 manifest = "apps/cz/package.json"
-hash = "sha256:v2:7bf7339504b8666704dcdaa585a963800e14333e02cc01971272db186964ba0d"
+hash = "sha256:v2:f24d5c80dd02931a78271774aa9c30940d7cbffe090453385fb010e13ae85832"
 depends_on = ["util"]
 
 [cerberus]
