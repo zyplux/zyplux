@@ -27,8 +27,7 @@ def release(release: ReleaseFixture) -> ReleaseFixture:
     return release
 
 
-@pytest.fixture
-def github_release_history(release: ReleaseFixture) -> None:
+def _use_github_release_history(release: ReleaseFixture) -> None:
     release.write("cerberus.toml", '[release_surface_version_bump]\npublished_version_source = "github_releases"\n')
 
 
@@ -286,16 +285,16 @@ def test_14_3_12_reads_a_shared_baseline_version_file_once(release: ReleaseFixtu
 
 
 @pytest.mark.parametrize("reply", [Reply(stdout="invalid"), Reply(stderr="Access denied", exit_code=1)])
-@pytest.mark.usefixtures("github_release_history")
 def test_14_4_4_reports_release_history_failures_as_errors(release: ReleaseFixture, reply: Reply) -> None:
+    _use_github_release_history(release)
     release.on("gh api --paginate", reply)
     findings = check_surface(release)
     assert findings[0]["status"] == "error"
     assert "cannot check release contents" in findings[0]["message"]
 
 
-@pytest.mark.usefixtures("github_release_history")
 def test_14_4_5_compares_stable_action_releases_across_all_pages(release: ReleaseFixture) -> None:
+    _use_github_release_history(release)
     release.configure("npm", 'kind = "action"')
     release.write_json("packages/util/package.json", {"name": "@zyplux/util", "version": "1.10.1"})
     release.action_releases(
@@ -315,8 +314,8 @@ def test_14_4_5_compares_stable_action_releases_across_all_pages(release: Releas
     assert not release.matching("git ls-remote")
 
 
-@pytest.mark.usefixtures("github_release_history")
 def test_14_4_6_uses_successful_container_releases(release: ReleaseFixture) -> None:
+    _use_github_release_history(release)
     release.configure("npm", 'kind = "ghcr"\npackage_name = "ghcr.io/zyplux/ci"')
     release.action_releases([build_release("util-v1.2.2"), build_release("util-v1.2.3", draft=True)])
     assert check_surface(release) == [
@@ -344,8 +343,8 @@ def test_14_4_7_reads_version_tags_once_for_all_targets(release: ReleaseFixture)
     assert not release.requests
 
 
-@pytest.mark.usefixtures("github_release_history")
 def test_14_4_8_reads_action_release_history_from_the_checkout(release: ReleaseFixture) -> None:
+    _use_github_release_history(release)
     release.configure("npm", 'kind = "action"')
     release.calls.clear()
     findings = check_surface(release)
@@ -443,8 +442,8 @@ def test_14_7_7_reads_fingerprints_from_the_manifest_in_published_tags(
     assert "changed since util-v1.2.3" in findings[0]["message"]
 
 
-@pytest.mark.usefixtures("github_release_history")
 def test_14_7_3_uses_finalized_stable_releases_instead_of_registry_versions(release: ReleaseFixture) -> None:
+    _use_github_release_history(release)
     release.published_version("1.2.4")
     release.action_releases(
         [build_release("other-v9.0.0"), build_release("util-v1.2.4", draft=True)],
