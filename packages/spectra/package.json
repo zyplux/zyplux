@@ -1,6 +1,6 @@
 {
   "name": "@zyplux/spectra",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Shared Vitest fixtures, matchers, polling, and journal reporting.",
   "keywords": [
     "test",
@@ -96,7 +96,7 @@
     }
   },
   "scripts": {
-    "prepack": "node --eval \"require('node:fs').rmSync('dist', { force: true, recursive: true })\" && tsc -b --force tsconfig.json && publint --pack pnpm --strict"
+    "build": "rm -rf dist .tsbuild/tsconfig-pub.tsbuildinfo && tsc -b"
   },
   "peerDependencies": {
     "vitest": "catalog:"
@@ -104,7 +104,6 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "@zyplux/tsconfig": "workspace:*",
-    "publint": "catalog:",
     "vitest": "catalog:"
   },
   "imports": {

@@ -6,15 +6,20 @@
     "cerberus-v0.29.4",
     "clipy-v0.2.4",
     "cz-v1.1.0",
-    "eslint-config-v0.12.8"
+    "eslint-config-v0.12.8",
+    "spectra-v0.4.4",
+    "tsconfig-v0.3.4",
+    "util-v0.9.5"
   ],
   "intents": {
+    ".changeset/airlock-npm-builds.md": "---\n\"@zyplux/cz\": patch\n\"@zyplux/eslint-config\": patch\n\"@zyplux/spectra\": patch\n\"@zyplux/tsconfig\": patch\n\"@zyplux/util\": patch\n---\n\nBuild and validate release archives through Airlock.\n",
     ".changeset/cerberus-bite-performance.md": "---\n\"zyplux-airlock\": patch\n\"zyplux-cerberus\": patch\n---\n\nRead package publication status in one registry lookup, parse dependency lockfiles with LibYAML when available, and reuse TypeScript path aliases during Worker checks.\n",
     ".changeset/cerberus-bite-timings.md": "---\n\"zyplux-cerberus\": patch\n---\n\nReport elapsed time in milliseconds for every Cerberus bite.\n",
     ".changeset/cerberus-fallow-3-54.md": "---\n\"zyplux-cerberus\": patch\n---\n\nRun Fallow 3.54.0 and require Airlock 2.2.6 or later.\n",
     ".changeset/clipy-release-dependencies.md": "---\n\"zyplux-clipy\": patch\n---\n\nRequire Airlock 2.2.6 and Cerberus 0.29.3 or later.\n",
     ".changeset/cz-upgrade-project-skills.md": "---\n\"@zyplux/cz\": minor\n---\n\nUpdate project skills during upgrades in workspaces with a Skills CLI dependency and a skills lockfile.\n",
-    ".changeset/eslint-typescript-eslint-8-75.md": "---\n\"@zyplux/eslint-config\": patch\n---\n\nUpdate typescript-eslint to 8.75.0 and refresh the resolved rules snapshot.\n"
+    ".changeset/eslint-typescript-eslint-8-75.md": "---\n\"@zyplux/eslint-config\": patch\n---\n\nUpdate typescript-eslint to 8.75.0 and refresh the resolved rules snapshot.\n",
+    ".changeset/shared-release-build.md": "---\n\"zyplux-airlock\": patch\n\"zyplux-cerberus\": patch\n---\n\nBuild npm packages through Airlock, expose local packing, and validate the assembled archive.\n"
   },
   "files": {
     ".changeset/ledger.yaml": {
@@ -22,19 +27,36 @@
       "after": {
         "@zyplux/cz@1.1.0": {
           "dir": "apps/cz",
-          "intents": ["cz-upgrade-project-skills"]
+          "intents": ["airlock-npm-builds", "cz-upgrade-project-skills"]
         },
         "@zyplux/eslint-config@0.12.8": {
           "dir": "packages/eslint-config",
-          "intents": ["eslint-typescript-eslint-8-75"]
+          "intents": ["airlock-npm-builds", "eslint-typescript-eslint-8-75"]
+        },
+        "@zyplux/spectra@0.4.4": {
+          "dir": "packages/spectra",
+          "intents": ["airlock-npm-builds"]
+        },
+        "@zyplux/tsconfig@0.3.4": {
+          "dir": "packages/tsconfig",
+          "intents": ["airlock-npm-builds"]
+        },
+        "@zyplux/util@0.9.5": {
+          "dir": "packages/util-ts",
+          "intents": ["airlock-npm-builds"]
         },
         "zyplux-airlock@2.2.7": {
           "dir": "apps/airlock",
-          "intents": ["cerberus-bite-performance"]
+          "intents": ["cerberus-bite-performance", "shared-release-build"]
         },
         "zyplux-cerberus@0.29.4": {
           "dir": "apps/cerberus",
-          "intents": ["cerberus-bite-performance", "cerberus-bite-timings", "cerberus-fallow-3-54"]
+          "intents": [
+            "cerberus-bite-performance",
+            "cerberus-bite-timings",
+            "cerberus-fallow-3-54",
+            "shared-release-build"
+          ]
         },
         "zyplux-clipy@0.2.4": {
           "dir": "apps/clipy",
@@ -46,7 +68,7 @@
     "apps/airlock/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 2.2.7": "## 2.2.7\n\n### Patch Changes\n\n- Read package publication status in one registry lookup, parse dependency lockfiles with LibYAML when available, and reuse TypeScript path aliases during Worker checks.\n\n"
+        "## 2.2.7": "## 2.2.7\n\n### Patch Changes\n\n- Read package publication status in one registry lookup, parse dependency lockfiles with LibYAML when available, and reuse TypeScript path aliases during Worker checks.\n\n- Build npm packages through Airlock, expose local packing, and validate the assembled archive.\n\n"
       },
       "created": false
     },
@@ -75,7 +97,7 @@
     "apps/cerberus/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.29.4": "## 0.29.4\n\n### Patch Changes\n\n- Read package publication status in one registry lookup, parse dependency lockfiles with LibYAML when available, and reuse TypeScript path aliases during Worker checks.\n\n- Report elapsed time in milliseconds for every Cerberus bite.\n\n- Run Fallow 3.54.0 and require Airlock 2.2.6 or later.\n\n"
+        "## 0.29.4": "## 0.29.4\n\n### Patch Changes\n\n- Read package publication status in one registry lookup, parse dependency lockfiles with LibYAML when available, and reuse TypeScript path aliases during Worker checks.\n\n- Report elapsed time in milliseconds for every Cerberus bite.\n\n- Run Fallow 3.54.0 and require Airlock 2.2.6 or later.\n\n- Build npm packages through Airlock, expose local packing, and validate the assembled archive.\n\n"
       },
       "created": false
     },
@@ -133,7 +155,7 @@
     "apps/cz/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 1.1.0": "## 1.1.0\n\n### Minor Changes\n\n- Update project skills during upgrades in workspaces with a Skills CLI dependency and a skills lockfile.\n\n"
+        "## 1.1.0": "## 1.1.0\n\n### Minor Changes\n\n- Update project skills during upgrades in workspaces with a Skills CLI dependency and a skills lockfile.\n\n### Patch Changes\n\n- Build and validate release archives through Airlock.\n\n- Updated dependencies:\n  - @zyplux/util@0.9.5\n\n"
       },
       "created": false
     },
@@ -149,7 +171,7 @@
     "packages/eslint-config/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.12.8": "## 0.12.8\n\n### Patch Changes\n\n- Update typescript-eslint to 8.75.0 and refresh the resolved rules snapshot.\n\n"
+        "## 0.12.8": "## 0.12.8\n\n### Patch Changes\n\n- Build and validate release archives through Airlock.\n\n- Update typescript-eslint to 8.75.0 and refresh the resolved rules snapshot.\n\n- Updated dependencies:\n  - @zyplux/util@0.9.5\n\n"
       },
       "created": false
     },
@@ -159,6 +181,54 @@
       },
       "after": {
         "version": "0.12.8"
+      },
+      "created": false
+    },
+    "packages/spectra/CHANGELOG.md": {
+      "before": {},
+      "after": {
+        "## 0.4.4": "## 0.4.4\n\n### Patch Changes\n\n- Build and validate release archives through Airlock.\n\n"
+      },
+      "created": false
+    },
+    "packages/spectra/package.json": {
+      "before": {
+        "version": "0.4.3"
+      },
+      "after": {
+        "version": "0.4.4"
+      },
+      "created": false
+    },
+    "packages/tsconfig/CHANGELOG.md": {
+      "before": {},
+      "after": {
+        "## 0.3.4": "## 0.3.4\n\n### Patch Changes\n\n- Build and validate release archives through Airlock.\n\n"
+      },
+      "created": false
+    },
+    "packages/tsconfig/package.json": {
+      "before": {
+        "version": "0.3.3"
+      },
+      "after": {
+        "version": "0.3.4"
+      },
+      "created": false
+    },
+    "packages/util-ts/CHANGELOG.md": {
+      "before": {},
+      "after": {
+        "## 0.9.5": "## 0.9.5\n\n### Patch Changes\n\n- Build and validate release archives through Airlock.\n\n"
+      },
+      "created": false
+    },
+    "packages/util-ts/package.json": {
+      "before": {
+        "version": "0.9.4"
+      },
+      "after": {
+        "version": "0.9.5"
       },
       "created": false
     }

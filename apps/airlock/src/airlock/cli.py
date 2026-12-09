@@ -4,14 +4,18 @@ import json
 import os
 from importlib.metadata import version
 from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
 from typing import Annotated
 
 import typer
 
+from airlock.content_hash import build_archives
 from airlock.contracts import ReleaseBatch
 from airlock.errors import RELEASE_ERRORS
 from airlock.notes import prepare_release
 from airlock.releases import build_batch, load_pending, publish_batch
+from airlock.targets import load_targets
 
 app = typer.Typer(
     help="Prepare and publish reviewed workspace releases.",
@@ -37,6 +41,17 @@ def configure_cli(
 @app.command(help="Prepare versions, changelogs, lockfiles and content fingerprints for review.")
 def prepare() -> None:
     prepare_release()
+
+
+@app.command(help="Build a local npm release archive for the named target.")
+def pack(target: str, out: Annotated[Path, typer.Option(dir_okay=False)]) -> None:
+    release = next((release for release in load_targets() if release.spec.name == target), None)
+    if release is None or release.spec.kind != "npm":
+        msg = f"{target}: expected an npm release target from airlock_targets.toml"
+        raise ValueError(msg)
+    with TemporaryDirectory(prefix="airlock-pack-") as directory:
+        [archive] = build_archives(release, Path(directory))
+        copyfile(archive, out)
 
 
 @app.command(help="Select pending releases and emit isolated publication batches.")

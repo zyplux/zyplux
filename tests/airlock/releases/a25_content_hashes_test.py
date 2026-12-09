@@ -264,7 +264,7 @@ def test_a25_3_1_detects_bundled_shared_changes_and_ignores_unpacked_files(relea
     release.use_package()
     release.write_json(
         "packages/util/package.json",
-        {"name": "@zyplux/util", "version": "1.2.3", "files": ["dist"], "scripts": {"prepack": "node build.cjs"}},
+        {"name": "@zyplux/util", "version": "1.2.3", "files": ["dist"], "scripts": {"build": "node build.cjs"}},
     )
     release.write(
         "packages/util/build.cjs",
@@ -274,6 +274,15 @@ def test_a25_3_1_detects_bundled_shared_changes_and_ignores_unpacked_files(relea
     )
     release.write("shared/schema.js", "export const required = true;\n")
     release.on("pnpm pack", release.run_real)
+    release.on("pnpm run build", release.run_real)
+    release.write_json("package.json", {"scripts": {"lint:package": "check archive"}})
+    release.on("pnpm run lint:package")
+    archive = release.root / "util.tgz"
+    release.run("pack", "util", "--out", str(archive))
+    assert archive.is_file()
+    [build, pack, lint] = release.matching("pnpm run build|pnpm pack|pnpm run lint:package")
+    assert build.cwd == pack.cwd == str(release.target("util").dir)
+    assert lint.argv[-1] == pack.argv[-1]
     release.run("prepare")
     baseline = tomllib.loads(release.read("airlock_targets.toml"))["util"]["hash"]
     release.write("packages/util/tests/example.js", "development-only file")

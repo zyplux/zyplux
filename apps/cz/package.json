@@ -57,7 +57,7 @@
     }
   },
   "scripts": {
-    "prepack": "node --eval \"for (const path of ['dist', '.tsbuild/tsconfig-pub.tsbuildinfo']) require('node:fs').rmSync(path, { force: true, recursive: true })\" && tsc -b tsconfig.json && publint --pack pnpm --strict"
+    "build": "rm -rf dist .tsbuild/tsconfig-pub.tsbuildinfo && tsc -b"
   },
   "dependencies": {
     "@happy-dom/global-registrator": "catalog:",
@@ -73,7 +73,6 @@
   "devDependencies": {
     "@types/commonmark": "catalog:",
     "@types/node": "catalog:",
-    "@zyplux/tsconfig": "workspace:*",
-    "publint": "catalog:"
+    "@zyplux/tsconfig": "workspace:*"
   }
 }

@@ -21,6 +21,7 @@ from tomlkit.items import Table
 from airlock import proc
 from airlock.contracts import VERSION_OBJECT, ActionSpec, PackageSpec
 from airlock.dependencies import load_dependencies, validate_dependency_cycles, validate_prepared_dependencies
+from airlock.npm_archives import pack_npm
 from airlock.targets import load_targets, parse_stable_version, resolve_container_paths
 
 if TYPE_CHECKING:
@@ -133,7 +134,7 @@ def calc_entries_hash(entries: list[tuple[str, str, bool, str]]) -> str:
 def build_archives(target: ReleaseTarget, directory: Path) -> list[Path]:
     if target.spec.kind == "npm":
         archive = directory / f"{quote(target.tag, safe='')}.tgz"
-        proc.run("pnpm", "pack", "--out", str(archive), cwd=target.directory)
+        pack_npm(target, archive)
         return [archive]
     proc.run("uv", "build", "--package", target.package_name, "--out-dir", str(directory), cwd=target.directory)
     return sorted(directory.glob("*.whl")) + sorted(directory.glob("*.tar.gz"))
@@ -224,7 +225,8 @@ def calc_source_hash(target: ReleaseTarget) -> str:
 
 
 def validate_contents(target: ReleaseTarget, archives: list[Path] | None = None) -> list[ReleaseTarget]:
-    if target.spec.hash is None:
+    expected_hash = target.spec.hash
+    if expected_hash is None:
         msg = f"{target.package_name}: missing hash; run airlock prepare"
         raise ValueError(msg)
     if isinstance(target.spec, PackageSpec) and archives is None:
@@ -233,9 +235,9 @@ def validate_contents(target: ReleaseTarget, archives: list[Path] | None = None)
     fingerprint = (
         calc_source_hash(target)
         if archives is None
-        else calc_content_hash(archives, target, is_legacy=not target.spec.hash.startswith("sha256:v2:"))
+        else calc_content_hash(archives, target, is_legacy=not expected_hash.startswith("sha256:v2:"))
     )
-    if fingerprint != target.spec.hash:
+    if fingerprint != expected_hash:
         msg = f"{target.package_name}: release contents differ from hash; run airlock prepare"
         if target.spec.kind == "ghcr":
             root = proc.find_root(target.directory)

@@ -1,5 +1,11 @@
 # @zyplux/spectra
 
+## 0.4.4
+
+### Patch Changes
+
+- Build and validate release archives through Airlock.
+
 ## 0.4.3
 
 ### Patch Changes

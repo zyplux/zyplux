@@ -48,7 +48,7 @@
   },
   "scripts": {
     "dump-rules": "node scripts/dump-rules.ts",
-    "prepack": "node --eval \"for (const path of ['dist', '.tsbuild/tsconfig-pub.tsbuildinfo']) require('node:fs').rmSync(path, { force: true, recursive: true })\" && tsc -b tsconfig.json && publint --pack pnpm --strict"
+    "build": "rm -rf dist .tsbuild/tsconfig-pub.tsbuildinfo && tsc -b"
   },
   "dependencies": {
     "@eslint-react/eslint-plugin": "catalog:",
@@ -72,7 +72,6 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "@zyplux/tsconfig": "workspace:*",
-    "publint": "catalog:",
     "typescript": "catalog:"
   },
   "sideEffects": false

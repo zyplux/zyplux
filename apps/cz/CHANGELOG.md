@@ -6,6 +6,13 @@
 
 - Update project skills during upgrades in workspaces with a Skills CLI dependency and a skills lockfile.
 
+### Patch Changes
+
+- Build and validate release archives through Airlock.
+
+- Updated dependencies:
+  - @zyplux/util@0.9.5
+
 ## 1.0.2
 
 ### Patch Changes
