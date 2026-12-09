@@ -8,7 +8,7 @@ import typer
 
 from airlock import github, proc
 from airlock.content_hash import build_archives, validate_contents
-from airlock.contracts import WORKSPACE_PACKAGES, NpmPackage
+from airlock.contracts import WORKSPACE_PACKAGES
 from airlock.registries import is_published, wait_for_dependencies
 
 if TYPE_CHECKING:
@@ -44,13 +44,6 @@ def publish_npm(target: ReleaseTarget) -> None:
             validate_contents(target)
         typer.echo(f"{target.package_name} {target.version} is already published; nothing to do")
         return
-    manifest = NpmPackage.model_validate_json((target.directory / "package.json").read_text(encoding="utf-8"))
-    if {"prepublishOnly", "publish", "postpublish"}.intersection(manifest.scripts):
-        msg = (
-            f"{target.package_name}: archive publication requires prepack/prepare/postpack hooks; "
-            "publish-only hooks are unsupported"
-        )
-        raise ValueError(msg)
     with TemporaryDirectory(prefix="airlock-npm-") as directory:
         [archive] = build_archives(target, Path(directory))
         dependencies = validate_contents(target, [archive])

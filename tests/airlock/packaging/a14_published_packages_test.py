@@ -4,20 +4,12 @@ from __future__ import annotations
 import subprocess
 import tomllib
 import zipfile
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from cli_fixture import REPO_ROOT
 
-
-def test_a14_1_1_passes_publint_for_every_built_npm_archive(tmp_path: Path) -> None:
-    declarations = tomllib.loads((REPO_ROOT / "airlock_targets.toml").read_text(encoding="utf-8"))
-    for target in declarations.values():
-        manifest = Path(target["manifest"])
-        if manifest.suffix == ".json" and target.get("kind", "npm") == "npm":
-            directory = REPO_ROOT / manifest.parent
-            subprocess.run(
-                ["pnpm", "pack", "--out", str(tmp_path / f"{directory.name}.tgz")], cwd=directory, check=True
-            )
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_a14_1_2_installs_airlock_from_its_python_wheel(tmp_path: Path) -> None:

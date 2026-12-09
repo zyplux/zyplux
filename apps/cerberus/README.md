@@ -16,11 +16,13 @@ CI uses one unquoted canonical command with literal arguments per `run` step. Py
 
 Tooling-only repositories carry a Python tooling manifest and run Rumdl for Markdown. Prettier is required only when TypeScript source is present.
 
-Release targets record their content fingerprints in `airlock_targets.toml`. The `release_surface_version_bump` bite implements the version-bump policy, including repairs to unpublished versions and `GITHUB_BASE_REF` comparisons. Package fingerprints exclude npm `devDependencies` and Python `[dependency-groups]`; changed built output, runtime or peer dependencies and Python extras still require a bump. The `release_readiness` bite validates consumed change intents, synchronized Python versions, current release notes and content fingerprints. Both checks reuse release helpers from the `zyplux-airlock` Python dependency. Release-history reads use `gh auth login` locally or `GH_TOKEN` in CI. Fetch complete Git history and the target branch before running the check.
+Release targets record their content fingerprints in `airlock_targets.toml`. The `release_surface_version_bump` bite implements the version-bump policy, including repairs to unpublished versions and `GITHUB_BASE_REF` comparisons. Package fingerprints exclude npm `devDependencies` and Python `[dependency-groups]`; changed built output, runtime or peer dependencies and Python extras still require a bump. The `release_readiness` bite validates consumed change intents, synchronized Python versions, current release notes and content fingerprints. Both checks reuse release helpers from the `zyplux-airlock` Python dependency.
+
+The bump bite reads local Git tags by default. Keep the checkout's tags and target branch current. Set `[release_surface_version_bump].published_version_source` to `"github_releases"` if stable version tags can exist before release finalization. This mode reads finalized releases using `gh auth login` locally or `GH_TOKEN` in CI, and uses the matching Git tags to read fingerprints.
 
 Dependency freshness and tool-pin freshness share Airlock's registry client for npm, PyPI and GHCR. Tool-pin lookups select stable npm versions within the `latest` release line that satisfy the configured minimum release age. Lookup failures produce error findings.
 
-Named target tables derive their tag prefix as `<name>-v`; optional `release_tag` overrides the base name. Package names come from the referenced manifest, with optional `package_name` overrides. JSON and TOML manifests default to npm and PyPI publication respectively. Action targets use `kind = "action"` in the checked-out repository. Their latest published stable version comes from GitHub releases matching the derived tag prefix, across all pages. Action fingerprints cover their manifest directory by default; `includes` selects other source paths. Floating major tags do not define the version baseline.
+Named target tables derive their tag prefix as `<name>-v`; optional `release_tag` overrides the base name. Package names come from the referenced manifest, with optional `package_name` overrides. JSON and TOML manifests default to npm and PyPI publication respectively. Action targets use `kind = "action"` in the checked-out repository. Action fingerprints cover their manifest directory by default; `includes` selects other source paths. The version baseline uses full stable versions matching the target's tag prefix.
 
 ## Lint a repo
 
@@ -29,13 +31,16 @@ uv run cerberus            # lint the current directory
 uv run cerberus PATH       # lint a checkout at PATH
 ```
 
-Runs every bite and exits non-zero on any failure or error, so it drops into CI like any linter. Run `cerberus list` to see every bite, its scope, and what it verifies.
+Runs every enabled bite, reports its elapsed time in milliseconds, and exits non-zero on any failure or error. Run `cerberus list` to see every bite, its scope, and whether it runs in smoke mode.
+
+Run `uv run cerberus --smoke --fix` after dependency installation to catch fast, independent failures before building or testing. Run the full command after tests so coverage-dependent bites can read the fresh report.
 
 | Option           | Description                                                       |
 | ---------------- | ----------------------------------------------------------------- |
 | `--check NAME`   | Limit to named bite(s); repeatable                                |
 | `--config PATH`  | Overlay file applied in place of the repo root `cerberus.toml`    |
 | `--fix`          | Auto-fix fixable problems (e.g. trailing whitespace)              |
+| `--smoke`        | Run fast, independent bites; cannot be combined with `--check`   |
 | `--verbose`/`-v` | Itemize what each bite measured (clones, dead-code issues)        |
 
 A repo switches a bite off with `off = true` in that bite's `cerberus.toml` table (see Config below); naming an off bite with `--check` still runs it.

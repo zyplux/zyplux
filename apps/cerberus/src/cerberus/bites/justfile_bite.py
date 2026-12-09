@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from cerberus.model import CheckResult, Repo, Scope
 from cerberus.syntax.shell_commands import (
     expand_pnpm_command,
+    is_full_cerberus_command,
     list_required_commands,
     list_shell_commands,
     matches_tool_command,
@@ -217,7 +218,7 @@ def _check_local_cerberus_run(jf: justfile_parser.Justfile, repo: Repo, ctx: Con
     if "check" not in jf.recipes:
         return
     commands = _list_tool_commands(jf, "check", repo, ctx)
-    if not any(matches_tool_command(args, ("uv", "run", "cerberus")) for args in commands):
+    if not any(args[:2] == ("uv", "run") and is_full_cerberus_command(args) for args in commands):
         res.fail("no recipe reachable from `check` runs cerberus; add `uv run cerberus --fix` to `check`'s pipeline")
 
 

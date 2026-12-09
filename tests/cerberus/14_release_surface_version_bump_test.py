@@ -27,6 +27,10 @@ def release(release: ReleaseFixture) -> ReleaseFixture:
     return release
 
 
+def _use_github_release_history(release: ReleaseFixture) -> None:
+    release.write("cerberus.toml", '[release_surface_version_bump]\npublished_version_source = "github_releases"\n')
+
+
 @pytest.mark.parametrize("manifest", ["not = valid = toml", 'scope = ""', "scope = 1", "util = 1"])
 def test_14_1_1_rejects_malformed_manifests(release: ReleaseFixture, manifest: str) -> None:
     release.write("airlock_targets.toml", manifest)
@@ -282,6 +286,7 @@ def test_14_3_12_reads_a_shared_baseline_version_file_once(release: ReleaseFixtu
 
 @pytest.mark.parametrize("reply", [Reply(stdout="invalid"), Reply(stderr="Access denied", exit_code=1)])
 def test_14_4_4_reports_release_history_failures_as_errors(release: ReleaseFixture, reply: Reply) -> None:
+    _use_github_release_history(release)
     release.on("gh api --paginate", reply)
     findings = check_surface(release)
     assert findings[0]["status"] == "error"
@@ -289,6 +294,7 @@ def test_14_4_4_reports_release_history_failures_as_errors(release: ReleaseFixtu
 
 
 def test_14_4_5_compares_stable_action_releases_across_all_pages(release: ReleaseFixture) -> None:
+    _use_github_release_history(release)
     release.configure("npm", 'kind = "action"')
     release.write_json("packages/util/package.json", {"name": "@zyplux/util", "version": "1.10.1"})
     release.action_releases(
@@ -309,6 +315,7 @@ def test_14_4_5_compares_stable_action_releases_across_all_pages(release: Releas
 
 
 def test_14_4_6_uses_successful_container_releases(release: ReleaseFixture) -> None:
+    _use_github_release_history(release)
     release.configure("npm", 'kind = "ghcr"\npackage_name = "ghcr.io/zyplux/ci"')
     release.action_releases([build_release("util-v1.2.2"), build_release("util-v1.2.3", draft=True)])
     assert check_surface(release) == [
@@ -318,27 +325,46 @@ def test_14_4_6_uses_successful_container_releases(release: ReleaseFixture) -> N
     assert not release.requests
 
 
-def test_14_4_7_reads_release_history_once_for_all_targets(release: ReleaseFixture) -> None:
+def test_14_4_7_reads_version_tags_once_for_all_targets(release: ReleaseFixture) -> None:
     release.write(
         "airlock_targets.toml",
         release.read("airlock_targets.toml") + '\n[other]\nkind = "npm"\nmanifest = "packages/other/package.json"\n',
     )
     release.write_json("packages/util/package.json", {"name": "@zyplux/util", "version": "1.2.4"})
     release.write_json("packages/other/package.json", {"name": "@zyplux/other", "version": "1.2.4"})
-    release.action_releases([build_release("util-v1.2.3"), build_release("other-v1.2.3")])
+    release.on(f"git -C {release.root} for-each-ref", "util-v1.2.3\nother-v1.2.3\n")
+    release.calls.clear()
     findings = check_surface(release)
     assert [finding["status"] for finding in findings] == ["pass", "pass", "pass"]
     assert findings[0]["message"].startswith("@zyplux/util:")
     assert findings[1]["message"].startswith("@zyplux/other:")
-    assert len(release.matching("gh api --paginate")) == 1
+    assert len(release.matching("git -C .* for-each-ref")) == 1
+    assert not release.matching("gh ")
     assert not release.requests
 
 
 def test_14_4_8_reads_action_release_history_from_the_checkout(release: ReleaseFixture) -> None:
+    _use_github_release_history(release)
     release.configure("npm", 'kind = "action"')
+    release.calls.clear()
     findings = check_surface(release)
     assert all(finding["status"] == "pass" for finding in findings)
-    assert len(release.matching(r"gh api --paginate --slurp repos/\{owner\}/\{repo\}/releases")) == 1
+    lookups = release.matching(r"gh api --paginate --slurp repos/\{owner\}/\{repo\}/releases")
+    assert [lookup.cwd for lookup in lookups] == [str(release.root)]
+    assert not release.matching("git -C .* for-each-ref")
+
+
+def test_14_4_9_uses_the_highest_stable_version_tag_for_the_configured_prefix(release: ReleaseFixture) -> None:
+    release.configure("npm", 'kind = "action"\nrelease_tag = "tools"')
+    release.write_json("packages/util/package.json", {"name": "@zyplux/util", "version": "1.10.1"})
+    release.on(
+        f"git -C {release.root} for-each-ref",
+        "tools-v1.10.0\ntools-v1.9.0\ntools-v2.0.0-beta.1\ntools-v2\nutil-v9.0.0\n",
+    )
+    assert check_surface(release) == [
+        {"message": "@zyplux/util: 1.10.1 is ahead of published 1.10.0", "status": "pass"},
+        DONE,
+    ]
 
 
 CHECK_ID = "release_surface_version_bump"
@@ -383,7 +409,6 @@ def test_14_7_1_accepts_package_contents_matching_the_successful_release_tag(rel
     assert check_surface(release) == [DONE]
     assert not release.requests
     assert not release.matching("git -C .* diff")
-    assert release.matching("gh api --paginate")[0].cwd == str(release.root)
 
 
 def test_14_7_2_detects_changes_even_after_the_pr_fingerprint_is_refreshed(release: ReleaseFixture) -> None:
@@ -418,6 +443,7 @@ def test_14_7_7_reads_fingerprints_from_the_manifest_in_published_tags(
 
 
 def test_14_7_3_uses_finalized_stable_releases_instead_of_registry_versions(release: ReleaseFixture) -> None:
+    _use_github_release_history(release)
     release.published_version("1.2.4")
     release.action_releases(
         [build_release("other-v9.0.0"), build_release("util-v1.2.4", draft=True)],
@@ -468,10 +494,12 @@ def registry_repair(release: ReleaseFixture, request: pytest.FixtureRequest) -> 
     return release
 
 
+@pytest.mark.parametrize("source", ["git_tags", "github_releases"])
 def test_14_8_1_preserves_target_branch_fingerprints_after_any_registry_artifact_is_uploaded(
-    registry_repair: ReleaseFixture,
+    registry_repair: ReleaseFixture, source: str
 ) -> None:
     release = registry_repair
+    release.write("cerberus.toml", f'[release_surface_version_bump]\npublished_version_source = "{source}"\n')
     release.write("packages/util/src/index.js", "changed after registry upload")
     release.run("prepare")
     findings = check_surface(release, "origin/main")
@@ -541,7 +569,9 @@ def test_14_8_6_requires_complete_publication_before_migrating_a_released_finger
         release.serve("https://pypi.org/", Response({"urls": [{"packagetype": "bdist_wheel"}]}))
     release.write("packages/util/src/index.js", "changed after registry upload")
     release.run("prepare")
+    release.requests.clear()
     findings = check_surface(release, "origin/main")
+    assert [request.url for request in release.requests] == ["https://pypi.org/pypi/zyplux-util/1.2.3/json"]
     if is_complete:
         assert findings == [DONE]
     else:

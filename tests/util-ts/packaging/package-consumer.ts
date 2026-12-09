@@ -12,7 +12,10 @@ const utilDir = fileURLToPath(new URL('../../../packages/util-ts', import.meta.u
 
 export const verifyUtilPackage = async (tempDir: TempDir) => {
   const archive = path.join(tempDir.path, 'util.tgz');
-  execFileSync('pnpm', ['pack', '--out', archive], { cwd: utilDir, stdio: 'pipe' });
+  execFileSync('uv', ['run', '--no-sync', 'airlock', 'pack', 'util', '--out', archive], {
+    cwd: utilDir,
+    stdio: 'pipe',
+  });
   const consumer = path.join(tempDir.path, 'consumer');
   const packageDir = path.join(consumer, 'node_modules/@zyplux/util');
   await mkdir(packageDir, { recursive: true });

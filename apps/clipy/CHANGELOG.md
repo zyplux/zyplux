@@ -1,5 +1,11 @@
 # zyplux-clipy
 
+## 0.2.4
+
+### Patch Changes
+
+- Require Airlock 2.2.6 and Cerberus 0.29.3 or later.
+
 ## 0.2.3
 
 ### Patch Changes

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
+from time import monotonic
 from typing import TYPE_CHECKING, Annotated, Any, override
 
 import typer
@@ -65,6 +66,12 @@ ConfigOpt = Annotated[
 CheckOpt = Annotated[list[str] | None, typer.Option("--check", help="Limit to named bite(s).")]
 
 
+@dataclass(frozen=True)
+class _BiteRun:
+    result: CheckResult
+    elapsed_seconds: float
+
+
 class _UnknownCheckError(typer.BadParameter):
     def __init__(self, check_id: str) -> None:
         message = (
@@ -75,7 +82,12 @@ class _UnknownCheckError(typer.BadParameter):
         super().__init__(message)
 
 
-def _select_checks(only: list[str] | None) -> list[bite_registry.Check]:
+def _select_checks(only: list[str] | None, *, smoke: bool) -> list[bite_registry.Check]:
+    if smoke:
+        if only:
+            message = "--smoke and --check cannot be used together"
+            raise typer.BadParameter(message)
+        return [check for check in bite_registry.ALL if check.is_smoke]
     if not only:
         return list(bite_registry.ALL)
     selected = []
@@ -100,8 +112,10 @@ def _run_check(check: bite_registry.Check, repo: Repo, ctx: Context) -> CheckRes
         return crashed
 
 
-def _failed(results: list[CheckResult]) -> bool:
-    return any(result.status >= Status.FAIL for result in results)
+def _time_check(check: bite_registry.Check, repo: Repo, ctx: Context) -> _BiteRun:
+    started = monotonic()
+    result = _run_check(check, repo, ctx)
+    return _BiteRun(result, monotonic() - started)
 
 
 @app.command()
@@ -112,17 +126,18 @@ def version() -> None:
 
 @app.command(name="list")
 def list_checks() -> None:
-    """List every bite, its scope, and what it verifies."""
+    """List every bite, its scope, and whether it runs in smoke mode."""
     table = Table(title="cerberus bites")
     table.add_column("id", no_wrap=True)
     table.add_column("scope")
+    table.add_column("smoke")
     table.add_column("verifies")
     scope_label = {
         Scope.CONTENT: "content",
         Scope.GIT_HISTORY: "git-history",
     }
     for chk in bite_registry.ALL:
-        table.add_row(chk.id, scope_label[chk.scope], chk.summary)
+        table.add_row(chk.id, scope_label[chk.scope], "yes" if chk.is_smoke else "", chk.summary)
     console.print(table)
 
 
@@ -130,8 +145,23 @@ def _find_lint_path(command_ctx: typer.Context, path: Path) -> Path | None:
     return path if command_ctx.allow_interspersed_args else None
 
 
+@dataclass
+class _LintOptions:
+    fix: bool = False
+    verbose: bool = False
+
+
+def _set_fix(command_ctx: typer.Context, *, fix: bool) -> None:
+    command_ctx.ensure_object(_LintOptions).fix = fix
+
+
+def _set_verbose(command_ctx: typer.Context, *, verbose: bool) -> None:
+    command_ctx.ensure_object(_LintOptions).verbose = verbose
+
+
 @app.callback(invoke_without_command=True)
 def lint(
+    command_ctx: typer.Context,
     path: Annotated[
         Path | None,
         typer.Argument(callback=_find_lint_path, help="Repo checkout to lint (default: current directory)."),
@@ -139,9 +169,15 @@ def lint(
     config_path: ConfigOpt = None,
     check: CheckOpt = None,
     *,
-    fix: Annotated[bool, typer.Option("--fix", help="Auto-fix fixable problems in place.")] = False,
-    verbose: Annotated[
-        bool, typer.Option("--verbose", "-v", help="Itemize what each bite measured (clones, dead-code issues).")
+    smoke: Annotated[bool, typer.Option("--smoke", help="Run fast, independent bites.")] = False,
+    _fix: Annotated[
+        bool, typer.Option("--fix", callback=_set_fix, expose_value=False, help="Auto-fix fixable problems in place.")
+    ] = False,
+    _verbose: Annotated[
+        bool,
+        typer.Option(
+            "--verbose", "-v", callback=_set_verbose, expose_value=False, help="Itemize what each bite measured."
+        ),
     ] = False,
 ) -> None:
     """Lint a repository checkout against org invariants.
@@ -155,21 +191,22 @@ def lint(
     """
     if path is None:
         return
-    selected = _select_checks(check)
-    ctx = context.local_context(config.load(), path, fix=fix, verbose=verbose, config_path=config_path)
+    selected = _select_checks(check, smoke=smoke)
+    options: _LintOptions = command_ctx.ensure_object(_LintOptions)
+    ctx = context.local_context(config.load(), path, fix=options.fix, verbose=options.verbose, config_path=config_path)
     repo = ctx.repos()[0]
-    schema_result = _run_check(bite_registry.BY_ID["cerberus_schema"], repo, ctx)
-    if schema_result.problems:
-        _render_lint(repo, [schema_result], verbose=verbose)
+    schema_run = _time_check(bite_registry.BY_ID["cerberus_schema"], repo, ctx)
+    if schema_run.result.problems:
+        _render_lint(repo, [schema_run], verbose=options.verbose)
         raise typer.Exit(code=1)
     ctx.config = config.load(config_path, repo_root=path)
     off = ctx.config.disabled_bites
     active = selected if check else [chk for chk in selected if chk.id not in off]
 
-    results = [schema_result, *(_run_check(chk, repo, ctx) for chk in active if chk.id != "cerberus_schema")]
+    runs = [schema_run, *(_time_check(chk, repo, ctx) for chk in active if chk.id != "cerberus_schema")]
 
-    _render_lint(repo, results, verbose=verbose)
-    if _failed(results):
+    _render_lint(repo, runs, verbose=options.verbose)
+    if any(run.result.status >= Status.FAIL for run in runs):
         raise typer.Exit(code=1)
 
 
@@ -241,29 +278,35 @@ def graph_query(
     console.print(query_text(graph, question, depth=depth, dfs=dfs, budget=budget), markup=False, soft_wrap=True)
 
 
-def _render_lint(repo: Repo, results: list[CheckResult], *, verbose: bool) -> None:
+def _render_lint(repo: Repo, runs: list[_BiteRun], *, verbose: bool) -> None:
     console.print(f"🐺 cerberus v{__version__}")
     console.print(f"[bold]{repo.name}[/bold]")
-    problems = [(r.check, f) for r in results for f in r.problems]
-    for result in results:
+    problem_count = 0
+    for run in runs:
+        result = run.result
+        problems = result.problems
+        problem_count += len(problems)
         detail = f" {result.detail}" if result.detail else ""
-        if not result.problems:
+        timing = f" [dim]{run.elapsed_seconds * 1_000:.0f}ms[/dim]"
+        if not problems:
             if result.status is Status.SKIP:
                 reason = "; ".join(f.message for f in result.findings if f.status is Status.SKIP)
-                console.print(f"  {_GLYPH[Status.SKIP]} {result.check}: {reason}{detail}")
+                console.print(f"  {_GLYPH[Status.SKIP]} {result.check}: {reason}{detail}{timing}")
             else:
-                console.print(f"  {_GLYPH[Status.PASS]} {result.check}{detail}")
+                console.print(f"  {_GLYPH[Status.PASS]} {result.check}{detail}{timing}")
         else:
-            for finding in result.problems:
+            for index, finding in enumerate(problems):
                 headline, _, rest = finding.message.partition("\n")
-                console.print(f"error: {_GLYPH[finding.status]} {result.check}: {headline}{detail}")
+                console.print(
+                    f"error: {_GLYPH[finding.status]} {result.check}: {headline}{detail}{timing if index == 0 else ''}"
+                )
                 if rest:
                     console.print(rest)
         if verbose:
             for line in result.verbose_lines:
                 console.print(line, markup=False)
 
-    if not problems:
+    if not problem_count:
         console.print("  [green]🐾 all bites pass[/green]")
     else:
-        console.print(f"\n[bold]error: 💢 {len(problems)} problems[/bold]")
+        console.print(f"\n[bold]error: 💢 {problem_count} problems[/bold]")

@@ -277,6 +277,7 @@ manifest = "apps/action-setup-pm/pyproject.toml"
         )
         self.serve("https://ghcr.io/token", Response({"token": "image-token"}))
         self.serve("https://ghcr.io/v2/", Response({"tags": [] if version is None else [version]}))
+        self.on(f"git -C {self.root} for-each-ref", f"util-v{version}\n" if version else "")
         self.action_releases([] if version is None else [build_release(f"util-v{version}")])
 
     def base_version(self, version: str | None = None) -> None:

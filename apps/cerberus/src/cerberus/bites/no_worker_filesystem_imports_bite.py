@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tomllib
+from functools import cache, partial
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
@@ -15,6 +16,8 @@ from cerberus.workspaces.npm_packages import list_packages
 from cerberus.workspaces.tsconfig_paths import load_paths
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from tree_sitter import Node
 
     from cerberus.context import Context
@@ -82,20 +85,25 @@ def _runtime_specifiers(path: str, content: str) -> tuple[list[tuple[str, int]],
     return refs, gaps
 
 
-def _resolve_paths(path: str, specifier: str, repo: Repo, ctx: Context, gaps: set[str]) -> str | None:
+def _resolve_paths(
+    path: str,
+    specifier: str,
+    paths: frozenset[str],
+    load_aliases: Callable[[str], dict[str, list[str]] | None],
+) -> str | None:
     directory = PurePosixPath(path).parent
     for parent in (directory, *directory.parents):
         config_path = (parent / "tsconfig.json").as_posix()
-        if ctx.file(repo, config_path) is None:
+        aliases = load_aliases(config_path)
+        if aliases is None:
             continue
-        aliases, _ = load_paths(repo, ctx, config_path, gaps)
         for pattern, targets in aliases.items():
             prefix, wildcard, suffix = pattern.partition("*")
             if specifier != pattern and not (wildcard and specifier.startswith(prefix) and specifier.endswith(suffix)):
                 continue
             match = specifier[len(prefix) : len(specifier) - len(suffix) if suffix else None]
             for target in targets:
-                found = resolve("tsconfig.json", f"./{target.replace('*', match)}", frozenset(ctx.paths(repo)), {})
+                found = resolve("tsconfig.json", f"./{target.replace('*', match)}", paths, {})
                 if found is not None:
                     return found
         break
@@ -142,6 +150,7 @@ def _list_entries(repo: Repo, ctx: Context, res: CheckResult, gaps: set[str]) ->
 def _trace_runtime(repo: Repo, ctx: Context, res: CheckResult, entries: list[str], gaps: set[str]) -> int:
     packages = list_packages(repo, ctx)
     paths = frozenset(ctx.paths(repo))
+    load_aliases = cache(partial(load_paths, repo, ctx, gaps=gaps))
     pending = list(entries)
     visited = set()
     while pending:
@@ -165,7 +174,7 @@ def _trace_runtime(repo: Repo, ctx: Context, res: CheckResult, entries: list[str
             target = (
                 _resolve_artifact(path, specifier, ctx)
                 or resolve(path, specifier, paths, packages)
-                or _resolve_paths(path, specifier, repo, ctx, gaps)
+                or _resolve_paths(path, specifier, paths, load_aliases)
             )
             if target is not None:
                 pending.append(target)
@@ -181,8 +190,9 @@ def _trace_runtime(repo: Repo, ctx: Context, res: CheckResult, entries: list[str
 def run(repo: Repo, ctx: Context) -> CheckResult:
     res = CheckResult(ID, repo.name)
     gaps: set[str] = set()
+
     entries = _list_entries(repo, ctx, res, gaps)
-    visited = _trace_runtime(repo, ctx, res, entries, gaps)
+    visited = _trace_runtime(repo, ctx, res, entries, gaps) if entries else 0
     res.verbose_lines = sorted(gaps)
     res.detail = f"visited {visited} first-party runtime modules; {len(gaps)} static coverage limits"
     if not res.problems:

@@ -41,6 +41,11 @@
   dir: apps/cz
   intents:
     - cz-optique-1-4
+'@zyplux/cz@1.1.0':
+  dir: apps/cz
+  intents:
+    - airlock-npm-builds
+    - cz-upgrade-project-skills
 '@zyplux/eslint-config@0.12.2':
   dir: packages/eslint-config
   intents:
@@ -65,6 +70,11 @@
   dir: packages/eslint-config
   intents:
     - eslint-plugin-upgrades
+'@zyplux/eslint-config@0.12.8':
+  dir: packages/eslint-config
+  intents:
+    - airlock-npm-builds
+    - eslint-typescript-eslint-8-75
 '@zyplux/spectra@0.4.0':
   dir: packages/spectra
   intents:
@@ -81,10 +91,22 @@
   dir: packages/spectra
   intents:
     - spectra-vitest-patch
+'@zyplux/spectra@0.4.4':
+  dir: packages/spectra
+  intents:
+    - airlock-npm-builds
+'@zyplux/tsconfig@0.3.4':
+  dir: packages/tsconfig
+  intents:
+    - airlock-npm-builds
 '@zyplux/util@0.9.4':
   dir: packages/util-ts
   intents:
     - purple-insects-deliver
+'@zyplux/util@0.9.5':
+  dir: packages/util-ts
+  intents:
+    - airlock-npm-builds
 totchef@0.0.10:
   dir: apps/totchef
   intents:
@@ -146,6 +168,11 @@ zyplux-airlock@2.2.6:
   dir: apps/airlock
   intents:
     - airlock-runtime-upgrades
+zyplux-airlock@2.2.7:
+  dir: apps/airlock
+  intents:
+    - cerberus-bite-performance
+    - shared-release-build
 zyplux-cerberus@0.25.1:
   dir: apps/cerberus
   intents:
@@ -219,6 +246,14 @@ zyplux-cerberus@0.29.3:
   dir: apps/cerberus
   intents:
     - cerberus-fallow-3-52
+zyplux-cerberus@0.29.4:
+  dir: apps/cerberus
+  intents:
+    - cerberus-bite-performance
+    - cerberus-bite-timings
+    - cerberus-fallow-3-54
+    - cerberus-smoke
+    - shared-release-build
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:
@@ -247,6 +282,10 @@ zyplux-clipy@0.2.3:
   dir: apps/clipy
   intents:
     - clipy-runtime-upgrades
+zyplux-clipy@0.2.4:
+  dir: apps/clipy
+  intents:
+    - clipy-release-dependencies
 zyplux-config-to-kv@1.0.1:
   dir: apps/action-config-to-kv
   intents:

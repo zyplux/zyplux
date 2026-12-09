@@ -6,7 +6,7 @@
 
 ### 16.1.2 defaults to the current directory when no path argument is given
 
-### 16.1.3 prints one line per active bite with its id and outcome
+### 16.1.3 prints each active bite's id, outcome and elapsed time
 
 ### 16.1.4 appends a bite's measured detail to its line
 
@@ -105,3 +105,9 @@ Bites keep their one-line verdicts by default; `--verbose` asks them to also ite
 ### 16.15.4 validates compliant tool configuration without source
 
 ### 16.15.5 validates package metadata without implementation files
+
+## 16.16 running the smoke bites
+
+### 16.16.1 fixes enabled smoke bites and leaves full-only bites for the full gate
+
+### 16.16.2 rejects mixing smoke mode with named checks

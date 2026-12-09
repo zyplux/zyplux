@@ -7,6 +7,7 @@ alias tc := typecheck
 alias l := lint
 alias t := test
 alias c := check
+alias cs := check-smoke
 alias u := upgrade
 alias ui := upgrade-interactive
 alias p := push
@@ -45,12 +46,19 @@ test:
     if test -f package.json; then pnpm run test; fi
     if test -f pyproject.toml; then uv run pytest || test "$?" -eq 5; fi
 
+# Run fast, independent Cerberus bites.
+cerberus-smoke:
+    uv run cerberus --smoke --fix
+
 # Verify org invariants with cerberus, over the coverage report `test` regenerates.
 cerberus:
     uv run cerberus --fix
 
-# Full gate across both workspaces: install, knip, typecheck, lint, test, cerberus — autofix throughout.
-check: install knip typecheck lint test cerberus
+# Full gate across both workspaces: install, cerberus-smoke, knip, typecheck, lint, test, cerberus — autofix throughout.
+check: install cerberus-smoke knip typecheck lint test cerberus
+
+# Local gate for iterating without running the test suite.
+check-smoke: install cerberus-smoke knip typecheck lint
 
 # Upgrade the pinned toolchain plus JavaScript and Python workspace dependencies through cz.
 upgrade *args='':

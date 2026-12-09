@@ -1,5 +1,11 @@
 # @zyplux/tsconfig
 
+## 0.3.4
+
+### Patch Changes
+
+- Build and validate release archives through Airlock.
+
 ## 0.3.3
 
 ### Patch Changes

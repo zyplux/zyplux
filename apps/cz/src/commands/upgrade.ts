@@ -32,6 +32,7 @@ const RuntimeSchema = z.object({ name: z.literal('node'), version: z.string() })
 const DevEnginesSchema = z.object({ runtime: RuntimeSchema });
 const ToolchainSchema = z.object({ turbo: z.string() });
 const UpgradeManifestSchema = z.object({
+  devDependencies: z.object({ skills: z.string().optional() }).optional(),
   devEngines: DevEnginesSchema,
   packageManager: z.string(),
   toolchain: ToolchainSchema.optional(),
@@ -54,7 +55,7 @@ export const upgradeCommand = command(
   }),
   {
     aliases: ['up'],
-    brief: message`Upgrade the pinned toolchain plus JavaScript and Python workspace dependencies.`,
+    brief: message`Upgrade the pinned toolchain, workspace dependencies, and project skills.`,
   },
 );
 
@@ -200,4 +201,7 @@ export const runUpgrade = async ({ interactive, packages }: UpgradeConfig) => {
   await syncTurbo(root, declaredTurbo, latestTurbo, interactive);
   await updateJavaScript(root, packages, interactive);
   await updatePython(root);
+  if (manifest.devDependencies?.skills !== undefined && existsSync(path.join(root, 'skills-lock.json'))) {
+    await runPassthrough(['pnpm', 'exec', 'skills', 'update', '--project'], root);
+  }
 };

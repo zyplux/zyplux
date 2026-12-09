@@ -40,7 +40,7 @@ _CLEAN_HEALTH = json.dumps({
         "average_maintainability": 92.1,
     },
 })
-_CLEAN_HEALTH_STATUS = "✓ 0 above threshold · 941 analyzed · maintainability 92.1 (good) (0.01s)"
+_CLEAN_HEALTH_STATUS = "✓ 0 above threshold · 941 analyzed · maintainability 92.1 (good)"
 _HEALTH_OVER_THRESHOLD = json.dumps({
     "kind": "health",
     "schema_version": 7,
@@ -194,7 +194,7 @@ def test_29_3_1_fails_listing_each_function_fallow_health_flags_above_its_thresh
     result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
     assert result.findings == [
         fail(
-            "✗ 2 above threshold · 941 analyzed · maintainability 92.1 (good) (0.01s)\n"
+            "✗ 2 above threshold · 941 analyzed · maintainability 92.1 (good)\n"
             "    src/rules/params.ts:144 planParameter — cyclomatic 25/20, cognitive 30/15, CRAP 160/30\n"
             "    src/rules/types.ts:292 checkParams — cyclomatic 13/20, cognitive 16/15, CRAP 49.5/30",
         )
@@ -486,7 +486,7 @@ def test_29_8_2_persists_the_full_health_report_and_points_to_it_once_offenders_
     offender_count = _MAX_INLINE_FINDINGS + 1
     report = _health_report(offender_count)
     result = _run_health_over_threshold(run_fallow, fake_proc, report)
-    header = f"✗ {offender_count} above threshold · 941 analyzed · maintainability 92.1 (good) (0.01s)"
+    header = f"✗ {offender_count} above threshold · 941 analyzed · maintainability 92.1 (good)"
     assert result.findings == [fail(f"{header}; see .reports/fallow-health.json")]
     persisted = repo_root / ".reports" / "fallow-health.json"
     assert json.loads(persisted.read_text()) == report

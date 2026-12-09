@@ -10,7 +10,7 @@
       "onFail": "download"
     }
   },
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.28.0",
   "scripts": {
     "knip": "knip",
     "format": "pnpm run format:prettier && pnpm run format:md && pnpm run format:py",
@@ -28,6 +28,7 @@
     "cz": "node apps/cz/src/index.ts",
     "lint:mermaid": "pnpm run --silent cz lint-mermaid",
     "release:prepare": "uv run airlock prepare",
+    "lint:package": "publint --strict",
     "skills:install": "skills experimental_install",
     "prepare": "test ! -e .git || lefthook install",
     "lint:workflows": "actionlint -shellcheck 'uv run --no-sync shellcheck' -pyflakes 'uv run --no-sync pyflakes'"
@@ -43,6 +44,7 @@
     "knip": "catalog:",
     "lefthook": "catalog:",
     "prettier": "catalog:",
+    "publint": "catalog:",
     "skills": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

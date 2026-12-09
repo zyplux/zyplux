@@ -1,6 +1,6 @@
 {
   "name": "@zyplux/cz",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Repository helper CLI: PRs, workspace maintenance, reports and file chunking.",
   "keywords": [
     "cli",
@@ -57,7 +57,7 @@
     }
   },
   "scripts": {
-    "prepack": "node --eval \"require('node:fs').rmSync('dist', { force: true, recursive: true })\" && tsc -b --force tsconfig.json && publint --pack pnpm --strict"
+    "build": "rm -rf dist .tsbuild/tsconfig-pub.tsbuildinfo && tsc -b"
   },
   "dependencies": {
     "@happy-dom/global-registrator": "catalog:",
@@ -73,7 +73,6 @@
   "devDependencies": {
     "@types/commonmark": "catalog:",
     "@types/node": "catalog:",
-    "@zyplux/tsconfig": "workspace:*",
-    "publint": "catalog:"
+    "@zyplux/tsconfig": "workspace:*"
   }
 }

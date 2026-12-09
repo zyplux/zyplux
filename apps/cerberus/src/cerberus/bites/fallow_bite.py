@@ -69,11 +69,7 @@ def _health_status_line(report: dict[str, Any]) -> str | None:
     if not parts:
         return None
     glyph = "✗" if above else "✓"
-    line = f"{glyph} " + " · ".join(parts)
-    elapsed_ms = report.get("elapsed_ms")
-    if elapsed_ms is not None:
-        line += f" ({elapsed_ms / 1000:.2f}s)"
-    return line
+    return f"{glyph} " + " · ".join(parts)
 
 
 def _complexity_lines(report: dict[str, Any], rules: dict[str, str]) -> list[str]:

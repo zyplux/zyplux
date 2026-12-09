@@ -98,7 +98,7 @@ def test_16_1_2_defaults_to_the_current_directory_when_no_path_argument_is_given
 
 
 @requires_just
-def test_16_1_3_prints_one_line_per_active_bite_with_its_id_and_outcome(
+def test_16_1_3_prints_each_active_bites_id_outcome_and_elapsed_time(
     conforming_repo: Path, invoke_lint: Callable[..., Result], known_check_ids: tuple[str, ...], ctx: Context
 ) -> None:
     (conforming_repo / ".github" / "CODEOWNERS").unlink()
@@ -114,6 +114,8 @@ def test_16_1_3_prints_one_line_per_active_bite_with_its_id_and_outcome(
         assert any(line in result.output for line in rendered)
     assert "error: 💢 codeowners_coverage:" in result.output
     assert "🐾 justfile" in result.output
+    active_ids = set(known_check_ids) - ctx.config.disabled_bites
+    assert len(re.findall(r"\b\d+ms$", result.output, re.MULTILINE)) == len(active_ids)
 
 
 def test_16_1_4_appends_a_bites_measured_detail_to_its_line(
@@ -318,7 +320,7 @@ def test_16_10_1_reports_a_crashing_check_as_an_error_instead_of_aborting_the_ru
     result = invoke_lint("--check", "codeowners_coverage")
 
     assert result.exit_code == 1
-    assert "codeowners_coverage: bite crashed: boom" in result.output
+    assert re.search(r"codeowners_coverage: bite crashed: boom \d+ms", result.output)
 
 
 def test_16_11_1_renders_a_skipped_bite_with_its_skip_glyph_and_reason(
@@ -643,3 +645,28 @@ def test_16_15_5_validates_package_metadata_without_implementation_files(
 
     assert result.exit_code == 1, result.output
     assert diagnostic in " ".join(Text.from_ansi(result.output).plain.split())
+
+
+@requires_just
+def test_16_16_1_fixes_enabled_smoke_bites_and_leaves_full_only_bites_for_the_full_gate(
+    conforming_repo: Path, invoke_lint: Callable[..., Result]
+) -> None:
+    justfile = conforming_repo / "justfile"
+    justfile.write_text(justfile.read_text().rstrip() + "   \n")
+    (conforming_repo / ".github" / "CODEOWNERS").unlink()
+    (conforming_repo / "cerberus.toml").write_text("[codeowners_coverage]\noff = true\n")
+
+    result = invoke_lint("--smoke", "--fix")
+
+    assert result.exit_code == 0, result.output
+    assert "cerberus_schema" in result.output
+    assert "justfile" in result.output
+    assert "codeowners_coverage" not in result.output
+    assert "release_readiness" not in result.output
+    assert not justfile.read_text().endswith("   \n")
+
+
+def test_16_16_2_rejects_mixing_smoke_mode_with_named_checks(invoke_lint: Callable[..., Result]) -> None:
+    result = invoke_lint("--smoke", "--check", "justfile")
+    assert result.exit_code == USAGE_ERROR_EXIT
+    assert "--smoke and --check cannot be used together" in Text.from_ansi(result.output).plain

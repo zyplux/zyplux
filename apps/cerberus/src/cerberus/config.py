@@ -13,6 +13,8 @@ from cerberus.source_oracle import SourceKind, SourceOracle, SourceType
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from cerberus.config_schema import PublishedVersionSource
+
 
 @dataclass(frozen=True)
 class Config:
@@ -34,6 +36,7 @@ class Config:
     rumdl_canonical: str
     knip_prod_allowed_exclude: list[str]
     knip_allowed_customizations: dict[str, frozenset[str]]
+    published_version_source: PublishedVersionSource
     pytest_min_coverage: int
     vitest_min_coverage: int
     jscpd_threshold: float
@@ -116,6 +119,7 @@ def _from_dict(data: dict[str, Any]) -> Config:
         knip_allowed_customizations={
             key: frozenset(names) for key, names in _table(knip, "allowed_customizations").items()
         },
+        published_version_source=_table(data, "release_surface_version_bump")["published_version_source"],
         pytest_min_coverage=_table(data, "pytest")["min_coverage"],
         vitest_min_coverage=_table(data, "vitest_coverage")["min_coverage"],
         jscpd_threshold=jscpd["threshold"],

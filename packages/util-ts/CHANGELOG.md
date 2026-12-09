@@ -1,5 +1,11 @@
 # @zyplux/util
 
+## 0.9.5
+
+### Patch Changes
+
+- Build and validate release archives through Airlock.
+
 ## 0.9.4
 
 ### Patch Changes
