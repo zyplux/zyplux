@@ -18,6 +18,12 @@
 
 ### a22.1.8 builds with the selected adjacent ignore file
 
+### a22.1.9 publishes after the pushed digest becomes visible
+
+### a22.1.10 surfaces registry authentication failures without retrying
+
+### a22.1.11 identifies the digest when a manifest request times out
+
 ## a22.2 validating container releases
 
 ### a22.2.1 requires repository relative build paths

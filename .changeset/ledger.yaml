@@ -173,6 +173,10 @@ zyplux-airlock@2.2.7:
   intents:
     - cerberus-bite-performance
     - shared-release-build
+zyplux-airlock@2.2.8:
+  dir: apps/airlock
+  intents:
+    - airlock-ghcr-manifest-retry
 zyplux-cerberus@0.25.1:
   dir: apps/cerberus
   intents:

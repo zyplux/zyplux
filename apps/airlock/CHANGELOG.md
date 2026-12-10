@@ -1,5 +1,11 @@
 # zyplux-airlock
 
+## 2.2.8
+
+### Patch Changes
+
+- Retry GHCR manifest lookups for the exact pushed digest before publishing a container release.
+
 ## 2.2.7
 
 ### Patch Changes

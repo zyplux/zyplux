@@ -43,6 +43,7 @@ if TYPE_CHECKING:
 REQUEST_TIMEOUT = 10
 PNPM_AUTH_ENV = "pnpm_config__auth"
 DEPENDENCY_POLL_ATTEMPTS = 61
+PUSHED_MANIFEST_DELAYS = (0, 1, 2, 4)
 MANIFEST_MEDIA_TYPES = (
     "application/vnd.oci.image.index.v1+json, "
     "application/vnd.oci.image.manifest.v1+json, "
@@ -289,18 +290,43 @@ def wait_for_dependencies(dependencies: list[ReleaseTarget]) -> None:
     )
 
 
-def is_container_available(package_name: str, reference: str) -> bool:
+def _poll_container_manifest(package_name: str, reference: str, *, delays: tuple[int, ...]) -> bool:
     image = package_name.removeprefix("ghcr.io/")
+    credential = fetch_ghcr_token(image)
+    headers = {"Accept": MANIFEST_MEDIA_TYPES, "Authorization": f"Bearer {credential}"}
+    url = f"https://ghcr.io/v2/{image}/manifests/{reference}"
+    with httpx.Client(timeout=REQUEST_TIMEOUT, follow_redirects=True) as client:
+        for delay in delays:
+            if delay:
+                time.sleep(delay)
+            response = client.head(url, headers=headers)
+            if response.status_code != HTTPStatus.NOT_FOUND:
+                validate_response(response)
+                return True
+    return False
+
+
+def is_container_available(package_name: str, reference: str) -> bool:
     try:
-        credential = fetch_ghcr_token(image)
-        headers = {"Accept": MANIFEST_MEDIA_TYPES, "Authorization": f"Bearer {credential}"}
-        with httpx.Client(timeout=REQUEST_TIMEOUT, follow_redirects=True) as client:
-            validate_response(client.head(f"https://ghcr.io/v2/{image}/manifests/{reference}", headers=headers))
-            return True
+        return _poll_container_manifest(package_name, reference, delays=(0,))
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code == HTTPStatus.NOT_FOUND:
             return False
         raise
+
+
+def verify_pushed_container(package_name: str, digest: str) -> None:
+    timeout = f"GHCR manifest HEAD timed out after push for {package_name}@{digest}"
+    try:
+        is_available = _poll_container_manifest(package_name, digest, delays=PUSHED_MANIFEST_DELAYS)
+    except httpx.TimeoutException as exc:
+        if exc.request.method != "HEAD":
+            raise
+        msg = f"{timeout}: {exc}"
+        raise ValueError(msg) from exc
+    if not is_available:
+        msg = f"{timeout} (HTTP 404)"
+        raise ValueError(msg)
 
 
 def fetch_pypi_files(target: ReleaseTarget) -> list[PypiFile]:
