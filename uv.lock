@@ -1475,7 +1475,7 @@ requires-dist = [
 
 [[package]]
 name = "zyplux-cerberus"
-version = "0.29.4"
+version = "0.29.5"
 source = { editable = "apps/cerberus" }
 dependencies = [
     { name = "networkx" },

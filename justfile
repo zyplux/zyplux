@@ -46,7 +46,7 @@ test:
     if test -f package.json; then pnpm run test; fi
     if test -f pyproject.toml; then uv run pytest || test "$?" -eq 5; fi
 
-# Run fast, independent Cerberus bites.
+# Run Cerberus bites that can run after installation.
 cerberus-smoke:
     uv run cerberus --smoke --fix
 
