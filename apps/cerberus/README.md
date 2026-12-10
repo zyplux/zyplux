@@ -33,14 +33,14 @@ uv run cerberus PATH       # lint a checkout at PATH
 
 Runs every enabled bite, reports its elapsed time in milliseconds, and exits non-zero on any failure or error. Run `cerberus list` to see every bite, its scope, and whether it runs in smoke mode.
 
-Run `uv run cerberus --smoke --fix` after dependency installation to catch fast, independent failures before building or testing. Run the full command after tests so coverage-dependent bites can read the fresh report.
+Run `uv run cerberus --smoke` after dependency installation. Bites run in smoke mode by default. Worker import validation needs generated build output, and Fallow uses coverage from tests, so those bites run in the full gate after tests.
 
 | Option           | Description                                                       |
 | ---------------- | ----------------------------------------------------------------- |
 | `--check NAME`   | Limit to named bite(s); repeatable                                |
 | `--config PATH`  | Overlay file applied in place of the repo root `cerberus.toml`    |
 | `--fix`          | Auto-fix fixable problems (e.g. trailing whitespace)              |
-| `--smoke`        | Run fast, independent bites; cannot be combined with `--check`   |
+| `--smoke`        | Run bites that can run after installation; cannot be combined with `--check` |
 | `--verbose`/`-v` | Itemize what each bite measured (clones, dead-code issues)        |
 
 A repo switches a bite off with `off = true` in that bite's `cerberus.toml` table (see Config below); naming an off bite with `--check` still runs it.

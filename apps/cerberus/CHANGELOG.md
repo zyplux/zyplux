@@ -1,5 +1,13 @@
 # zyplux-cerberus
 
+## 0.29.5
+
+### Patch Changes
+
+- Run Fallow 3.55.0.
+
+- Run every independent bite in smoke mode, including release readiness and dependency freshness checks. Reserve generated Worker import and coverage checks for the full gate.
+
 ## 0.29.4
 
 ### Patch Changes

@@ -654,7 +654,9 @@ def test_16_16_1_fixes_enabled_smoke_bites_and_leaves_full_only_bites_for_the_fu
     justfile = conforming_repo / "justfile"
     justfile.write_text(justfile.read_text().rstrip() + "   \n")
     (conforming_repo / ".github" / "CODEOWNERS").unlink()
-    (conforming_repo / "cerberus.toml").write_text("[codeowners_coverage]\noff = true\n")
+    (conforming_repo / "cerberus.toml").write_text(
+        "[codeowners_coverage]\noff = true\n[tool_pins_latest]\noff = false\n"
+    )
 
     result = invoke_lint("--smoke", "--fix")
 
@@ -662,7 +664,11 @@ def test_16_16_1_fixes_enabled_smoke_bites_and_leaves_full_only_bites_for_the_fu
     assert "cerberus_schema" in result.output
     assert "justfile" in result.output
     assert "codeowners_coverage" not in result.output
-    assert "release_readiness" not in result.output
+    assert "release_readiness" in result.output
+    assert "zyplux_deps_latest" in result.output
+    assert "tool_pins_latest" in result.output
+    assert "no_worker_filesystem_imports" not in result.output
+    assert "fallow" not in result.output
     assert not justfile.read_text().endswith("   \n")
 
 

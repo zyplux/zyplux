@@ -254,6 +254,11 @@ zyplux-cerberus@0.29.4:
     - cerberus-fallow-3-54
     - cerberus-smoke
     - shared-release-build
+zyplux-cerberus@0.29.5:
+  dir: apps/cerberus
+  intents:
+    - cerberus-fallow-3-55
+    - cerberus-smoke-default
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:

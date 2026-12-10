@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./apps/action-setup-pm
-      - run: uv run --no-sync cerberus --smoke --fix
+      - run: uv run --no-sync cerberus --smoke
         env:
           GH_TOKEN: ${{ github.token }}
       - run: pnpm run lint:workflows

@@ -169,7 +169,9 @@ def lint(
     config_path: ConfigOpt = None,
     check: CheckOpt = None,
     *,
-    smoke: Annotated[bool, typer.Option("--smoke", help="Run fast, independent bites.")] = False,
+    smoke: Annotated[
+        bool, typer.Option("--smoke", help="Run bites that can run after dependency installation.")
+    ] = False,
     _fix: Annotated[
         bool, typer.Option("--fix", callback=_set_fix, expose_value=False, help="Auto-fix fixable problems in place.")
     ] = False,
