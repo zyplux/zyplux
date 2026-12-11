@@ -1,5 +1,11 @@
 # zyplux-cerberus
 
+## 0.29.6
+
+### Patch Changes
+
+- Run Fallow 3.56.0.
+
 ## 0.29.5
 
 ### Patch Changes

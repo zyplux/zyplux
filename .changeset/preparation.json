@@ -1,8 +1,9 @@
 {
   "format": 2,
-  "tags": ["action-airlock-v2.2.8", "airlock-v2.2.8"],
+  "tags": ["action-airlock-v2.2.8", "airlock-v2.2.8", "cerberus-v0.29.6"],
   "intents": {
-    ".changeset/airlock-ghcr-manifest-retry.md": "---\n\"zyplux-airlock\": patch\n---\n\nRetry GHCR manifest lookups for the exact pushed digest before publishing a container release.\n"
+    ".changeset/airlock-ghcr-manifest-retry.md": "---\n\"zyplux-airlock\": patch\n---\n\nRetry GHCR manifest lookups for the exact pushed digest before publishing a container release.\n",
+    ".changeset/fallow-3-56-0.md": "---\n\"zyplux-cerberus\": patch\n---\n\nRun Fallow 3.56.0.\n"
   },
   "files": {
     ".changeset/ledger.yaml": {
@@ -11,6 +12,10 @@
         "zyplux-airlock@2.2.8": {
           "dir": "apps/airlock",
           "intents": ["airlock-ghcr-manifest-retry"]
+        },
+        "zyplux-cerberus@0.29.6": {
+          "dir": "apps/cerberus",
+          "intents": ["fallow-3-56-0"]
         }
       },
       "created": false
@@ -40,6 +45,35 @@
       "after": {
         "project": {
           "version": "2.2.8"
+        }
+      },
+      "created": false
+    },
+    "apps/cerberus/CHANGELOG.md": {
+      "before": {},
+      "after": {
+        "## 0.29.6": "## 0.29.6\n\n### Patch Changes\n\n- Run Fallow 3.56.0.\n\n"
+      },
+      "created": false
+    },
+    "apps/cerberus/package.json": {
+      "before": {
+        "version": "0.29.5"
+      },
+      "after": {
+        "version": "0.29.6"
+      },
+      "created": false
+    },
+    "apps/cerberus/pyproject.toml": {
+      "before": {
+        "project": {
+          "version": "0.29.5"
+        }
+      },
+      "after": {
+        "project": {
+          "version": "0.29.6"
         }
       },
       "created": false
