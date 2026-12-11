@@ -1,5 +1,11 @@
 # zyplux-cerberus
 
+## 0.29.7
+
+### Patch Changes
+
+- Forward flags from the baseline `just pr` recipe to CZ, including `--flip` for an explicit draft cycle.
+
 ## 0.29.6
 
 ### Patch Changes

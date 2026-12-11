@@ -10,16 +10,19 @@ export const pushBranchCommand = command(
   'push-branch',
   object({
     command: constant('push-branch' as const),
+    flip: option('--flip', {
+      description: message`With --ready, convert an existing ready PR to draft before pushing.`,
+    }),
     hold: option('--hold', {
       description: message`With --ready, leave auto-merge disabled so the caller decides when to merge.`,
     }),
     ready: option('-r', '--ready', {
-      description: message`Flip the PR to draft, push, then mark it ready and enable auto-merge. Required checks decide whether the PR can merge; the ready event refreshes the review gate even when there are no new commits.`,
+      description: message`After pushing, mark the PR ready if it is a draft and enable auto-merge.`,
     }),
   }),
   {
     aliases: ['p'],
-    brief: message`Push the current branch and open or advance its draft PR.`,
+    brief: message`Push the current branch and open or advance its PR.`,
   },
 );
 
@@ -33,7 +36,8 @@ const readRemoteHead = async (branch: string) => {
   return refLine.split(/\s+/, 1)[0] ?? '';
 };
 
-export const runPushBranch = async ({ hold, ready }: PushBranchConfig) => {
+export const runPushBranch = async ({ flip, hold, ready }: PushBranchConfig) => {
+  ensure(!flip || ready, '--flip requires --ready');
   ensure(!hold || ready, '--hold requires --ready');
 
   const branch = await readTrimmed($.git.revParse('HEAD', { abbrevRef: true }));
@@ -52,7 +56,8 @@ export const runPushBranch = async ({ hold, ready }: PushBranchConfig) => {
 
   const localHead = await readTrimmed($.git.revParse('HEAD'));
   const currentPr = ready && existing === 'OPEN' ? await $.gh.pr.view({ json: ['isDraft'] }) : undefined;
-  const willFlipToDraft = currentPr?.isDraft === false;
+  const isAlreadyReady = currentPr?.isDraft === false;
+  const willFlipToDraft = flip && isAlreadyReady;
   if (willFlipToDraft) {
     await $.gh.pr.ready({ undo: true });
     await poll(() => $.gh.pr.view({ json: ['isDraft'] }), {
@@ -80,12 +85,16 @@ export const runPushBranch = async ({ hold, ready }: PushBranchConfig) => {
     return;
   }
 
-  await $.gh.pr.ready();
-  await poll(() => $.gh.pr.view({ json: ['isDraft'] }), {
-    onExpiry: 'PR did not return to ready state; check the PR on GitHub',
-    until: ({ isDraft }) => !isDraft,
-  });
-  console.log(`flip: GitHub confirms PR is ready${willFlipToDraft ? ' (draft→push→ready done)' : ''}`);
+  if (!isAlreadyReady || willFlipToDraft) {
+    await $.gh.pr.ready();
+    await poll(() => $.gh.pr.view({ json: ['isDraft'] }), {
+      onExpiry: 'PR did not reach ready state; check the PR on GitHub',
+      until: ({ isDraft }) => !isDraft,
+    });
+  }
+  console.log(
+    willFlipToDraft ? 'flip: GitHub confirms PR is ready (draft→push→ready done)' : 'GitHub confirms PR is ready',
+  );
 
   if (hold) {
     await $.gh.pr.disableAutoMerge();

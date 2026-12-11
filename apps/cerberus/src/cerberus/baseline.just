@@ -66,8 +66,8 @@ upgrade-interactive:
 push *flags:
     pnpm run cz push-branch {{ flags }}
 
-# Push the current branch and open a PR marked ready, enabling auto-merge.
-push-ready: (push "--ready")
+# Push the current branch and mark its PR ready, enabling auto-merge. Pass --flip to reset it to draft before pushing.
+push-ready *flags: (push "--ready" flags)
 
 # Remove gitignored build artifacts and caches from all workspaces.
 clean *flags:
