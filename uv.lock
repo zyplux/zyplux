@@ -1446,7 +1446,7 @@ type = [
 
 [[package]]
 name = "zyplux-airlock"
-version = "2.2.7"
+version = "2.2.8"
 source = { editable = "apps/airlock" }
 dependencies = [
     { name = "docker" },
@@ -1475,7 +1475,7 @@ requires-dist = [
 
 [[package]]
 name = "zyplux-cerberus"
-version = "0.29.5"
+version = "0.29.6"
 source = { editable = "apps/cerberus" }
 dependencies = [
     { name = "networkx" },

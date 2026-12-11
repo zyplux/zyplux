@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from airlock import github, proc
 from airlock.contracts import DIGEST, ContainerManifest
-from airlock.registries import is_container_available
+from airlock.registries import is_container_available, verify_pushed_container
 from airlock.targets import resolve_container_paths
 
 if TYPE_CHECKING:
@@ -71,9 +71,7 @@ def publish_container(target: ReleaseTarget, notes: str) -> None:
             )
             proc.run("podman", "push", "--digestfile", str(digest_file), versioned)
             digest = DIGEST.validate_python(digest_file.read_text(encoding="utf-8").strip())
-            if not is_container_available(target.package_name, digest):
-                msg = f"container push did not publish image {versioned}"
-                raise ValueError(msg)
+            verify_pushed_container(target.package_name, digest)
             manifest.write_text(
                 json.dumps(
                     {"image": f"{target.package_name}@{digest}", "version": target.version}, separators=(",", ":")

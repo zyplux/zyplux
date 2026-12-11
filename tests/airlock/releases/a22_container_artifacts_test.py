@@ -9,7 +9,12 @@ from cli_fixture import Reply, Response
 from release_fixture import PUBLISHED_RELEASE, prepare_publication
 
 if TYPE_CHECKING:
+    from cli_fixture import Request
     from release_fixture import ContainerPublication, ReleaseFixture
+
+DIGEST = f"sha256:{'1' * 64}"
+MANIFEST_URL = f"https://ghcr.io/v2/zyplux/ci/manifests/{DIGEST}"
+GHCR_AUTH_URL = "https://ghcr.io/token?service=ghcr.io&scope=repository:zyplux/ci:pull"
 
 
 def test_a22_1_1_builds_from_the_declared_dockerfile_and_context_and_uploads_a_digest_pinned_manifest(
@@ -91,7 +96,11 @@ def test_a22_1_6_requires_the_pushed_image_in_the_registry_before_creating_its_r
     release: ReleaseFixture, container: ContainerPublication
 ) -> None:
     container.is_published = False
-    release.publish_batch(container.batch, error="container push did not publish image ghcr.io/zyplux/ci:3.4.5")
+    release.publish_batch(
+        container.batch, error=f"GHCR manifest HEAD timed out after push for ghcr.io/zyplux/ci@{DIGEST} (HTTP 404)"
+    )
+    assert [request.url for request in release.requests if request.method == "HEAD"] == [MANIFEST_URL] * 4
+    assert len(release.matching("podman push")) == 1
     assert not release.matching("gh release")
     assert release.matching("podman logout ghcr.io")
 
@@ -120,6 +129,49 @@ def test_a22_1_8_builds_with_the_selected_adjacent_ignore_file(
     assert command[command.index("--file") + 1] == str(release.root / "containers/ci/Containerfile")
     assert command[command.index("--ignorefile") + 1] == str(release.root / selected)
     assert command[-1] == str(release.root)
+
+
+def test_a22_1_9_publishes_after_the_pushed_digest_becomes_visible(
+    release: ReleaseFixture, container: ContainerPublication
+) -> None:
+    statuses = iter((404, 200))
+
+    def read_manifest(request: Request) -> Response:
+        assert request.method == "HEAD"
+        assert request.url == MANIFEST_URL
+        assert container.builds == 1
+        return Response(status=next(statuses))
+
+    release.serve(MANIFEST_URL, read_manifest)
+    release.publish_batch(container.batch)
+
+    assert [request.url for request in release.requests if request.method == "HEAD"] == [MANIFEST_URL, MANIFEST_URL]
+    assert len(release.matching("podman build")) == len(release.matching("podman push")) == 1
+    assert json.loads(container.manifest) == {"image": f"ghcr.io/zyplux/ci@{DIGEST}", "version": "3.4.5"}
+    assert [call.argv[1] for call in release.matching("gh release")] == ["create", "upload", "edit"]
+
+
+@pytest.mark.parametrize(("url", "status"), [(GHCR_AUTH_URL, 401), (GHCR_AUTH_URL, 404), (MANIFEST_URL, 403)])
+def test_a22_1_10_surfaces_registry_authentication_failures_without_retrying(
+    release: ReleaseFixture, container: ContainerPublication, url: str, status: int
+) -> None:
+    release.serve(url, Response(status=status))
+    release.publish_batch(container.batch, error=f"fetch {url} failed: {status}")
+    assert sum(request.url == url for request in release.requests) == 1
+    assert len(release.matching("podman push")) == 1
+    assert not release.matching("gh release")
+    assert release.matching("podman logout ghcr.io")
+
+
+def test_a22_1_11_identifies_the_digest_when_a_manifest_request_times_out(
+    release: ReleaseFixture, container: ContainerPublication
+) -> None:
+    release.serve(MANIFEST_URL, Response(error="read timed out"))
+    release.publish_batch(
+        container.batch, error=f"GHCR manifest HEAD timed out after push for ghcr.io/zyplux/ci@{DIGEST}: read timed out"
+    )
+    assert [request.url for request in release.requests if request.method == "HEAD"] == [MANIFEST_URL]
+    assert not release.matching("gh release")
 
 
 @pytest.mark.parametrize(

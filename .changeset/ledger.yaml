@@ -173,6 +173,10 @@ zyplux-airlock@2.2.7:
   intents:
     - cerberus-bite-performance
     - shared-release-build
+zyplux-airlock@2.2.8:
+  dir: apps/airlock
+  intents:
+    - airlock-ghcr-manifest-retry
 zyplux-cerberus@0.25.1:
   dir: apps/cerberus
   intents:
@@ -259,6 +263,10 @@ zyplux-cerberus@0.29.5:
   intents:
     - cerberus-fallow-3-55
     - cerberus-smoke-default
+zyplux-cerberus@0.29.6:
+  dir: apps/cerberus
+  intents:
+    - fallow-3-56-0
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:
