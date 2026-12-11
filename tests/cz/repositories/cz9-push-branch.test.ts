@@ -22,6 +22,11 @@ describe('cz9. Pushing a branch and advancing its draft PR', () => {
 
       await expect(cz.run('push-branch')).rejects.toThrow('refusing to run on main');
     });
+
+    test('cz9.1.4 rejects --flip without --ready', async ({ cz, shell }) => {
+      await expect(cz.run('push-branch', '--flip')).rejects.toThrow('--flip requires --ready');
+      expect(shell).not.toHaveRunMatching('git rev-parse');
+    });
   });
 
   describe('cz9.2 cleaning up after a merged PR', () => {
@@ -66,7 +71,7 @@ describe('cz9. Pushing a branch and advancing its draft PR', () => {
     });
   });
 
-  describe('cz9.4 flipping an already-ready PR to draft before pushing', () => {
+  describe('cz9.4 pushing updates to an already-ready PR', () => {
     test('cz9.4.1 refreshes an unchanged PR through its required checks', async ({ cz, logs, repo, shell }) => {
       repo.syncFeatureBranch('feat-x', 'sha-local');
       repo.setPrListState('OPEN');
@@ -76,7 +81,7 @@ describe('cz9. Pushing a branch and advancing its draft PR', () => {
         url: PR_URL,
       });
 
-      await cz.run('push-branch', '--ready');
+      await cz.run('push-branch', '--ready', '--flip');
 
       expect(shell.commandsMatching('gh pr ready')).toEqual(['gh pr ready --undo', 'gh pr ready']);
       expect(logs).toHaveLogged('flip: GitHub confirms PR is draft (was ready, HEAD sha-loc)');
@@ -93,7 +98,7 @@ describe('cz9. Pushing a branch and advancing its draft PR', () => {
       repo.queuePrFields({ isDraft: [false, true, false], mergeStateStatus: 'CLEAN', url: PR_URL });
       repo.setRemoteBranchSha('feat-x', 'sha-local');
 
-      await cz.run('push-branch', '--ready');
+      await cz.run('push-branch', '--ready', '--flip');
 
       expect(shell).not.toHaveRunMatching('gh repo view');
       expect(shell).not.toHaveRunMatching('gh api');
@@ -111,8 +116,23 @@ describe('cz9. Pushing a branch and advancing its draft PR', () => {
       repo.queuePrFields({ isDraft: false });
       repo.setRemoteBranchSha('feat-x', 'sha-remote-old');
 
-      await expect(cz.run('push-branch', '--ready')).rejects.toThrow('PR did not enter draft state before push');
+      await expect(cz.run('push-branch', '--ready', '--flip')).rejects.toThrow(
+        'PR did not enter draft state before push',
+      );
       expect(shell).not.toHaveRunMatching('git push');
+    });
+
+    test('cz9.4.4 keeps the PR ready during a push by default', async ({ cz, repo, shell }) => {
+      repo.syncFeatureBranch('feat-x', 'sha-local');
+      repo.setPrListState('OPEN');
+      repo.queuePrFields({ isDraft: false, mergeStateStatus: 'BLOCKED', url: PR_URL });
+
+      await cz.run('push-branch', '--ready');
+
+      expect(shell.commandsMatching(/gh pr ready|git push|gh pr merge/u)).toEqual([
+        'git push --set-upstream origin feat-x',
+        'gh pr merge --auto --delete-branch --squash',
+      ]);
     });
   });
 
@@ -124,8 +144,11 @@ describe('cz9. Pushing a branch and advancing its draft PR', () => {
 
       await cz.run('push-branch', '--ready');
 
-      expect(shell.commandsMatching('gh pr ready')).toEqual(['gh pr ready']);
-      expect(logs).toHaveLogged('flip: GitHub confirms PR is ready');
+      expect(shell.commandsMatching(/gh pr ready|git push/u)).toEqual([
+        'git push --set-upstream origin feat-x',
+        'gh pr ready',
+      ]);
+      expect(logs).toHaveLogged('GitHub confirms PR is ready');
       expect(shell).toHaveRun('gh pr merge --delete-branch --squash');
       expect(logs).toHaveLogged(`PR merged: ${PR_URL}`);
     });
@@ -147,21 +170,26 @@ describe('cz9. Pushing a branch and advancing its draft PR', () => {
       repo.queuePrFields({ isDraft: true, url: PR_URL });
 
       await expect(cz.run('push-branch', '--ready')).rejects.toThrow(
-        'PR did not return to ready state; check the PR on GitHub',
+        'PR did not reach ready state; check the PR on GitHub',
       );
       expect(shell).not.toHaveRunMatching('gh pr merge');
     });
   });
 
   describe('cz9.6 merging a ready PR', () => {
-    test('cz9.6.1 merges immediately when the merge state is clean', async ({ cz, logs, repo, shell }) => {
+    test('cz9.6.1 marks a new PR ready and merges when the merge state is clean', async ({ cz, logs, repo, shell }) => {
       repo.syncFeatureBranch('feat-x', 'sha-local');
       repo.setPrListState('');
       repo.queuePrFields({ isDraft: false, mergeStateStatus: 'CLEAN', url: PR_URL });
 
       await cz.run('push-branch', '--ready');
 
-      expect(shell).toHaveRun('gh pr merge --delete-branch --squash');
+      expect(shell.commandsMatching(/git push|gh pr create|gh pr ready|gh pr merge/u)).toEqual([
+        'git push --set-upstream origin feat-x',
+        'gh pr create --base main --body  --draft --title feat-x',
+        'gh pr ready',
+        'gh pr merge --delete-branch --squash',
+      ]);
       expect(logs).toHaveLogged(`PR merged: ${PR_URL}`);
     });
 

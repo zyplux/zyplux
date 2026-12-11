@@ -46,6 +46,10 @@
   intents:
     - airlock-npm-builds
     - cz-upgrade-project-skills
+'@zyplux/cz@1.1.1':
+  dir: apps/cz
+  intents:
+    - cz-opt-in-pr-flip
 '@zyplux/eslint-config@0.12.2':
   dir: packages/eslint-config
   intents:
@@ -267,6 +271,10 @@ zyplux-cerberus@0.29.6:
   dir: apps/cerberus
   intents:
     - fallow-3-56-0
+zyplux-cerberus@0.29.7:
+  dir: apps/cerberus
+  intents:
+    - cerberus-forward-pr-flags
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:
