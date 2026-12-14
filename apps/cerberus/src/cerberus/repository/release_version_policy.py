@@ -58,11 +58,7 @@ def load_specs_at_ref(repo: Repo, ctx: Context, ref: str) -> list[TargetSpec]:
     ]
 
 
-def has_content_changes(repo: Repo, ctx: Context, target: TargetSpec, tag: str) -> bool:
-    previous = next(
-        (spec for spec in load_specs_at_ref(repo, ctx, tag) if spec.tag_prefix == target.tag_prefix),
-        None,
-    )
+def has_content_changes(previous: TargetSpec | None, target: TargetSpec) -> bool:
     return (
         previous is not None
         and previous.kind == target.kind
@@ -95,7 +91,10 @@ def validate_published(
         return validate_bump(release.package_name, version, baseline)
     tag = f"{target.tag_prefix}{published}"
     try:
-        changed = has_content_changes(repo, ctx, target, tag)
+        previous = next(
+            (spec for spec in load_specs_at_ref(repo, ctx, tag) if spec.tag_prefix == target.tag_prefix),
+            None,
+        )
     except (*RELEASE_ERRORS, GitHistoryUnavailableError) as exc:
         return [Finding(Status.ERROR, f"{release.package_name}: cannot compare contents against {tag}: {exc}")]
     return (
@@ -106,7 +105,7 @@ def validate_published(
                 f"bump it (e.g. {version.next_patch()})",
             )
         ]
-        if changed
+        if has_content_changes(previous, target)
         else []
     )
 
@@ -124,10 +123,12 @@ def validate_registry_repair(target: ReleaseTarget, previous: TargetSpec, *, has
         return []
     try:
         publication = fetch_package_publication(target)
-        if publication == "missing" or (has_release and publication == "complete"):
-            return []
     except RELEASE_ERRORS as exc:
         return [Finding(Status.ERROR, f"{target.package_name}: cannot validate registry artifacts: {exc}")]
+    if publication == "missing":
+        return []
+    if has_release and publication == "complete" and not has_content_changes(previous, target.spec):
+        return []
     return [
         Finding(
             Status.FAIL,

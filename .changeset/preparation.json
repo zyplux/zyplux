@@ -10,8 +10,10 @@
     "util-v0.9.6"
   ],
   "intents": {
+    ".changeset/airlock-javascript-comments.md": "---\n\"zyplux-airlock\": patch\n---\n\nIgnore ordinary JavaScript comments in npm fingerprints while preserving directives and TypeScript declarations.\n",
     ".changeset/airlock-python-comments.md": "---\n\"zyplux-airlock\": patch\n---\n\nIgnore ordinary Python comments when fingerprinting wheels and source distributions.\n",
     ".changeset/cerberus-fallow-3-57.md": "---\n\"zyplux-cerberus\": patch\n---\n\nRun Fallow 3.57.0 and require Airlock 2.2.8 or later.\n",
+    ".changeset/cerberus-fingerprint-migration.md": "---\n\"zyplux-cerberus\": patch\n---\n\nRequire a version bump for package changes after the target branch adopts a new fingerprint format.\n",
     ".changeset/cerberus-forward-pr-flags.md": "---\n\"zyplux-cerberus\": patch\n---\n\nForward flags from the baseline `just pr` recipe to CZ, including `--flip` for an explicit draft cycle.\n",
     ".changeset/clipy-runtime-dependencies.md": "---\n\"zyplux-clipy\": patch\n---\n\nRequire Cerberus 0.29.7 and Airlock 2.2.8 or later.\n",
     ".changeset/cz-opt-in-pr-flip.md": "---\n\"@zyplux/cz\": patch\n---\n\nKeep ready pull requests ready during pushes. Use `--flip` with `--ready` to cycle through draft before pushing.\n",
@@ -36,11 +38,11 @@
         },
         "zyplux-airlock@2.2.9": {
           "dir": "apps/airlock",
-          "intents": ["airlock-python-comments"]
+          "intents": ["airlock-javascript-comments", "airlock-python-comments"]
         },
         "zyplux-cerberus@0.29.7": {
           "dir": "apps/cerberus",
-          "intents": ["cerberus-fallow-3-57", "cerberus-forward-pr-flags"]
+          "intents": ["cerberus-fallow-3-57", "cerberus-fingerprint-migration", "cerberus-forward-pr-flags"]
         },
         "zyplux-clipy@0.2.5": {
           "dir": "apps/clipy",
@@ -52,7 +54,7 @@
     "apps/airlock/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 2.2.9": "## 2.2.9\n\n### Patch Changes\n\n- Ignore ordinary Python comments when fingerprinting wheels and source distributions.\n\n"
+        "## 2.2.9": "## 2.2.9\n\n### Patch Changes\n\n- Ignore ordinary JavaScript comments in npm fingerprints while preserving directives and TypeScript declarations.\n\n- Ignore ordinary Python comments when fingerprinting wheels and source distributions.\n\n"
       },
       "created": false
     },
@@ -81,7 +83,7 @@
     "apps/cerberus/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.29.7": "## 0.29.7\n\n### Patch Changes\n\n- Run Fallow 3.57.0 and require Airlock 2.2.8 or later.\n\n- Forward flags from the baseline `just pr` recipe to CZ, including `--flip` for an explicit draft cycle.\n\n"
+        "## 0.29.7": "## 0.29.7\n\n### Patch Changes\n\n- Run Fallow 3.57.0 and require Airlock 2.2.8 or later.\n\n- Require a version bump for package changes after the target branch adopts a new fingerprint format.\n\n- Forward flags from the baseline `just pr` recipe to CZ, including `--flip` for an explicit draft cycle.\n\n"
       },
       "created": false
     },

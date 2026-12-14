@@ -111,3 +111,5 @@
 ### 14.8.5 checks registry artifacts when fingerprint selection changes
 
 ### 14.8.6 requires complete publication before migrating a released fingerprint
+
+### 14.8.7 enforces version bumps after fingerprint migration

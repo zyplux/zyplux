@@ -192,6 +192,7 @@ zyplux-airlock@2.2.8:
 zyplux-airlock@2.2.9:
   dir: apps/airlock
   intents:
+    - airlock-javascript-comments
     - airlock-python-comments
 zyplux-cerberus@0.25.1:
   dir: apps/cerberus
@@ -287,6 +288,7 @@ zyplux-cerberus@0.29.7:
   dir: apps/cerberus
   intents:
     - cerberus-fallow-3-57
+    - cerberus-fingerprint-migration
     - cerberus-forward-pr-flags
 zyplux-clipy@0.1.0:
   dir: apps/clipy

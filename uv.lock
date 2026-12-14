@@ -1458,6 +1458,8 @@ dependencies = [
     { name = "pyyaml" },
     { name = "semantic-version" },
     { name = "tomlkit" },
+    { name = "tree-sitter" },
+    { name = "tree-sitter-typescript" },
     { name = "typer" },
 ]
 
@@ -1471,6 +1473,8 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0.4" },
     { name = "semantic-version", specifier = ">=2.10.0" },
     { name = "tomlkit", specifier = ">=0.15.3" },
+    { name = "tree-sitter", specifier = ">=0.27.0" },
+    { name = "tree-sitter-typescript", specifier = ">=0.23.2" },
     { name = "typer", specifier = ">=0.29.3" },
 ]
 

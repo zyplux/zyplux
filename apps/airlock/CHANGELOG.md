@@ -4,6 +4,8 @@
 
 ### Patch Changes
 
+- Ignore ordinary JavaScript comments in npm fingerprints while preserving directives and TypeScript declarations.
+
 - Ignore ordinary Python comments when fingerprinting wheels and source distributions.
 
 ## 2.2.8
