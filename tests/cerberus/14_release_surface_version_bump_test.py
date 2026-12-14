@@ -560,7 +560,7 @@ def test_14_8_6_requires_complete_publication_before_migrating_a_released_finger
 ) -> None:
     configure_python_package(release)
     release.run("prepare")
-    baseline = release.read("airlock_targets.toml").replace("sha256:v2:", "sha256:")
+    baseline = release.read("airlock_targets.toml").replace("sha256:v3:", "sha256:v2:")
     release.base_version("1.2.3")
     for ref in ("origin/main", "util-v1.2.3"):
         release.on(f"git -C {release.root} show {ref}:airlock_targets.toml", baseline)

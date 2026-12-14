@@ -3,11 +3,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import stat
 import tarfile
+import tokenize
 import tomllib
 import zipfile
 from email.parser import BytesParser
+from io import StringIO
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
@@ -72,13 +75,37 @@ def has_excluded_readme(target: ReleaseTarget) -> bool:
     return isinstance(filename, str) and not is_included(filename, target.spec.includes)
 
 
+def strip_python_comments(contents: bytes) -> bytes:
+    if b"#" not in contents:
+        return contents
+    try:
+        source = contents.decode()
+        tokens = tokenize.generate_tokens(StringIO(source).readline)
+        comments = [token for token in tokens if token.type == tokenize.COMMENT]
+    except UnicodeDecodeError, tokenize.TokenError, IndentationError:
+        return contents
+    lines = StringIO(source).readlines()
+    for token in comments:
+        row, column = token.start
+        if row in {1, 2} and (token.string.startswith("#!") or re.search(r"coding[:=]", token.string)):
+            continue
+        if token.string[1:].lstrip().startswith("type:"):
+            continue
+        prefix = lines[row - 1][:column].rstrip(" \t")
+        lines[row - 1] = prefix + token.line[token.end[1] :] if prefix else ""
+    return "".join(lines).encode()
+
+
 def normalize_metadata(
     path: str,
     contents: bytes,
     *,
     exclude_readme: bool,
     kind: ReleaseKind | None,
+    ignore_comments: bool,
 ) -> bytes:
+    if ignore_comments and path.endswith((".py", ".pyi")):
+        return strip_python_comments(contents)
     if path == "package.json" and kind == "npm":
         manifest = VERSION_OBJECT.validate_json(contents)
         manifest.pop("devDependencies", None)
@@ -96,10 +123,12 @@ def normalize_metadata(
     return contents
 
 
-def calc_content_hash(archives: list[Path], target: ReleaseTarget, *, is_legacy: bool = False) -> str:
+def calc_content_hash(archives: list[Path], target: ReleaseTarget, *, prefix: str | None = None) -> str:
     if not archives:
         msg = "package build produced no archives"
         raise ValueError(msg)
+    if prefix is None:
+        prefix = "sha256:v3" if target.spec.kind == "pypi" else "sha256:v2"
     exclude_readme = has_excluded_readme(target)
     entries = [
         (
@@ -111,7 +140,8 @@ def calc_content_hash(archives: list[Path], target: ReleaseTarget, *, is_legacy:
                     path,
                     contents,
                     exclude_readme=exclude_readme,
-                    kind=None if is_legacy else target.spec.kind,
+                    kind=None if prefix == "sha256" else target.spec.kind,
+                    ignore_comments=target.spec.kind == "pypi" and prefix == "sha256:v3",
                 )
             ).hexdigest(),
         )
@@ -123,7 +153,7 @@ def calc_content_hash(archives: list[Path], target: ReleaseTarget, *, is_legacy:
         msg = "package archives must exclude airlock_targets.toml to avoid a self-referential fingerprint"
         raise ValueError(msg)
     fingerprint = calc_entries_hash(entries)
-    return fingerprint.replace("sha256:", "sha256:v2:", 1) if not is_legacy else fingerprint
+    return fingerprint.replace("sha256:", f"{prefix}:", 1)
 
 
 def calc_entries_hash(entries: list[tuple[str, str, bool, str]]) -> str:
@@ -235,7 +265,7 @@ def validate_contents(target: ReleaseTarget, archives: list[Path] | None = None)
     fingerprint = (
         calc_source_hash(target)
         if archives is None
-        else calc_content_hash(archives, target, is_legacy=not expected_hash.startswith("sha256:v2:"))
+        else calc_content_hash(archives, target, prefix=expected_hash.rpartition(":")[0])
     )
     if fingerprint != expected_hash:
         msg = f"{target.package_name}: release contents differ from hash; run airlock prepare"

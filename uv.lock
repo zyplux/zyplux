@@ -1447,7 +1447,7 @@ type = [
 
 [[package]]
 name = "zyplux-airlock"
-version = "2.2.8"
+version = "2.2.9"
 source = { editable = "apps/airlock" }
 dependencies = [
     { name = "docker" },
@@ -1509,7 +1509,7 @@ requires-dist = [
 
 [[package]]
 name = "zyplux-clipy"
-version = "0.2.4"
+version = "0.2.5"
 source = { editable = "apps/clipy" }
 dependencies = [
     { name = "psutil" },

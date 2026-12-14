@@ -641,3 +641,27 @@ def test_a25_2_12_accepts_development_only_metadata_changes(
     release.published(npm=True, pypi=True)
     release.publish("util-v1.2.3")
     assert release.matching("gh release create")
+
+
+@pytest.mark.parametrize("suffix", [".whl", ".tar.gz"])
+def test_a25_1_6_ignores_only_ordinary_python_comments(release: ReleaseFixture, tmp_path: Path, suffix: str) -> None:
+    archive = tmp_path / f"package{suffix}"
+
+    def fingerprint(source: bytes) -> str:
+        if suffix == ".whl":
+            write_wheel(archive, {"example.py": source})
+        else:
+            wheel = tmp_path / "package.whl"
+            write_wheel(wheel, {"example.py": b"pass"})
+            write_tar(archive, {"package/example.py": source})
+            return hash_archives(release, [wheel, archive])
+        return hash_archives(release, [archive])
+
+    source = b'command = "# run"\n'
+    baseline = fingerprint(source)
+    assert fingerprint(b'# description\ncommand = "# run"  # ruff: ignore[rule]\n') == baseline
+    assert fingerprint(b'command = "# stop"\n') != baseline
+    assert fingerprint(b"#!/usr/bin/python\n" + source) != baseline
+    assert fingerprint(b"# coding: latin-1\n" + source) != baseline
+    assert fingerprint(b'command = "# run"  # type: str\n') != baseline
+    assert fingerprint(b'"""# documentation"""\n' + source) != baseline

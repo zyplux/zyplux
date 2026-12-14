@@ -1,9 +1,22 @@
 {
   "format": 2,
-  "tags": ["cerberus-v0.29.7", "cz-v1.1.1"],
+  "tags": [
+    "action-airlock-v2.2.9",
+    "airlock-v2.2.9",
+    "cerberus-v0.29.7",
+    "clipy-v0.2.5",
+    "cz-v1.1.1",
+    "eslint-config-v0.12.9",
+    "util-v0.9.6"
+  ],
   "intents": {
+    ".changeset/airlock-python-comments.md": "---\n\"zyplux-airlock\": patch\n---\n\nIgnore ordinary Python comments when fingerprinting wheels and source distributions.\n",
+    ".changeset/cerberus-fallow-3-57.md": "---\n\"zyplux-cerberus\": patch\n---\n\nRun Fallow 3.57.0 and require Airlock 2.2.8 or later.\n",
     ".changeset/cerberus-forward-pr-flags.md": "---\n\"zyplux-cerberus\": patch\n---\n\nForward flags from the baseline `just pr` recipe to CZ, including `--flip` for an explicit draft cycle.\n",
-    ".changeset/cz-opt-in-pr-flip.md": "---\n\"@zyplux/cz\": patch\n---\n\nKeep ready pull requests ready during pushes. Use `--flip` with `--ready` to cycle through draft before pushing.\n"
+    ".changeset/clipy-runtime-dependencies.md": "---\n\"zyplux-clipy\": patch\n---\n\nRequire Cerberus 0.29.7 and Airlock 2.2.8 or later.\n",
+    ".changeset/cz-opt-in-pr-flip.md": "---\n\"@zyplux/cz\": patch\n---\n\nKeep ready pull requests ready during pushes. Use `--flip` with `--ready` to cycle through draft before pushing.\n",
+    ".changeset/eslint-config-toolchain-updates.md": "---\n\"@zyplux/eslint-config\": patch\n---\n\nUpdate ESLint plugins and require ESLint 10.17 or later.\n",
+    ".changeset/util-requirement-lists.md": "---\n\"@zyplux/util\": patch\n---\n\nUse an empty list by default when reading optional Python requirements.\n"
   },
   "files": {
     ".changeset/ledger.yaml": {
@@ -13,9 +26,54 @@
           "dir": "apps/cz",
           "intents": ["cz-opt-in-pr-flip"]
         },
+        "@zyplux/eslint-config@0.12.9": {
+          "dir": "packages/eslint-config",
+          "intents": ["eslint-config-toolchain-updates"]
+        },
+        "@zyplux/util@0.9.6": {
+          "dir": "packages/util-ts",
+          "intents": ["util-requirement-lists"]
+        },
+        "zyplux-airlock@2.2.9": {
+          "dir": "apps/airlock",
+          "intents": ["airlock-python-comments"]
+        },
         "zyplux-cerberus@0.29.7": {
           "dir": "apps/cerberus",
-          "intents": ["cerberus-forward-pr-flags"]
+          "intents": ["cerberus-fallow-3-57", "cerberus-forward-pr-flags"]
+        },
+        "zyplux-clipy@0.2.5": {
+          "dir": "apps/clipy",
+          "intents": ["clipy-runtime-dependencies"]
+        }
+      },
+      "created": false
+    },
+    "apps/airlock/CHANGELOG.md": {
+      "before": {},
+      "after": {
+        "## 2.2.9": "## 2.2.9\n\n### Patch Changes\n\n- Ignore ordinary Python comments when fingerprinting wheels and source distributions.\n\n"
+      },
+      "created": false
+    },
+    "apps/airlock/package.json": {
+      "before": {
+        "version": "2.2.8"
+      },
+      "after": {
+        "version": "2.2.9"
+      },
+      "created": false
+    },
+    "apps/airlock/pyproject.toml": {
+      "before": {
+        "project": {
+          "version": "2.2.8"
+        }
+      },
+      "after": {
+        "project": {
+          "version": "2.2.9"
         }
       },
       "created": false
@@ -23,7 +81,7 @@
     "apps/cerberus/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.29.7": "## 0.29.7\n\n### Patch Changes\n\n- Forward flags from the baseline `just pr` recipe to CZ, including `--flip` for an explicit draft cycle.\n\n"
+        "## 0.29.7": "## 0.29.7\n\n### Patch Changes\n\n- Run Fallow 3.57.0 and require Airlock 2.2.8 or later.\n\n- Forward flags from the baseline `just pr` recipe to CZ, including `--flip` for an explicit draft cycle.\n\n"
       },
       "created": false
     },
@@ -49,10 +107,39 @@
       },
       "created": false
     },
+    "apps/clipy/CHANGELOG.md": {
+      "before": {},
+      "after": {
+        "## 0.2.5": "## 0.2.5\n\n### Patch Changes\n\n- Require Cerberus 0.29.7 and Airlock 2.2.8 or later.\n\n"
+      },
+      "created": false
+    },
+    "apps/clipy/package.json": {
+      "before": {
+        "version": "0.2.4"
+      },
+      "after": {
+        "version": "0.2.5"
+      },
+      "created": false
+    },
+    "apps/clipy/pyproject.toml": {
+      "before": {
+        "project": {
+          "version": "0.2.4"
+        }
+      },
+      "after": {
+        "project": {
+          "version": "0.2.5"
+        }
+      },
+      "created": false
+    },
     "apps/cz/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 1.1.1": "## 1.1.1\n\n### Patch Changes\n\n- Keep ready pull requests ready during pushes. Use `--flip` with `--ready` to cycle through draft before pushing.\n\n"
+        "## 1.1.1": "## 1.1.1\n\n### Patch Changes\n\n- Keep ready pull requests ready during pushes. Use `--flip` with `--ready` to cycle through draft before pushing.\n\n- Updated dependencies:\n  - @zyplux/util@0.9.6\n\n"
       },
       "created": false
     },
@@ -62,6 +149,38 @@
       },
       "after": {
         "version": "1.1.1"
+      },
+      "created": false
+    },
+    "packages/eslint-config/CHANGELOG.md": {
+      "before": {},
+      "after": {
+        "## 0.12.9": "## 0.12.9\n\n### Patch Changes\n\n- Update ESLint plugins and require ESLint 10.17 or later.\n\n- Updated dependencies:\n  - @zyplux/util@0.9.6\n\n"
+      },
+      "created": false
+    },
+    "packages/eslint-config/package.json": {
+      "before": {
+        "version": "0.12.8"
+      },
+      "after": {
+        "version": "0.12.9"
+      },
+      "created": false
+    },
+    "packages/util-ts/CHANGELOG.md": {
+      "before": {},
+      "after": {
+        "## 0.9.6": "## 0.9.6\n\n### Patch Changes\n\n- Use an empty list by default when reading optional Python requirements.\n\n"
+      },
+      "created": false
+    },
+    "packages/util-ts/package.json": {
+      "before": {
+        "version": "0.9.5"
+      },
+      "after": {
+        "version": "0.9.6"
       },
       "created": false
     }

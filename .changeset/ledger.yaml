@@ -79,6 +79,10 @@
   intents:
     - airlock-npm-builds
     - eslint-typescript-eslint-8-75
+'@zyplux/eslint-config@0.12.9':
+  dir: packages/eslint-config
+  intents:
+    - eslint-config-toolchain-updates
 '@zyplux/spectra@0.4.0':
   dir: packages/spectra
   intents:
@@ -111,6 +115,10 @@
   dir: packages/util-ts
   intents:
     - airlock-npm-builds
+'@zyplux/util@0.9.6':
+  dir: packages/util-ts
+  intents:
+    - util-requirement-lists
 totchef@0.0.10:
   dir: apps/totchef
   intents:
@@ -181,6 +189,10 @@ zyplux-airlock@2.2.8:
   dir: apps/airlock
   intents:
     - airlock-ghcr-manifest-retry
+zyplux-airlock@2.2.9:
+  dir: apps/airlock
+  intents:
+    - airlock-python-comments
 zyplux-cerberus@0.25.1:
   dir: apps/cerberus
   intents:
@@ -274,6 +286,7 @@ zyplux-cerberus@0.29.6:
 zyplux-cerberus@0.29.7:
   dir: apps/cerberus
   intents:
+    - cerberus-fallow-3-57
     - cerberus-forward-pr-flags
 zyplux-clipy@0.1.0:
   dir: apps/clipy
@@ -307,6 +320,10 @@ zyplux-clipy@0.2.4:
   dir: apps/clipy
   intents:
     - clipy-release-dependencies
+zyplux-clipy@0.2.5:
+  dir: apps/clipy
+  intents:
+    - clipy-runtime-dependencies
 zyplux-config-to-kv@1.0.1:
   dir: apps/action-config-to-kv
   intents:

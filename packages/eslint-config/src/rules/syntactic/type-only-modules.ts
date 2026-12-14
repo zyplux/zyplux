@@ -2,8 +2,8 @@ import { AST_NODE_TYPES, type TSESTree } from '@typescript-eslint/utils';
 
 import { createRule } from '#create-rule';
 
-const isTypeDeclaration = (node: null | TSESTree.Node) =>
-  node?.type === AST_NODE_TYPES.TSInterfaceDeclaration || node?.type === AST_NODE_TYPES.TSTypeAliasDeclaration;
+const isTypeDeclaration = ({ type }: TSESTree.Node) =>
+  type === AST_NODE_TYPES.TSInterfaceDeclaration || type === AST_NODE_TYPES.TSTypeAliasDeclaration;
 
 const isTypeStatement = (node: TSESTree.ProgramStatement) => {
   if (isTypeDeclaration(node)) return true;
@@ -14,7 +14,7 @@ const isTypeStatement = (node: TSESTree.ProgramStatement) => {
     case AST_NODE_TYPES.ExportNamedDeclaration: {
       return (
         node.exportKind === 'type' ||
-        isTypeDeclaration(node.declaration) ||
+        (node.declaration !== null && isTypeDeclaration(node.declaration)) ||
         (node.specifiers.length > 0 && node.specifiers.every(specifier => specifier.exportKind === 'type'))
       );
     }

@@ -12,6 +12,8 @@
 
 ### a25.1.5 filters readme descriptions and derived wheel checksums
 
+### a25.1.6 ignores only ordinary python comments
+
 ## a25.2 recording and verifying package fingerprints
 
 ### a25.2.1 initializes all target hashes and preserves manifest comments

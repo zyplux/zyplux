@@ -333,7 +333,7 @@ export const noTypeAnnotations = createRule<NoTypeAnnotationsOptions, MessageId>
     const didReportInitializer = (
       annotatedNode: TSESTree.Node,
       annotation: TSESTree.TSTypeAnnotation | undefined,
-      initializer: null | TSESTree.Expression,
+      initializer: TSESTree.VariableDeclarator['init'],
     ) => {
       if (!annotation || !initializer || !selfDeterminedInitializers.has(initializer.type)) return false;
       if (initializer.type === AST_NODE_TYPES.Identifier && initializer.name === 'undefined') return false;

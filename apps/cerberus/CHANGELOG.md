@@ -4,6 +4,8 @@
 
 ### Patch Changes
 
+- Run Fallow 3.57.0 and require Airlock 2.2.8 or later.
+
 - Forward flags from the baseline `just pr` recipe to CZ, including `--flip` for an explicit draft cycle.
 
 ## 0.29.6

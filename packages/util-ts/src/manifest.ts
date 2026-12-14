@@ -54,9 +54,8 @@ export const npmDependencyNames = (manifest: PackageJson) => [...catalogNames(ma
 
 export const pythonRequirementNames = (manifest: PyProject) => {
   const requirements: string[] = [];
-  const collectStrings = (items: readonly unknown[] | undefined) => {
-    const list = items ?? [];
-    for (const item of list) if (typeof item === 'string') requirements.push(item);
+  const collectStrings = (items: readonly unknown[] = []) => {
+    for (const item of items) if (typeof item === 'string') requirements.push(item);
   };
 
   collectStrings(manifest.project?.dependencies);
