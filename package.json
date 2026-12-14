@@ -6,11 +6,11 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "26.14.0",
+      "version": "26.15.0",
       "onFail": "download"
     }
   },
-  "packageManager": "pnpm@12.28.0",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "knip": "knip",
     "format": "pnpm run format:prettier && pnpm run format:md && pnpm run format:py",

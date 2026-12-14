@@ -71,15 +71,15 @@ ignore_names = [
 [dependency-groups]
 lint = [
     "pyflakes>=4.1.0",
-    "ruff>=0.17.6",
-    "rumdl>=0.4.1",
+    "ruff>=0.17.7",
+    "rumdl>=0.4.2",
     "shellcheck-py>=0.11.0.1",
     "vulture>=2.16",
 ]
 test = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
-    "pytest-xdist>=3.8.0",
+    "pytest-xdist>=3.9.0",
     "tomli-w>=1.2.0",
 ]
 type = [
