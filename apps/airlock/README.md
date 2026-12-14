@@ -59,7 +59,7 @@ Cerberus's `release_surface_version_bump` bite enforces single-step version bump
 Package fingerprints ignore ordinary comments without modifying the published archives. Airlock hashes a file in full if parsing fails.
 
 - **npm** ignores `devDependencies` and JSON whitespace in the root `package.json`, plus ordinary comments in packaged `.js`, `.mjs` and `.cjs` files. Shebangs, directives such as `/* @__PURE__ */`, significant line breaks and TypeScript declaration files still count.
-- **Python** ignores `[dependency-groups]` and formatting in the root `pyproject.toml`, plus ordinary comments in UTF-8 `.py` and `.pyi` files. Shebangs, encoding declarations, type comments, strings and docstrings still count.
+- **Python** ignores `[dependency-groups]` and formatting in the root `pyproject.toml`, plus ordinary comments in UTF-8 `.py` and `.pyi` files. Shebangs, encoding declarations, [inline script metadata](https://packaging.python.org/en/latest/specifications/inline-script-metadata/), type comments, strings and docstrings still count.
 
 Runtime dependencies, npm peer dependencies, Python extras, build requirements, other metadata and built output still count. Bump detection, readiness and publication use this same hash. Existing package hashes retain their original validation rules until preparation refreshes them.
 

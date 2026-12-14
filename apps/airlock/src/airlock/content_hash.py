@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 
 type ArchiveEntry = tuple[str, bool, bytes]
 
+SCRIPT_METADATA = re.compile(r"^# /// script\r?\n(?:#(?: [^\r\n]*)?\r?\n)*# ///\r?$", re.MULTILINE)
 JS_LINE_BREAKS = (b"\r\n", b"\n", b"\r", "\u2028".encode(), "\u2029".encode())
 JS_DELIMITERS = b"()[]{};,:"
 
@@ -90,9 +91,15 @@ def strip_python_comments(contents: bytes) -> bytes:
         comments = [token for token in tokens if token.type == tokenize.COMMENT]
     except UnicodeDecodeError, tokenize.TokenError, IndentationError:
         return contents
+    metadata_rows: set[int] = set()
+    for block in SCRIPT_METADATA.finditer(source):
+        first = source.count("\n", 0, block.start()) + 1
+        metadata_rows.update(range(first, first + block[0].count("\n") + 1))
     lines = StringIO(source).readlines()
     for token in comments:
         row, column = token.start
+        if row in metadata_rows:
+            continue
         if row in {1, 2} and (token.string.startswith("#!") or re.search(r"coding[:=]", token.string)):
             continue
         if token.string[1:].lstrip().startswith("type:"):

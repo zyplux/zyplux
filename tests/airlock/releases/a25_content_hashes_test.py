@@ -711,6 +711,12 @@ def test_a25_1_6_ignores_only_ordinary_python_comments(release: ReleaseFixture, 
     assert fingerprint(b'command = "# run"  # type: str\n') != baseline
     assert fingerprint(b'"""# documentation"""\n' + source) != baseline
 
+    script = b'# /// script\n# requires-python = ">=3.14"\n# dependencies = ["typer>=0.16"]\n# ///\n' + source
+    prepared = fingerprint(script)
+    assert fingerprint(script.replace(b"0.16", b"0.17")) != prepared
+    assert fingerprint(script.replace(b"3.14", b"3.15")) != prepared
+    assert fingerprint(b"# description\n" + script + b"# more prose\n") == prepared
+
 
 def test_a25_2_13_checks_legacy_npm_fingerprints_with_their_original_comment_rules(release: ReleaseFixture) -> None:
     release.use_package()
