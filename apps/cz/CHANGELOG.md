@@ -1,5 +1,14 @@
 # @zyplux/cz
 
+## 1.1.1
+
+### Patch Changes
+
+- Keep ready pull requests ready during pushes. Use `--flip` with `--ready` to cycle through draft before pushing.
+
+- Updated dependencies:
+  - @zyplux/util@0.9.6
+
 ## 1.1.0
 
 ### Minor Changes

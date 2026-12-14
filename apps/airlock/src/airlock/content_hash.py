@@ -3,20 +3,26 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import stat
 import tarfile
+import tokenize
 import tomllib
 import zipfile
 from email.parser import BytesParser
+from functools import cache
+from io import StringIO
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 import tomlkit
+import tree_sitter_typescript
 import typer
 from docker.utils import exclude_paths
 from tomlkit.items import Table
+from tree_sitter import Language, Parser, Query, QueryCursor
 
 from airlock import proc
 from airlock.contracts import VERSION_OBJECT, ActionSpec, PackageSpec
@@ -28,6 +34,10 @@ if TYPE_CHECKING:
     from airlock.contracts import ReleaseKind, ReleaseTarget
 
 type ArchiveEntry = tuple[str, bool, bytes]
+
+SCRIPT_METADATA = re.compile(r"^# /// script\r?\n(?:#(?: [^\r\n]*)?\r?\n)*# ///\r?$", re.MULTILINE)
+JS_LINE_BREAKS = (b"\r\n", b"\n", b"\r", "\u2028".encode(), "\u2029".encode())
+JS_DELIMITERS = b"()[]{};,:"
 
 
 def read_archive(archive: Path) -> list[ArchiveEntry]:
@@ -72,13 +82,103 @@ def has_excluded_readme(target: ReleaseTarget) -> bool:
     return isinstance(filename, str) and not is_included(filename, target.spec.includes)
 
 
-def normalize_metadata(
+def strip_python_comments(contents: bytes) -> bytes:
+    if b"#" not in contents:
+        return contents
+    try:
+        source = contents.decode()
+        tokens = tokenize.generate_tokens(StringIO(source).readline)
+        comments = [token for token in tokens if token.type == tokenize.COMMENT]
+    except UnicodeDecodeError, tokenize.TokenError, IndentationError:
+        return contents
+    metadata_rows: set[int] = set()
+    for block in SCRIPT_METADATA.finditer(source):
+        first = source.count("\n", 0, block.start()) + 1
+        metadata_rows.update(range(first, first + block[0].count("\n") + 1))
+    lines = StringIO(source).readlines()
+    for token in comments:
+        row, column = token.start
+        if row in metadata_rows:
+            continue
+        if row in {1, 2} and (token.string.startswith("#!") or re.search(r"coding[:=]", token.string)):
+            continue
+        if token.string[1:].lstrip().startswith("type:"):
+            continue
+        prefix = lines[row - 1][:column].rstrip(" \t")
+        lines[row - 1] = prefix + token.line[token.end[1] :] if prefix else ""
+    return "".join(lines).encode()
+
+
+@cache
+def get_js_parser() -> tuple[Parser, Query]:
+    language = Language(tree_sitter_typescript.language_typescript())
+    return Parser(language), Query(language, "(comment) @comment")
+
+
+def is_js_directive(comment: bytes) -> bool:
+    body = comment[2:].lstrip()
+    return (
+        comment.startswith(b"///")
+        or body.startswith((b"!", b"@", b"#__"))
+        or (comment.startswith(b"/**") and b"@" in body)
+        or re.search(rb"^#\s*source|\bwebpack\w+\s*:", body) is not None
+    )
+
+
+def get_js_separator(code: bytearray, comment: bytes, next_byte: int) -> bytes:
+    if not code or code.endswith(JS_LINE_BREAKS):
+        return b""
+    # A line break inside a block comment can trigger automatic semicolon insertion.
+    if any(line in comment for line in JS_LINE_BREAKS):
+        return b"\n"
+    if code[-1] in b" \t" + JS_DELIMITERS or next_byte in JS_DELIMITERS:
+        return b""
+    return b" "
+
+
+def strip_javascript_comments(contents: bytes) -> bytes:
+    if b"//" not in contents and b"/*" not in contents:
+        return contents
+    parser, query = get_js_parser()
+    root = parser.parse(contents).root_node
+    if root.has_error:
+        return contents
+
+    code = bytearray()
+    offset = 0
+    for _, captures in QueryCursor(query).matches(root):
+        start, end = captures["comment"][0].byte_range
+        comment = contents[start:end]
+        if is_js_directive(comment):
+            continue
+        code.extend(contents[offset:start])
+        offset = end
+        while offset < len(contents) and contents[offset] in b" \t":
+            offset += 1
+        newline = next((line for line in JS_LINE_BREAKS if contents.startswith(line, offset)), b"")
+        if newline or offset == len(contents):
+            while code and code[-1] in b" \t":
+                code.pop()
+            if not code or code.endswith(JS_LINE_BREAKS):
+                offset += len(newline)
+        else:
+            code.extend(get_js_separator(code, comment, contents[offset]))
+    code.extend(contents[offset:])
+    return bytes(code)
+
+
+def normalize_contents(
     path: str,
     contents: bytes,
     *,
     exclude_readme: bool,
     kind: ReleaseKind | None,
+    ignore_comments: bool,
 ) -> bytes:
+    if ignore_comments and kind == "npm" and path.endswith((".js", ".mjs", ".cjs")):
+        return strip_javascript_comments(contents)
+    if ignore_comments and kind == "pypi" and path.endswith((".py", ".pyi")):
+        return strip_python_comments(contents)
     if path == "package.json" and kind == "npm":
         manifest = VERSION_OBJECT.validate_json(contents)
         manifest.pop("devDependencies", None)
@@ -96,7 +196,7 @@ def normalize_metadata(
     return contents
 
 
-def calc_content_hash(archives: list[Path], target: ReleaseTarget, *, is_legacy: bool = False) -> str:
+def calc_content_hash(archives: list[Path], target: ReleaseTarget, *, prefix: str = "sha256:v3") -> str:
     if not archives:
         msg = "package build produced no archives"
         raise ValueError(msg)
@@ -107,11 +207,12 @@ def calc_content_hash(archives: list[Path], target: ReleaseTarget, *, is_legacy:
             path,
             executable,
             hashlib.sha256(
-                normalize_metadata(
+                normalize_contents(
                     path,
                     contents,
                     exclude_readme=exclude_readme,
-                    kind=None if is_legacy else target.spec.kind,
+                    kind=None if prefix == "sha256" else target.spec.kind,
+                    ignore_comments=prefix == "sha256:v3",
                 )
             ).hexdigest(),
         )
@@ -123,7 +224,7 @@ def calc_content_hash(archives: list[Path], target: ReleaseTarget, *, is_legacy:
         msg = "package archives must exclude airlock_targets.toml to avoid a self-referential fingerprint"
         raise ValueError(msg)
     fingerprint = calc_entries_hash(entries)
-    return fingerprint.replace("sha256:", "sha256:v2:", 1) if not is_legacy else fingerprint
+    return fingerprint.replace("sha256:", f"{prefix}:", 1)
 
 
 def calc_entries_hash(entries: list[tuple[str, str, bool, str]]) -> str:
@@ -235,7 +336,7 @@ def validate_contents(target: ReleaseTarget, archives: list[Path] | None = None)
     fingerprint = (
         calc_source_hash(target)
         if archives is None
-        else calc_content_hash(archives, target, is_legacy=not expected_hash.startswith("sha256:v2:"))
+        else calc_content_hash(archives, target, prefix=expected_hash.rpartition(":")[0])
     )
     if fingerprint != expected_hash:
         msg = f"{target.package_name}: release contents differ from hash; run airlock prepare"

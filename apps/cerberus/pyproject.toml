@@ -1,6 +1,6 @@
 [project]
 name = "zyplux-cerberus"
-version = "0.29.6"
+version = "0.29.7"
 description = "Cross-repo invariant verifier for the zyplux organization"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -15,7 +15,7 @@ dependencies = [
     "tree-sitter-python>=0.25.0",
     "tree-sitter-typescript>=0.23.2",
     "typer>=0.29.3",
-    "zyplux-airlock>=2.2.7",
+    "zyplux-airlock>=2.2.8",
 ]
 
 [project.scripts]

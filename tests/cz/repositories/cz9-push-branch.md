@@ -8,6 +8,8 @@
 
 ### cz9.1.3 refuses to run on main
 
+### cz9.1.4 rejects --flip without --ready
+
 ## cz9.2 cleaning up after a merged PR
 
 ### cz9.2.1 switches to main and deletes the local branch once its PR is merged
@@ -18,13 +20,15 @@
 
 ### cz9.3.2 rejects a push that does not land on the expected head
 
-## cz9.4 flipping an already-ready PR to draft before pushing
+## cz9.4 pushing updates to an already-ready PR
 
 ### cz9.4.1 refreshes an unchanged PR through its required checks
 
 ### cz9.4.2 pushes between the draft and ready transitions
 
 ### cz9.4.3 rejects when the PR never reports draft state
+
+### cz9.4.4 keeps the PR ready during a push by default
 
 ## cz9.5 flipping a draft PR back to ready
 
@@ -36,7 +40,7 @@
 
 ## cz9.6 merging a ready PR
 
-### cz9.6.1 merges immediately when the merge state is clean
+### cz9.6.1 marks a new PR ready and merges when the merge state is clean
 
 ### cz9.6.2 rejects a dirty merge state
 

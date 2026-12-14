@@ -80,8 +80,8 @@ export const testSeamOnlyImports = createRule<Options, MessageId>({
         (resolved === undefined && specifier.startsWith('.') && path.resolve(directory, target) === expected)
       );
     };
-    const didReportSource = (source: null | TSESTree.StringLiteral) => {
-      if (source === null || isSuiteApi(source.value)) return false;
+    const didReportSource = (source: TSESTree.StringLiteral) => {
+      if (isSuiteApi(source.value)) return false;
       context.report({ messageId: 'moduleOutsideSeam', node: source });
       return true;
     };

@@ -560,7 +560,7 @@ def test_14_8_6_requires_complete_publication_before_migrating_a_released_finger
 ) -> None:
     configure_python_package(release)
     release.run("prepare")
-    baseline = release.read("airlock_targets.toml").replace("sha256:v2:", "sha256:")
+    baseline = release.read("airlock_targets.toml").replace("sha256:v3:", "sha256:v2:")
     release.base_version("1.2.3")
     for ref in ("origin/main", "util-v1.2.3"):
         release.on(f"git -C {release.root} show {ref}:airlock_targets.toml", baseline)
@@ -577,6 +577,23 @@ def test_14_8_6_requires_complete_publication_before_migrating_a_released_finger
     else:
         assert findings[0]["status"] == "fail"
         assert "already has registry artifacts" in findings[0]["message"]
+
+
+def test_14_8_7_enforces_version_bumps_after_fingerprint_migration(release: ReleaseFixture) -> None:
+    release.write("packages/util/index.js", "run();\n")
+    release.run("prepare")
+    published = release.read("airlock_targets.toml").replace("sha256:v3:", "sha256:v2:")
+    release.on(f"git -C {release.root} show util-v1.2.3:airlock_targets.toml", published)
+    release.published(npm=True)
+    release.base_version("1.2.3")
+    release.write("packages/util/index.js", "run(); // Edit the comment\n")
+    release.run("prepare")
+    assert check_surface(release, "origin/main") == [DONE]
+    release.write("packages/util/index.js", "stop();\n")
+    release.run("prepare")
+    findings = check_surface(release, "origin/main")
+    assert findings[0]["status"] == "fail"
+    assert "bump" in findings[0]["message"]
 
 
 @pytest.mark.parametrize(

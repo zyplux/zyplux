@@ -166,7 +166,7 @@ const loadWorkspaces = async (root: string, files: SourceFiles) => {
     ensure(member !== undefined, `missing npm workspace ${directory}`);
     addDependencies(
       member,
-      dependencyGroups.flatMap(dependencies => Object.keys(dependencies ?? {})),
+      dependencyGroups.flatMap((dependencies = {}) => Object.keys(dependencies)),
       npm,
     );
   }

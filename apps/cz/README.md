@@ -20,7 +20,7 @@ cz <command>
 ## Usage
 
 ```bash
-cz push-branch [-r|--ready]             Push the current branch and open or advance its draft PR.
+cz push-branch [--ready [--flip]]       Push the current branch and open or advance its PR.
 cz clone-reference-repo <repo> [ref]    Shallow-clone a reference repo into reference_clones/.
 cz deps-catalog [--dir DIR] [--out FILE] Resolve every dependency across the repos to its source repo; write catalog.json.
 cz clean [--dry-run] [--exclude DIR...] Remove gitignored build artifacts/caches from this repo, or every repo under the cwd.
@@ -29,6 +29,8 @@ cz upgrade [--interactive] [PACKAGE...] Upgrade the pinned toolchain, workspace 
 cz workspace-graph [PATH]              Write WORKSPACE_GRAPH.md for pnpm and uv workspaces.
 cz chunk-files [FILE_LIST|-] [--json]   Balance files into word-count chunks; isolate large files.
 ```
+
+`just pr` uses `cz push-branch --ready` to push the branch and mark a draft PR ready. Use `just pr --flip` to convert an existing ready PR to draft before pushing and mark it ready again afterward.
 
 ## Repository reports
 

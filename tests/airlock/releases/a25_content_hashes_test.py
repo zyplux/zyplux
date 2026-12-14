@@ -123,13 +123,58 @@ def test_a25_1_5_filters_readme_descriptions_and_derived_wheel_checksums(
     assert (fingerprints[0] != fingerprints[1]) == (includes == ["**/*"])
 
 
+@pytest.mark.parametrize("extension", ["js", "mjs", "cjs"])
+def test_a25_1_7_ignores_ordinary_comments_in_packaged_javascript(
+    release: ReleaseFixture, tmp_path: Path, extension: str
+) -> None:
+    archive = tmp_path / "package.tgz"
+    path = f"package/index.{extension}"
+    write_tar(archive, {path: b'const url = "https://example.com";\r\nsend(url);\r\n'})
+    baseline = hash_archives(release, [archive])
+    annotated = (
+        b"// Heading\r\n  /* Two\r\n     lines */\r\n"
+        b'const url = /* endpoint */ "https://example.com"; // eslint-disable-line @typescript-eslint/no-shadow\r\n'
+        b"send(/* target */url); /* done */\r\n"
+    )
+    write_tar(archive, {path: annotated})
+    assert hash_archives(release, [archive]) == baseline
+
+
+@pytest.mark.parametrize(
+    ("filename", "before", "after"),
+    [
+        ("index.js", "run();", "stop();"),
+        ("index.js", "run();", "#!/usr/bin/env node\nrun();"),
+        ("index.js", "run();", "/* @__PURE__ */ run();"),
+        ("index.js", "run();", "/** @deprecated */ run();"),
+        ("index.js", "run();", '/// <reference types="node" />\nrun();'),
+        ("index.js", "run();", "//# sourceMappingURL=index.js.map\nrun();"),
+        ("index.js", "const x = 'a//b';", "const x = 'a//c';"),
+        ("index.js", "const x = `/* b */`;", "const x = `/* c */`;"),
+        ("index.js", "const x = /[/*]b/;", "const x = /[/*]c/;"),
+        ("index.js", "function f(){return/* note */x}", "function f(){return/*\n*/x}"),
+        ("index.js", "function f(){return/* note */x}", "function f(){returnx}"),
+        ("index.js", "const = ; // one", "const = ; // two"),
+        ("index.d.ts", "// one\ndeclare const x: string;", "// two\ndeclare const x: string;"),
+    ],
+)
+def test_a25_1_8_preserves_javascript_semantics_and_declaration_contents(
+    release: ReleaseFixture, tmp_path: Path, filename: str, before: str, after: str
+) -> None:
+    archive = tmp_path / "package.tgz"
+    write_tar(archive, {f"package/{filename}": before.encode()})
+    baseline = hash_archives(release, [archive])
+    write_tar(archive, {f"package/{filename}": after.encode()})
+    assert hash_archives(release, [archive]) != baseline
+
+
 def test_a25_2_1_initializes_all_target_hashes_and_preserves_manifest_comments(release: ReleaseFixture) -> None:
     stage_packagers(release)
     release.write("airlock_targets.toml", "# Release configuration\n" + release.read("airlock_targets.toml"))
     release.run("prepare")
     manifest = tomllib.loads(release.read("airlock_targets.toml"))
-    for name in ("util", "cerberus", "ci-image"):
-        assert manifest[name]["hash"].startswith("sha256:")
+    for name, prefix in (("util", "sha256:v3"), ("cerberus", "sha256:v3"), ("ci-image", "sha256")):
+        assert manifest[name]["hash"].rpartition(":")[0] == prefix
         assert "includes" not in manifest[name]
     assert release.read("airlock_targets.toml").startswith("# Release configuration\n")
     assert not release.matching(r"^gh\b|^(pnpm|uv) publish\b")
@@ -641,3 +686,48 @@ def test_a25_2_12_accepts_development_only_metadata_changes(
     release.published(npm=True, pypi=True)
     release.publish("util-v1.2.3")
     assert release.matching("gh release create")
+
+
+@pytest.mark.parametrize("suffix", [".whl", ".tar.gz"])
+def test_a25_1_6_ignores_only_ordinary_python_comments(release: ReleaseFixture, tmp_path: Path, suffix: str) -> None:
+    archive = tmp_path / f"package{suffix}"
+
+    def fingerprint(source: bytes) -> str:
+        if suffix == ".whl":
+            write_wheel(archive, {"example.py": source})
+        else:
+            wheel = tmp_path / "package.whl"
+            write_wheel(wheel, {"example.py": b"pass"})
+            write_tar(archive, {"package/example.py": source})
+            return hash_archives(release, [wheel, archive])
+        return hash_archives(release, [archive])
+
+    source = b'command = "# run"\n'
+    baseline = fingerprint(source)
+    assert fingerprint(b'# description\ncommand = "# run"  # ruff: ignore[rule]\n') == baseline
+    assert fingerprint(b'command = "# stop"\n') != baseline
+    assert fingerprint(b"#!/usr/bin/python\n" + source) != baseline
+    assert fingerprint(b"# coding: latin-1\n" + source) != baseline
+    assert fingerprint(b'command = "# run"  # type: str\n') != baseline
+    assert fingerprint(b'"""# documentation"""\n' + source) != baseline
+
+    script = b'# /// script\n# requires-python = ">=3.14"\n# dependencies = ["typer>=0.16"]\n# ///\n' + source
+    prepared = fingerprint(script)
+    assert fingerprint(script.replace(b"0.16", b"0.17")) != prepared
+    assert fingerprint(script.replace(b"3.14", b"3.15")) != prepared
+    assert fingerprint(b"# description\n" + script + b"# more prose\n") == prepared
+
+
+def test_a25_2_13_checks_legacy_npm_fingerprints_with_their_original_comment_rules(release: ReleaseFixture) -> None:
+    release.use_package()
+    release.published()
+    release.write("packages/util/index.js", "run();\n")
+    release.run("prepare")
+    manifest = release.read("airlock_targets.toml")
+    release.write("airlock_targets.toml", manifest.replace("sha256:v3:", "sha256:v2:"))
+    release.published(npm=True)
+    release.publish("util-v1.2.3")
+    release.write("packages/util/index.js", "run(); // ordinary comment\n")
+    release.publish("util-v1.2.3", error="release contents differ from hash")
+    release.write("airlock_targets.toml", manifest)
+    release.publish("util-v1.2.3")

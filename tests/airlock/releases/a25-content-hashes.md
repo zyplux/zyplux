@@ -12,6 +12,12 @@
 
 ### a25.1.5 filters readme descriptions and derived wheel checksums
 
+### a25.1.6 ignores only ordinary python comments
+
+### a25.1.7 ignores ordinary comments in packaged javascript
+
+### a25.1.8 preserves javascript semantics and declaration contents
+
 ## a25.2 recording and verifying package fingerprints
 
 ### a25.2.1 initializes all target hashes and preserves manifest comments
@@ -37,6 +43,8 @@
 ### a25.2.11 rejects root package archives that include the release manifest
 
 ### a25.2.12 accepts development only metadata changes
+
+### a25.2.13 checks legacy npm fingerprints with their original comment rules
 
 ## a25.3 discovering package impact through real builds
 

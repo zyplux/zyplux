@@ -1,5 +1,15 @@
 # zyplux-cerberus
 
+## 0.29.7
+
+### Patch Changes
+
+- Run Fallow 3.57.0 and require Airlock 2.2.8 or later.
+
+- Require a version bump for package changes after the target branch adopts a new fingerprint format.
+
+- Forward flags from the baseline `just pr` recipe to CZ, including `--flip` for an explicit draft cycle.
+
 ## 0.29.6
 
 ### Patch Changes

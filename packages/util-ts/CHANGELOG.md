@@ -1,5 +1,11 @@
 # @zyplux/util
 
+## 0.9.6
+
+### Patch Changes
+
+- Use an empty list by default when reading optional Python requirements.
+
 ## 0.9.5
 
 ### Patch Changes

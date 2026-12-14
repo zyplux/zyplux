@@ -54,9 +54,14 @@ On a reported preparation failure, Airlock restores the release metadata present
 
 Cerberus's `release_surface_version_bump` bite enforces single-step version bumps against the latest stable version tag and the pull request target branch. Set `GITHUB_BASE_REF` to compare against a target branch; published versions also require unchanged fingerprinted contents. Target-branch versions can be repaired without another bump before their first registry upload. Any package artifact, including an incomplete PyPI upload, fixes the target branch's fingerprint and `includes` selection while publication is pending.
 
-`airlock prepare` records each target's `hash` in `airlock_targets.toml` after preparing versions, changelogs and lockfiles. npm and Python fingerprints use `sha256:v2:<digest>`; other targets use `sha256:<digest>`. Hashes cover sorted paths, file contents and executable permissions; source fingerprints also cover entry kinds and symlink destinations. Timestamps, ordering and compression are ignored. Release manifest comments and layout are preserved.
+`airlock prepare` records each target's `hash` in `airlock_targets.toml` after preparing versions, changelogs and lockfiles. Python and npm fingerprints use `sha256:v3:<digest>` and other targets use `sha256:<digest>`. Hashes cover sorted paths, file contents and executable permissions. Source fingerprints also cover entry kinds and symlink destinations. Timestamps, ordering and compression are ignored. Release manifest comments and layout are preserved.
 
-The npm hash ignores the root `package.json`'s `devDependencies` and JSON whitespace. The Python hash ignores the root `pyproject.toml`'s `[dependency-groups]` and TOML formatting. Runtime dependencies, npm peer dependencies, Python extras, build requirements, other metadata and built output still count. Bump detection, readiness and publication use this same hash. Existing unversioned package hashes retain their original validation rules until preparation refreshes them.
+Package fingerprints ignore ordinary comments without modifying the published archives. Airlock hashes a file in full if parsing fails.
+
+- **npm** ignores `devDependencies` and JSON whitespace in the root `package.json`, plus ordinary comments in packaged `.js`, `.mjs` and `.cjs` files. Shebangs, directives such as `/* @__PURE__ */`, significant line breaks and TypeScript declaration files still count.
+- **Python** ignores `[dependency-groups]` and formatting in the root `pyproject.toml`, plus ordinary comments in UTF-8 `.py` and `.pyi` files. Shebangs, encoding declarations, [inline script metadata](https://packaging.python.org/en/latest/specifications/inline-script-metadata/), type comments, strings and docstrings still count.
+
+Runtime dependencies, npm peer dependencies, Python extras, build requirements, other metadata and built output still count. Bump detection, readiness and publication use this same hash. Existing package hashes retain their original validation rules until preparation refreshes them.
 
 Package archives must exclude `airlock_targets.toml` to avoid self-referential fingerprints.
 
@@ -73,7 +78,7 @@ Git-visible Action files include tracked files and new files permitted by Git's 
 
 Python packages pin `uv_build` exactly in `build-system.requires`. uv uses that backend version even when its bundled backend differs, keeping wheel metadata and fingerprints consistent across preparation, CI and publication.
 
-Bump detection is a best-effort reminder using prepared fingerprints; release readiness owns artifact validation. Cerberus compares each prepared fingerprint with the manifest at that target's version tag. One lookup serves all targets, and comparisons read Git history without rebuilding packages or downloading published artifacts. Fingerprints are comparable when their format and `includes` policies match; the first release under those rules establishes its baseline.
+Bump detection is a best-effort reminder using prepared fingerprints. Release readiness owns artifact validation. Cerberus compares each prepared fingerprint with the manifest at that target's version tag. Fingerprints are comparable when their format and `includes` policies match. Once the target branch adopts a new format for a published version, its fingerprint also guards that version against further changes.
 
 Preparation also records each package's `depends_on` list of matching workspace target names from its built metadata, for example `depends_on = ["airlock"]`. References use the target's table name; its manifest supplies the exact version to await during publication. The field is omitted when there are no dependencies; an explicit empty list has the same meaning. Cerberus's `release_readiness` bite recalculates every target's fingerprint and package dependency list. Run `uv run cerberus --check release_readiness` for a focused readiness check. Publication verifies the same npm/Python archives it uploads and verifies Action/container inputs before publication. Build and fingerprint failures are errors.
 
