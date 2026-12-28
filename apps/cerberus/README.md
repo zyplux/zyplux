@@ -16,9 +16,9 @@ CI uses one unquoted canonical command with literal arguments per `run` step. Py
 
 The `pre_commit` bite requires pnpm workspaces to install Lefthook through the catalog and the root `prepare` script (`test ! -e .git || lefthook install`). Define piped pre-commit jobs in `lefthook.yml`. Keep Git’s default hook directory and let Lefthook own the pre-commit hook. Cerberus checks the Git settings of the checkout where it runs.
 
-Start the piped jobs with `uv run --no-sync cerberus pre-commit`. Cerberus checks a temporary copy of the staged files using installed tools. By default it selects formatting and lint checks by file type. Repositories may follow this job with local tasks such as updating statistics.
+Start the piped jobs with `uv run --no-sync cerberus pre-commit`. Cerberus checks a temporary copy of the staged files in an isolated Git repository. By default it selects formatting and lint checks by file type. Repositories may follow this job with local tasks such as updating statistics.
 
-Set `pre_commit.matches_ci = true` in `cerberus.toml` to run every validation command from the staged CI job in order. Use a single Lefthook job and one unconditional command per CI step after shared setup. Keep dependencies installed, `origin/main` available for package script comparison and any required GitHub credentials available locally. Only run hooks in trusted checkouts. The staged workflow can execute local commands.
+Set `pre_commit.matches_ci = true` in `cerberus.toml` to run every validation command from the staged CI job in order. Use a single Lefthook job and one unconditional command per CI step after shared setup. Full validation reuses installed Node tools and builds a temporary Python environment offline from the staged lockfile and workspace. Keep dependencies installed, `origin/main` available for package script comparison and any required GitHub credentials available locally. Only run hooks in trusted checkouts. The staged workflow can execute local commands.
 
 Tooling-only repositories carry a Python tooling manifest and run Rumdl for Markdown. Prettier is required only when TypeScript source is present.
 

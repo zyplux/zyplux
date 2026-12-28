@@ -14,12 +14,12 @@ from cerberus import config, context
 from cerberus.model import CheckResult
 from cerberus.toolchain import subprocess_runner
 from cerberus.toolchain.ci_workflow import list_ci_checks
+from cerberus.toolchain.source_languages import SOURCE_SUFFIXES
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 _STAGED_CHECKS = (
-    ((), "pnpm exec prettier --check --ignore-unknown"),
     ((".py", ".pyi", ".ipynb"), "uv run --no-sync ruff check --no-fix --force-exclude"),
     ((".py", ".pyi", ".ipynb"), "uv run --no-sync ruff format --check --force-exclude"),
     ((".md", ".markdown", ".mdx"), "uv run --no-sync rumdl check --no-cache"),
@@ -38,8 +38,11 @@ def _run_git(root: Path, *args: str) -> str:
 def _list_staged_checks(root: Path, snapshot: Path) -> Iterator[tuple[str, ...]]:
     names = _run_git(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
     files = [name for name in names.split("\0") if name and (snapshot / name).is_file(follow_symlinks=False)]
+    typescript = tuple(SOURCE_SUFFIXES["typescript"])
+    if files and any(name.endswith(typescript) for name in _run_git(root, "ls-files", "-z").split("\0")):
+        yield ("pnpm", "exec", "prettier", "--check", "--ignore-unknown", "--", *files)
     for suffixes, command in _STAGED_CHECKS:
-        if selected := [name for name in files if not suffixes or name.endswith(suffixes)]:
+        if selected := [name for name in files if name.endswith(suffixes)]:
             yield (*command.split(), "--", *selected)
 
 
@@ -53,7 +56,7 @@ def _run_check(command: tuple[str, ...], cwd: Path, env: dict[str, str]) -> None
         raise RuntimeError(message)
 
 
-def _validate_installed_tools(root: Path, snapshot: Path, env: dict[str, str]) -> None:
+def _validate_node_tools(root: Path, snapshot: Path, env: dict[str, str]) -> None:
     for name in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"):
         if (root / name).read_bytes() != (snapshot / name).read_bytes():
             message = f"Stage {name} in full so the installed tools match the index"
@@ -69,10 +72,7 @@ def _validate_installed_tools(root: Path, snapshot: Path, env: dict[str, str]) -
     if staged != reviewed:
         message = "Staged package scripts differ from origin/main"
         raise RuntimeError(message)
-    _run_check(
-        ("pnpm", "exec", "node", "--version"), root, {**os.environ, "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"}
-    )
-    _run_check(("uv", "sync", "--check", "--offline", "--locked", "--all-packages", "--all-groups"), snapshot, env)
+    _run_check(("pnpm", "exec", "node", "--version"), root, {**env, "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"})
 
 
 def run_pre_commit(root: Path) -> None:
@@ -80,17 +80,11 @@ def run_pre_commit(root: Path) -> None:
     with TemporaryDirectory(dir=git_dir, prefix="staged-files-") as folder:
         snapshot = Path(folder)
         _run_git(root, "checkout-index", "--all", f"--prefix={snapshot}/")
-        (snapshot / ".git").write_text(f"gitdir: {git_dir}\n")
-        (snapshot / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
-        env = {
-            **os.environ,
-            "GIT_DIR": git_dir,
-            "GIT_INDEX_FILE": _run_git(root, "rev-parse", "--path-format=absolute", "--git-path", "index").strip(),
-            "GIT_WORK_TREE": folder,
-            "UV_PROJECT_ENVIRONMENT": str(root / ".venv"),
-            # pnpm stores an absolute workspace path. Reuse the checkout's tools without installing in the snapshot.
-            "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "false",
-        }
+        git_vars = _run_git(root, "rev-parse", "--local-env-vars").splitlines()
+        env = {key: value for key, value in os.environ.items() if key not in git_vars}
+        _run_check(("git", "init", "--quiet"), snapshot, env)
+        # pnpm records the workspace path. Reuse the checkout's install in the temporary directory.
+        env["PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"] = "false"
         settings = config.load(repo_root=snapshot)
         if settings.pre_commit_matches_ci:
             ctx = context.local_context(settings, snapshot)
@@ -99,8 +93,14 @@ def run_pre_commit(root: Path) -> None:
             commands = list_ci_checks(repo, ctx, result)
             if result.problems:
                 raise RuntimeError(result.problems[0].message)
-            _validate_installed_tools(root, snapshot, env)
+            _run_check(("git", "add", "--force", "--all"), snapshot, env)
+            _validate_node_tools(root, snapshot, env)
+            env.pop("VIRTUAL_ENV", None)
+            env["UV_PROJECT_ENVIRONMENT"] = str(snapshot / ".venv")
+            _run_check(("uv", "sync", "--offline", "--locked", "--all-packages", "--all-groups"), snapshot, env)
         else:
+            env["UV_PROJECT_ENVIRONMENT"] = str(root / ".venv")
             commands = list(_list_staged_checks(root, snapshot))
+        (snapshot / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
         for command in commands:
             _run_check(command, snapshot, env)

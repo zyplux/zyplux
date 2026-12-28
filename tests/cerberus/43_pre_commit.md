@@ -26,12 +26,12 @@
 
 ### 43.3.1 Full checks follow staged CI and stop on failure
 
-**Feature.** Unstaged edits must not change the outcome of validation. Only the CI validation job should run before committing, and a failed check must block the commit immediately.
+**Feature.** Checks must use staged workspace code and leave the developer’s Git checkout intact. Only the CI validation job should run before committing, and a failed check must block the commit immediately.
 
-**Test.** Stage a workflow with three checks and a separate publication job. Change the working copy of the workflow and a document. Verify the checks see the staged document, preserve arguments and order, stop on failure, skip publication and clean up the temporary snapshot.
+**Test.** Stage a workflow with three checks and a separate publication job. Change the working copy of the workflow and a document. Verify the checks see the staged document, preserve arguments and order, use a separate Python environment, initialise a nested Git repository, stop on failure, skip publication and clean up the temporary snapshot.
 
 ### 43.3.2 Fast checks only run for staged file types
 
 **Feature.** A documentation edit should run only relevant formatters, even when the developer has other work in progress.
 
-**Test.** Stage a Markdown file with a space in its name, edit it again and leave a Python file unstaged. Verify only Prettier and rumdl check the staged Markdown.
+**Test.** Stage a Markdown file with a space in its name, edit it again and leave a Python file unstaged. Verify rumdl checks the staged Markdown and Prettier runs only in the variant with TypeScript source.

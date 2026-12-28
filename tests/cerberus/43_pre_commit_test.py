@@ -129,6 +129,13 @@ def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             'printf "%s %s\\n" "${0##*/}" "$*" >> "$CHECK_LOG"\n'
             'if [ "$*" = "exec node --version" ]; then exit 0; fi\n'
             'test "$(cat "example file.md")" = staged || exit 2\n'
+            'test -z "$GIT_INDEX_FILE" || exit 4\n'
+            'if [ "${0##*/}" = example-tool ]; then\n'
+            '  test "$UV_PROJECT_ENVIRONMENT" = "$PWD/.venv" || exit 5\n'
+            '  git ls-files --error-unmatch "example file.md" || exit 8\n'
+            "  git init -q nested && git -C nested config local.test true || exit 6\n"
+            "  test -d nested/.git || exit 7\n"
+            "fi\n"
             'test "$1" != fail || exit 3\n'
         )
         script.chmod(0o755)
@@ -146,7 +153,9 @@ def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.mark.parametrize("fail", [False, True])
-def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(staged_repo: Path, *, fail: bool) -> None:
+def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(
+    staged_repo: Path, monkeypatch: pytest.MonkeyPatch, *, fail: bool
+) -> None:
     (staged_repo / "cerberus.toml").write_text("pre_commit.matches_ci = true")
     workflow = staged_repo / ".github/workflows/ci.yml"
     workflow.parent.mkdir(parents=True)
@@ -157,6 +166,7 @@ def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(staged_repo: Pa
     )
     subprocess.run(["git", "add", ".github", "cerberus.toml"], check=True)
     workflow.write_text("invalid: [")
+    monkeypatch.setenv("GIT_INDEX_FILE", str(staged_repo / ".git/index"))
     (staged_repo / "example file.md").write_text("unstaged")
     result = CliRunner().invoke(app, ["pre-commit"])
     assert result.exit_code == int(fail), result.output
@@ -170,7 +180,11 @@ def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(staged_repo: Pa
     assert not list((staged_repo / ".git").glob("staged-files-*"))
 
 
-def test_43_3_2_fast_checks_only_run_for_staged_file_types(staged_repo: Path) -> None:
+@pytest.mark.parametrize("has_typescript", [True, False])
+def test_43_3_2_fast_checks_only_run_for_staged_file_types(staged_repo: Path, *, has_typescript: bool) -> None:
+    if has_typescript:
+        (staged_repo / "source.ts").touch()
+        subprocess.run(["git", "add", "source.ts"], check=True)
     (staged_repo / "example file.md").write_text("staged\n")
     subprocess.run(["git", "add", "example file.md"], check=True)
     (staged_repo / "example file.md").write_text("unstaged")
@@ -178,7 +192,7 @@ def test_43_3_2_fast_checks_only_run_for_staged_file_types(staged_repo: Path) ->
     result = CliRunner().invoke(app, ["pre-commit"])
     assert result.exit_code == 0, result.output
     assert (staged_repo / "checks.log").read_text().splitlines() == [
-        "pnpm exec prettier --check --ignore-unknown -- example file.md",
+        *(["pnpm exec prettier --check --ignore-unknown -- example file.md source.ts"] if has_typescript else []),
         "uv run --no-sync rumdl check --no-cache -- example file.md",
         "uv run --no-sync rumdl fmt --check -- example file.md",
     ]
