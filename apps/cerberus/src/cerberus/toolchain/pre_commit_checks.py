@@ -28,8 +28,8 @@ _STAGED_CHECKS = (
 )
 
 
-def _run_git(root: Path, *args: str) -> str:
-    result = subprocess_runner.run(["git", *args], cwd=root)
+def _run_git(root: Path, *args: str, env: dict[str, str] | None = None) -> str:
+    result = subprocess_runner.run(["git", *args], cwd=root, env=env)
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or f"git {args[0]} failed")
     return result.stdout
@@ -77,6 +77,9 @@ def run_pre_commit(root: Path) -> None:
         git_vars = _run_git(root, "rev-parse", "--local-env-vars").splitlines()
         env = {key: value for key, value in os.environ.items() if key not in git_vars}
         _run_check(("git", "clone", "--quiet", "--shared", "--no-checkout", str(root), folder), root, env)
+        if "origin" in _run_git(root, "remote").splitlines():
+            origin = _run_git(root, "remote", "get-url", "origin").strip()
+            _run_git(snapshot, "remote", "set-url", "origin", origin, env=env)
         _run_git(root, "checkout-index", "--all", f"--prefix={snapshot}/")
         settings = config.load(repo_root=snapshot)
         if settings.pre_commit_matches_ci:

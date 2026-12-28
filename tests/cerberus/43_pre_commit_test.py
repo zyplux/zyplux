@@ -130,6 +130,7 @@ def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             'test "$(cat "example file.md")" = staged || exit 2\n'
             'test -z "$GIT_INDEX_FILE" || exit 4\n'
             'if [ "${0##*/}" = example-tool ]; then\n'
+            '  test "$(git remote get-url origin)" = https://github.com/example/staged.git || exit 11\n'
             "  git rev-parse --verify refs/tags/v1 || exit 9\n"
             "  test ! -L node_modules || exit 10\n"
             '  test "$UV_PROJECT_ENVIRONMENT" = "$PWD/.venv" || exit 5\n'
@@ -158,6 +159,7 @@ def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(
     staged_repo: Path, monkeypatch: pytest.MonkeyPatch, *, fail: bool
 ) -> None:
+    subprocess.run(["git", "remote", "add", "origin", "https://github.com/example/staged.git"], check=True)
     (staged_repo / "cerberus.toml").write_text("pre_commit.matches_ci = true")
     workflow = staged_repo / ".github/workflows/ci.yml"
     workflow.parent.mkdir(parents=True)
