@@ -56,11 +56,7 @@ def _run_check(command: tuple[str, ...], cwd: Path, env: dict[str, str]) -> None
         raise RuntimeError(message)
 
 
-def _validate_node_tools(root: Path, snapshot: Path, env: dict[str, str]) -> None:
-    for name in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"):
-        if (root / name).read_bytes() != (snapshot / name).read_bytes():
-            message = f"Stage {name} in full so the installed tools match the index"
-            raise RuntimeError(message)
+def _validate_package_scripts(root: Path, snapshot: Path) -> None:
     for name in (".npmrc", ".pnpmfile.cjs", ".pnpmfile.mjs"):
         if (root / name).exists() or (snapshot / name).exists():
             message = f"Unexpected {name} in full CI mode"
@@ -72,19 +68,16 @@ def _validate_node_tools(root: Path, snapshot: Path, env: dict[str, str]) -> Non
     if staged != reviewed:
         message = "Staged package scripts differ from origin/main"
         raise RuntimeError(message)
-    _run_check(("pnpm", "exec", "node", "--version"), root, {**env, "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"})
 
 
 def run_pre_commit(root: Path) -> None:
     git_dir = _run_git(root, "rev-parse", "--absolute-git-dir").strip()
     with TemporaryDirectory(dir=git_dir, prefix="staged-files-") as folder:
         snapshot = Path(folder)
-        _run_git(root, "checkout-index", "--all", f"--prefix={snapshot}/")
         git_vars = _run_git(root, "rev-parse", "--local-env-vars").splitlines()
         env = {key: value for key, value in os.environ.items() if key not in git_vars}
-        _run_check(("git", "init", "--quiet"), snapshot, env)
-        # pnpm records the workspace path. Reuse the checkout's install in the temporary directory.
-        env["PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"] = "false"
+        _run_check(("git", "clone", "--quiet", "--shared", "--no-checkout", str(root), folder), root, env)
+        _run_git(root, "checkout-index", "--all", f"--prefix={snapshot}/")
         settings = config.load(repo_root=snapshot)
         if settings.pre_commit_matches_ci:
             ctx = context.local_context(settings, snapshot)
@@ -94,13 +87,16 @@ def run_pre_commit(root: Path) -> None:
             if result.problems:
                 raise RuntimeError(result.problems[0].message)
             _run_check(("git", "add", "--force", "--all"), snapshot, env)
-            _validate_node_tools(root, snapshot, env)
+            _validate_package_scripts(root, snapshot)
+            _run_check(("pnpm", "install", "--offline", "--frozen-lockfile", "--ignore-scripts"), snapshot, env)
             env.pop("VIRTUAL_ENV", None)
             env["UV_PROJECT_ENVIRONMENT"] = str(snapshot / ".venv")
             _run_check(("uv", "sync", "--offline", "--locked", "--all-packages", "--all-groups"), snapshot, env)
         else:
+            (snapshot / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
+            # pnpm records the workspace path. Reuse the checkout's install in the temporary directory.
+            env["PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"] = "false"
             env["UV_PROJECT_ENVIRONMENT"] = str(root / ".venv")
             commands = list(_list_staged_checks(root, snapshot))
-        (snapshot / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
         for command in commands:
             _run_check(command, snapshot, env)

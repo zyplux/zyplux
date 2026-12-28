@@ -127,10 +127,11 @@ def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         script.write_text(
             "#!/bin/sh\n"
             'printf "%s %s\\n" "${0##*/}" "$*" >> "$CHECK_LOG"\n'
-            'if [ "$*" = "exec node --version" ]; then exit 0; fi\n'
             'test "$(cat "example file.md")" = staged || exit 2\n'
             'test -z "$GIT_INDEX_FILE" || exit 4\n'
             'if [ "${0##*/}" = example-tool ]; then\n'
+            "  git rev-parse --verify refs/tags/v1 || exit 9\n"
+            "  test ! -L node_modules || exit 10\n"
             '  test "$UV_PROJECT_ENVIRONMENT" = "$PWD/.venv" || exit 5\n'
             '  git ls-files --error-unmatch "example file.md" || exit 8\n'
             "  git init -q nested && git -C nested config local.test true || exit 6\n"
@@ -149,6 +150,7 @@ def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         check=True,
     )
     subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], check=True)
+    subprocess.run(["git", "tag", "v1"], check=True)
     return tmp_path
 
 
@@ -171,7 +173,9 @@ def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(
     result = CliRunner().invoke(app, ["pre-commit"])
     assert result.exit_code == int(fail), result.output
     log = (staged_repo / "checks.log").read_text().splitlines()
-    assert [line for line in log if line.startswith("example-tool")] == [
+    assert log == [
+        "pnpm install --offline --frozen-lockfile --ignore-scripts",
+        "uv sync --offline --locked --all-packages --all-groups",
         "example-tool first --strict",
         f"example-tool {second}",
         *([] if fail else ["example-tool last"]),
