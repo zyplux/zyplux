@@ -290,6 +290,9 @@ importers:
       '@vitest/coverage-istanbul':
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
+      '@zyplux/cz':
+        specifier: workspace:*
+        version: link:apps/cz
       '@zyplux/eslint-config':
         specifier: workspace:*
         version: link:packages/eslint-config

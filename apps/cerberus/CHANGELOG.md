@@ -6,6 +6,8 @@
 
 - Install Lefthook through the pnpm catalog and root prepare script, and define piped pre-commit jobs in lefthook.yml. The pre_commit bite checks for competing Git hooks. Set `pre_commit.matches_ci = true` to require the same commands as CI. Update Fallow to 4.0.1 and jscpd to 5.4.4.
 
+- Default Fallow CRAP checks to measured coverage. Set fallow.health.crapCoverage to "estimate" to include estimates for unmatched functions.
+
 ## 0.29.7
 
 ### Patch Changes

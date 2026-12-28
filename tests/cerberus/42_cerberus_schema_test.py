@@ -49,6 +49,7 @@ def test_42_1_1_accepts_partial_overrides_and_missing_configuration(
         ('[source_oracle]\ndefault_type = "unknown"', "source_oracle.default_type"),
         ('[source_oracle.types.unknown]\nroots = ["tools/*"]', "source_oracle.types.unknown"),
         ("[source_oracle.types.prod]\nneeds_tests = false", "source_oracle.types.prod.needs_tests"),
+        ('[fallow]\nhealth.crapCoverage = "invalid"', "fallow.health.crapCoverage"),
         ('[fallow.rules]\nhigh-crap-score = "invalid"', "fallow.rules.high-crap-score"),
         (
             '[release_surface_version_bump]\npublished_version_source = "pypi"',

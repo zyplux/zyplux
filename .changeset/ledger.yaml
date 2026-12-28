@@ -50,9 +50,10 @@
   dir: apps/cz
   intents:
     - cz-opt-in-pr-flip
-'@zyplux/cz@1.1.2':
+'@zyplux/cz@1.2.0':
   dir: apps/cz
   intents:
+    - chilly-elephants-behave
     - pretty-trains-relate
 '@zyplux/eslint-config@0.12.10':
   dir: packages/eslint-config
@@ -310,6 +311,7 @@ zyplux-cerberus@0.30.0:
   dir: apps/cerberus
   intents:
     - bright-lizards-change
+    - fresh-birds-press
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:

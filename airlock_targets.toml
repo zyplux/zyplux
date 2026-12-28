@@ -35,12 +35,12 @@ hash = "sha256:v3:abe98e2e5087d71a130fbe6e536328d41d345b414d1f10cab579037b45e033
 
 [cz]
 manifest = "apps/cz/package.json"
-hash = "sha256:v3:42978fe4a1eefcb6400287ea3eed9f4ce55bc5b793e37d9d1eb598502bba54d0"
+hash = "sha256:v3:9201dcbce934ebf90310cee0ad01c91bc96a90e78acca20eb34619b0f9e31dd5"
 depends_on = ["util"]
 
 [cerberus]
 manifest = "apps/cerberus/pyproject.toml"
-hash = "sha256:v3:a9beefb81abd89bd390179d4abf5c24b0685cf26cb636c7582679de88eacdefc"
+hash = "sha256:v3:4f3d17dc4f70d39a65cc365ab67b5f808ccb45ec7932664f760f720abcf6beaf"
 depends_on = ["airlock"]
 
 [totchef]

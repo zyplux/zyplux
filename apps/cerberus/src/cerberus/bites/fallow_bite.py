@@ -207,7 +207,7 @@ def _run_analyses(ctx: Context, ignored_dirs: list[str]) -> dict[str, _Analysis]
             report_path = Path(shield_dir) / f"{analysis}-report.json"
             coverage_flags: list[str] = []
             if analysis == "health" and ctx.config.fallow_rules["high-crap-score"] != "off":
-                coverage_flags = ["--coverage", str(coverage_path)]
+                coverage_flags = ["--coverage", str(coverage_path), "--crap-coverage", ctx.config.fallow_crap_coverage]
             argv = [
                 "pnpx",
                 pnpm_policy.format_spec("fallow"),

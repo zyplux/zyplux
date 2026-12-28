@@ -1,5 +1,6 @@
 import type { ViteUserConfig } from 'vitest/config';
 
+import { loadCoverageFiles } from '@zyplux/cz/coverage-files';
 import { JournaldReporter } from '@zyplux/spectra/journald-reporter';
 import { configDefaults } from 'vitest/config';
 
@@ -9,13 +10,7 @@ export default {
   test: {
     coverage: {
       enabled: true,
-      exclude: ['apps/cz/src/index.ts'],
-      include: [
-        'apps/cz/src/**',
-        'packages/util-ts/src/**',
-        'packages/eslint-config/src/**',
-        'packages/spectra/src/**',
-      ],
+      include: await loadCoverageFiles(import.meta.dirname),
       provider: 'istanbul',
       thresholds: {
         branches: 90,

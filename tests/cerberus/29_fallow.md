@@ -78,7 +78,11 @@ Itemizing every offender inline is unreadable past a screenful, so both analyses
 
 ## 29.9 using measured test coverage
 
-### 29.9.1 passes measured Istanbul coverage only to the health analysis
+### 29.9.1 applies the repository CRAP coverage mode only to health checks
+
+**Feature.** By default, only measured coverage can trigger CRAP findings. Repositories can opt into estimates for functions missing from the report.
+
+**Test.** Select each mode in `cerberus.toml` and verify that only the health command receives the selected mode and the repository’s coverage report.
 
 ### 29.9.2 rejects missing coverage without falling back to other inputs
 

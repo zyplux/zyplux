@@ -92,7 +92,11 @@ def _argv(spec: str, analysis: str, repo_root: Path) -> list[str]:
         str(repo_root.resolve()),
         "--config",
         f"{_SHIELD_DIR_PLACEHOLDER}/fallow.json",
-        *(["--coverage", str(repo_root / "coverage/coverage-final.json")] if analysis == "health" else []),
+        *(
+            ["--coverage", str(repo_root / "coverage/coverage-final.json"), "--crap-coverage", "measured"]
+            if analysis == "health"
+            else []
+        ),
         "--output-file",
         f"{_SHIELD_DIR_PLACEHOLDER}/{analysis}-report.json",
     ]
@@ -541,13 +545,16 @@ def test_29_8_5_never_persists_a_dead_code_report_without_verbose_even_past_the_
     assert not (repo_root / ".reports").exists()
 
 
-def test_29_9_1_passes_measured_istanbul_coverage_only_to_the_health_analysis(
-    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path
+@pytest.mark.parametrize("mode", ["estimate", "measured"])
+def test_29_9_1_applies_the_repository_crap_coverage_mode_only_to_health_checks(
+    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path, mode: str
 ) -> None:
     _serve_clean(fake_proc)
-    run_fallow({"package.json": _PACKAGE_JSON, "coverage/coverage-final.json": "{}"})
+    run_fallow({"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\nhealth.crapCoverage = "{mode}"\n'})
     dead_code, health = [argv for argv, _ in fake_proc.calls]
     assert "--coverage" not in dead_code
+    assert "--crap-coverage" not in dead_code
+    assert health[health.index("--crap-coverage") + 1] == mode
     assert health[health.index("--coverage") + 1] == str(repo_root / "coverage/coverage-final.json")
 
 

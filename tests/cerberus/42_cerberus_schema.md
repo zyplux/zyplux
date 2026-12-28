@@ -6,6 +6,10 @@
 
 ### 42.1.2 reports unknown settings and invalid types
 
+**Feature.** A configuration error should tell maintainers which setting to correct.
+
+**Test.** Supply unknown keys, incorrect types and unsupported choices, including an invalid CRAP coverage mode, and check the reported setting path.
+
 ### 42.1.3 reports every schema problem
 
 ### 42.1.4 reports malformed toml

@@ -37,6 +37,7 @@
     "@kjanat/actionlint": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-istanbul": "catalog:",
+    "@zyplux/cz": "workspace:*",
     "@zyplux/eslint-config": "workspace:*",
     "@zyplux/spectra": "workspace:*",
     "@zyplux/tsconfig": "workspace:*",

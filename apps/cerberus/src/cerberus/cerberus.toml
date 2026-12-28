@@ -209,6 +209,7 @@ ignore = ["**/dist/**", "**/.venv/**", "**/*.gen.*"]
 [fallow]
 entry = []
 health.coverage = "coverage/coverage-final.json"
+health.crapCoverage = "measured"
 
 [fallow.rules]
 high-crap-score = "error"

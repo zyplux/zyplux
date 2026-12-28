@@ -1,6 +1,10 @@
 # @zyplux/cz
 
-## 1.1.2
+## 1.2.0
+
+### Minor Changes
+
+- Use loadCoverageFiles from @zyplux/cz/coverage-files to include all TypeScript sources marked needs_tests by the Cerberus source oracle in Vitest coverage.
 
 ### Patch Changes
 

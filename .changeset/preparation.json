@@ -5,13 +5,15 @@
     "airlock-v2.2.10",
     "cerberus-v0.30.0",
     "clipy-v0.2.6",
-    "cz-v1.1.2",
+    "cz-v1.2.0",
     "eslint-config-v0.12.10",
     "totchef-v0.0.14"
   ],
   "intents": {
     ".changeset/afraid-ants-shop.md": "---\n\"@zyplux/eslint-config\": patch\n---\n\nUpdate the TypeScript, React, Vitest, Unicorn and Zod lint plugins.\n",
     ".changeset/bright-lizards-change.md": "---\n\"zyplux-cerberus\": minor\n---\n\nInstall Lefthook through the pnpm catalog and root prepare script, and define piped pre-commit jobs in lefthook.yml. The pre_commit bite checks for competing Git hooks. Set `pre_commit.matches_ci = true` to require the same commands as CI. Update Fallow to 4.0.1 and jscpd to 5.4.4.\n",
+    ".changeset/chilly-elephants-behave.md": "---\n\"@zyplux/cz\": minor\n---\n\nUse loadCoverageFiles from @zyplux/cz/coverage-files to include all TypeScript sources marked needs_tests by the Cerberus source oracle in Vitest coverage.\n",
+    ".changeset/fresh-birds-press.md": "---\n\"zyplux-cerberus\": minor\n---\n\nDefault Fallow CRAP checks to measured coverage. Set fallow.health.crapCoverage to \"estimate\" to include estimates for unmatched functions.\n",
     ".changeset/pretty-trains-relate.md": "---\n\"@zyplux/cz\": patch\n---\n\nValidate diagrams with Mermaid 13.\n",
     ".changeset/quiet-lizards-draw.md": "---\n\"zyplux-airlock\": patch\n\"totchef\": patch\n\"zyplux-clipy\": patch\n---\n\nUpdate Python runtime dependencies and their minimum versions.\n"
   },
@@ -19,9 +21,9 @@
     ".changeset/ledger.yaml": {
       "before": {},
       "after": {
-        "@zyplux/cz@1.1.2": {
+        "@zyplux/cz@1.2.0": {
           "dir": "apps/cz",
-          "intents": ["pretty-trains-relate"]
+          "intents": ["chilly-elephants-behave", "pretty-trains-relate"]
         },
         "@zyplux/eslint-config@0.12.10": {
           "dir": "packages/eslint-config",
@@ -37,7 +39,7 @@
         },
         "zyplux-cerberus@0.30.0": {
           "dir": "apps/cerberus",
-          "intents": ["bright-lizards-change"]
+          "intents": ["bright-lizards-change", "fresh-birds-press"]
         },
         "zyplux-clipy@0.2.6": {
           "dir": "apps/clipy",
@@ -78,7 +80,7 @@
     "apps/cerberus/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.30.0": "## 0.30.0\n\n### Minor Changes\n\n- Install Lefthook through the pnpm catalog and root prepare script, and define piped pre-commit jobs in lefthook.yml. The pre_commit bite checks for competing Git hooks. Set `pre_commit.matches_ci = true` to require the same commands as CI. Update Fallow to 4.0.1 and jscpd to 5.4.4.\n\n"
+        "## 0.30.0": "## 0.30.0\n\n### Minor Changes\n\n- Install Lefthook through the pnpm catalog and root prepare script, and define piped pre-commit jobs in lefthook.yml. The pre_commit bite checks for competing Git hooks. Set `pre_commit.matches_ci = true` to require the same commands as CI. Update Fallow to 4.0.1 and jscpd to 5.4.4.\n\n- Default Fallow CRAP checks to measured coverage. Set fallow.health.crapCoverage to \"estimate\" to include estimates for unmatched functions.\n\n"
       },
       "created": false
     },
@@ -136,7 +138,7 @@
     "apps/cz/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 1.1.2": "## 1.1.2\n\n### Patch Changes\n\n- Validate diagrams with Mermaid 13.\n\n"
+        "## 1.2.0": "## 1.2.0\n\n### Minor Changes\n\n- Use loadCoverageFiles from @zyplux/cz/coverage-files to include all TypeScript sources marked needs_tests by the Cerberus source oracle in Vitest coverage.\n\n### Patch Changes\n\n- Validate diagrams with Mermaid 13.\n\n"
       },
       "created": false
     },
@@ -145,7 +147,7 @@
         "version": "1.1.1"
       },
       "after": {
-        "version": "1.1.2"
+        "version": "1.2.0"
       },
       "created": false
     },

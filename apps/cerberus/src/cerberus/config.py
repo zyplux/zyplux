@@ -13,7 +13,7 @@ from cerberus.source_oracle import SourceKind, SourceOracle, SourceType
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from cerberus.config_schema import PublishedVersionSource
+    from cerberus.config_schema import CrapCoverage, PublishedVersionSource
 
 
 @dataclass(frozen=True)
@@ -45,6 +45,7 @@ class Config:
     jscpd_ignore: tuple[str, ...]
     fallow_entry_points: tuple[str, ...]
     fallow_coverage_report: str
+    fallow_crap_coverage: CrapCoverage
     fallow_rules: dict[str, str]
     disabled_bites: frozenset[str]
 
@@ -87,6 +88,7 @@ def _from_dict(data: dict[str, Any]) -> Config:
     knip = _table(data, "knip")
     jscpd = _table(data, "jscpd")
     fallow = _table(data, "fallow")
+    health = _table(fallow, "health")
     source_oracle = _table(data, "source_oracle")
     return Config(
         source_oracle=SourceOracle(
@@ -129,7 +131,8 @@ def _from_dict(data: dict[str, Any]) -> Config:
         jscpd_pattern=jscpd["pattern"],
         jscpd_ignore=tuple(jscpd["ignore"]),
         fallow_entry_points=tuple(fallow["entry"]),
-        fallow_coverage_report=_table(fallow, "health")["coverage"],
+        fallow_coverage_report=health["coverage"],
+        fallow_crap_coverage=health["crapCoverage"],
         fallow_rules=fallow["rules"],
         disabled_bites=_disabled_bites(data),
     )
