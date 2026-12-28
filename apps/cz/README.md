@@ -32,6 +32,10 @@ cz chunk-files [FILE_LIST|-] [--json]   Balance files into word-count chunks; is
 
 `just pr` uses `cz push-branch --ready` to push the branch and mark a draft PR ready. Use `just pr --flip` to convert an existing ready PR to draft before pushing and mark it ready again afterward.
 
+## Vitest coverage
+
+Import `loadCoverageFiles` from `@zyplux/cz/coverage-files` and set `test.coverage.include` to `await loadCoverageFiles(import.meta.dirname)` in the root Vitest config. Cerberus selects TypeScript sources with `needs_tests`, including untested files. Declaration files have no executable code.
+
 ## Repository reports
 
 The workspace graph and stats use Cerberus's `source_oracle` classifications. Graph nodes combine pnpm and uv membership, group by category and exclude test workspaces. TypeScript imports distinguish type-only edges; frequently imported foundations are listed separately.

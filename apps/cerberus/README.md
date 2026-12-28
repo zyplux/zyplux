@@ -14,6 +14,10 @@ Every repository with a package manifest runs `pnpm run lint:workflows` in CI an
 
 CI uses one unquoted canonical command with literal arguments per `run` step. Python tool calls use `uv run --no-sync`; Prettier uses `pnpm exec prettier --check`.
 
+The `pre_commit` bite requires pnpm workspaces to install Lefthook through the catalog and the root `prepare` script (`test ! -e .git || lefthook install`). Define piped pre-commit jobs in `lefthook.yml`. Keep Git’s default hook directory and let Lefthook own the pre-commit hook. Cerberus checks the Git settings of the checkout where it runs.
+
+Set `pre_commit.matches_ci = true` in `cerberus.toml` to require identical validation commands. Use one unconditional job starting with `set -e`, optionally source a staged checkout helper with `. scripts/prepare-staged-config.sh`, then list the commands following shared setup in CI, one per line and in order.
+
 Tooling-only repositories carry a Python tooling manifest and run Rumdl for Markdown. Prettier is required only when TypeScript source is present.
 
 Release targets record their content fingerprints in `airlock_targets.toml`. The `release_surface_version_bump` bite implements the version-bump policy, including repairs to unpublished versions and `GITHUB_BASE_REF` comparisons. Package fingerprints exclude npm `devDependencies` and Python `[dependency-groups]`; changed built output, runtime or peer dependencies and Python extras still require a bump. The `release_readiness` bite validates consumed change intents, synchronized Python versions, current release notes and content fingerprints. Both checks reuse release helpers from the `zyplux-airlock` Python dependency.
@@ -94,9 +98,11 @@ The `ci` job uses `if: github.event_name != 'pull_request' || !github.event.pull
 
 ## Fallow inputs
 
-`[fallow].entry_points` registers exact repository files loaded by framework or runtime conventions that Fallow cannot infer. Every declared file must exist. CRAP is enabled by default: `[fallow].coverage_report` defaults to `coverage/coverage-final.json` and must exist; run tests before Cerberus to refresh it.
+`fallow.entry` registers exact repository files loaded by framework or runtime conventions that Fallow cannot infer. Every declared file must exist. CRAP is enabled by default. Run tests before Cerberus to refresh the required coverage report at `fallow.health.coverage` (default `coverage/coverage-final.json`). Combine separate test suites into one report per repository.
 
-`[fallow.rules]` accepts [Fallow rule names](https://fallow.tools/docs/configuration/rules/). Set `complexity-crap = "off"` to disable CRAP and its coverage-file requirement while retaining dead-code and source complexity checks. Other rules can be disabled individually. Rules not overridden retain Fallow's defaults; Cerberus's `--fail-on-issues` makes both `error` and `warn` findings fail.
+`fallow.health.crapCoverage` controls how [Fallow](https://fallow.tools/docs/cli/health/) treats functions missing from the report. Cerberus defaults to `"measured"`, so only functions matched to coverage data can trigger CRAP findings. Set `"estimate"` to allow estimated CRAP findings for unmatched functions. Both modes check cyclomatic and cognitive complexity.
+
+`[fallow.rules]` accepts [Fallow rule names](https://fallow.tools/docs/configuration/rules/). Set `high-crap-score = "off"` to disable CRAP and its coverage-file requirement while retaining dead-code and source complexity checks. Other rules can be disabled individually. Cerberus uses `--fail-on-findings` to enforce Fallow's warning and error gates.
 
 ## Config
 

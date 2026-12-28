@@ -4,17 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import yaml
-
 from cerberus.model import CheckResult, Repo, Scope
-from cerberus.syntax.shell_commands import (
-    expand_pnpm_command,
-    get_shell_parser,
-    list_command_args,
-    matches_tool_command,
-    read_pnpm_scripts,
-)
-from cerberus.toolchain import workflow_steps
+from cerberus.syntax.shell_commands import expand_pnpm_command, matches_tool_command, read_pnpm_scripts
+from cerberus.toolchain.ci_workflow import find_ci_job, list_validation_steps, load_ci_workflow, parse_step_command
 from cerberus.toolchain.source_languages import can_run_command
 
 if TYPE_CHECKING:
@@ -24,25 +16,8 @@ ID = "ci_check_sequence"
 SUMMARY = "ci.yml skips draft PRs and uses shared setup before the canonical check sequence"
 SCOPE = Scope.CONTENT
 
-_CI_PATHS = (".github/workflows/ci.yml", ".github/workflows/ci.yaml")
 _DRAFT_GUARD = "github.event_name != 'pull_request' || !github.event.pull_request.draft"
 _PR_EVENTS = {"opened", "synchronize", "reopened", "ready_for_review"}
-
-
-def _ci_content(repo: Repo, ctx: Context) -> str | None:
-    for path in _CI_PATHS:
-        content = ctx.file(repo, path)
-        if content is not None:
-            return content
-    return None
-
-
-def _parse_workflow(content: str) -> dict[str | bool, Any] | None:
-    try:
-        doc = yaml.safe_load(content)
-    except yaml.YAMLError:
-        return None
-    return doc if isinstance(doc, dict) else None
 
 
 def _matches_step(command: tuple[str, ...], step: str) -> bool:
@@ -53,10 +28,6 @@ def _matches_step(command: tuple[str, ...], step: str) -> bool:
             return False
         command = command[len(prefix) :]
     return matches_tool_command(command, required)
-
-
-def _is_required(step: dict[str, Any]) -> bool:
-    return step.get("if", True) is True and step.get("continue-on-error", False) is False
 
 
 def _has_draft_guard(job: dict[str, Any]) -> bool:
@@ -92,81 +63,6 @@ def _validate_draft_events(doc: dict[str | bool, Any], job: dict[str, Any], res:
         res.fail("ci job must use concurrency group ci-${{ github.ref }} with cancel-in-progress: true")
 
 
-def _is_shared_setup(step: dict[str, Any]) -> bool:
-    uses = step.get("uses", "")
-    inputs = step.get("with", {})
-    identity, _, ref = uses.partition("@") if isinstance(uses, str) else ("", "", "")
-    return (
-        (uses == "./apps/action-setup-pm" or (identity == "zyplux/zyplux/apps/action-setup-pm" and bool(ref)))
-        and _is_required(step)
-        and isinstance(inputs, dict)
-        and str(inputs.get("install-dependencies", "true")).lower() == "true"
-    )
-
-
-def _find_ci_job(doc: dict[str | bool, Any]) -> dict[str, Any] | None:
-    jobs = doc.get("jobs")
-    if not isinstance(jobs, dict):
-        return None
-    return next(
-        (job for name, job in jobs.items() if isinstance(job, dict) and (name == "ci" or job.get("name") == "ci")),
-        None,
-    )
-
-
-def _is_root_checkout(step: dict[str, Any]) -> bool:
-    uses = step.get("uses", "")
-    inputs = step.get("with", {})
-    return (
-        isinstance(uses, str)
-        and uses.startswith("actions/checkout@")
-        and bool(uses.partition("@")[2])
-        and _is_required(step)
-        and isinstance(inputs, dict)
-        and isinstance(path := inputs.get("path", ""), str)
-        and path in {"", ".", "./"}
-    )
-
-
-def _validate_setup(steps: list[dict[str, Any]], res: CheckResult) -> int | None:
-    setup_index = next((index for index, step in enumerate(steps) if _is_shared_setup(step)), None)
-    if setup_index is None:
-        res.fail(
-            "ci.yml must use zyplux/zyplux/apps/action-setup-pm@<ref> "
-            "or ./apps/action-setup-pm unconditionally before checks"
-        )
-        return None
-    if not any(_is_root_checkout(step) for step in steps[:setup_index]):
-        res.fail("ci job must check out the repository root with actions/checkout@<ref> before shared setup")
-        return None
-    return setup_index
-
-
-def _parse_shell_command(script: str) -> tuple[str, ...]:
-    root = get_shell_parser().parse(script.encode()).root_node
-    statements = [child for child in root.named_children if child.type != "comment"]
-    if root.has_error or len(statements) != 1 or statements[0].type != "command":
-        return ()
-    if any(child.type == "&" for child in root.children):
-        return ()
-    parts = statements[0].named_children
-    if not parts or parts[0].type != "command_name":
-        return ()
-    words = [*parts[0].named_children, *parts[1:]]
-    if any(word.type != "word" or word.named_children for word in words):
-        return ()
-    return list_command_args(statements[0])
-
-
-def _parse_step_commands(step: dict[str, Any]) -> list[tuple[str, ...]]:
-    if not _is_required(step):
-        return []
-    if _is_shared_setup(step):
-        return [("pnpm", "install", "--frozen-lockfile"), ("uv", "sync", "--locked")]
-    script = step.get("run")
-    return [_parse_shell_command(script)] if isinstance(script, str) else []
-
-
 def _verify_sequence(res: CheckResult, label: str, required: tuple[str, ...], commands: list[tuple[str, ...]]) -> None:
     missing = [step for step in required if not any(_matches_step(command, step) for command in commands)]
     for step in missing:
@@ -189,36 +85,24 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
         res.skip("no package.json or pyproject.toml")
         return res
 
-    content = _ci_content(repo, ctx)
-    if content is None:
-        res.fail("no ci.yml workflow")
-        return res
-
-    doc = _parse_workflow(content)
+    doc = load_ci_workflow(repo, ctx, res)
     if doc is None:
-        res.error("ci.yml is not valid YAML")
         return res
 
-    job = _find_ci_job(doc)
+    job = find_ci_job(doc)
     if job is None or not _has_draft_guard(job) or job.get("continue-on-error", False) is not False or job.get("needs"):
         res.fail(f"ci.yml must guard ci with `{_DRAFT_GUARD}`, without prerequisites or continue-on-error")
     else:
         _validate_draft_events(doc, job, res)
     if job is None or res.problems:
         return res
-    steps = workflow_steps.job_steps({"jobs": {"ci": job}})
-    setup_index = _validate_setup(steps, res)
-    if setup_index is None:
+    steps = list_validation_steps(job, res)
+    if res.problems:
         return res
 
     cfg = ctx.config
     scripts = read_pnpm_scripts(ctx.file(repo, "package.json") or "{}")
-    commands = [
-        command
-        for step in steps[setup_index:]
-        for invocation in _parse_step_commands(step)
-        for command in expand_pnpm_command(invocation, scripts)
-    ]
+    commands = _list_ci_commands(steps, scripts)
 
     if has_ts:
         _verify_sequence(
@@ -238,3 +122,11 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
     if not res.problems:
         res.ok("ci.yml runs the canonical sequence")
     return res
+
+
+def _list_ci_commands(steps: list[dict[str, Any]], scripts: dict[str, str]) -> list[tuple[str, ...]]:
+    commands: list[tuple[str, ...]] = [("pnpm", "install", "--frozen-lockfile"), ("uv", "sync", "--locked")]
+    for step in steps:
+        if invocation := parse_step_command(step):
+            commands.extend(expand_pnpm_command(invocation, scripts))
+    return commands

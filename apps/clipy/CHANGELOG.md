@@ -1,5 +1,11 @@
 # zyplux-clipy
 
+## 0.2.6
+
+### Patch Changes
+
+- Update Python runtime dependencies and their minimum versions.
+
 ## 0.2.5
 
 ### Patch Changes

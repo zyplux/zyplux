@@ -46,6 +46,22 @@ def list_command_args(command: Node) -> tuple[str, ...]:
         return ()
 
 
+def parse_single_command(script: str) -> tuple[str, ...]:
+    root = get_shell_parser().parse(script.encode()).root_node
+    statements = [child for child in root.named_children if child.type != "comment"]
+    if root.has_error or len(statements) != 1 or statements[0].type != "command":
+        return ()
+    if any(child.type == "&" for child in root.children):
+        return ()
+    parts = statements[0].named_children
+    if not parts or parts[0].type != "command_name":
+        return ()
+    words = [*parts[0].named_children, *parts[1:]]
+    if any(word.type != "word" or word.named_children for word in words):
+        return ()
+    return list_command_args(statements[0])
+
+
 def matches_tool_command(command: tuple[str, ...], required: tuple[str, ...]) -> bool:
     if set(command) & {"--help", "-h", "--version", "-V"}:
         return False

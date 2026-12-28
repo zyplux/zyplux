@@ -54,6 +54,9 @@ python = [
     "pytest",
 ]
 
+[pre_commit]
+matches_ci = false
+
 [ci_cerberus_step]
 
 [workflow_toolchain_only]
@@ -204,11 +207,12 @@ pattern = "**/*.{ts,tsx,py}"
 ignore = ["**/dist/**", "**/.venv/**", "**/*.gen.*"]
 
 [fallow]
-entry_points = []
-coverage_report = "coverage/coverage-final.json"
+entry = []
+health.coverage = "coverage/coverage-final.json"
+health.crapCoverage = "measured"
 
 [fallow.rules]
-complexity-crap = "error"
+high-crap-score = "error"
 
 [zyplux_deps_latest]
 

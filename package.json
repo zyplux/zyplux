@@ -6,11 +6,11 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "26.15.0",
+      "version": "26.15.1",
       "onFail": "download"
     }
   },
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "knip": "knip",
     "format": "pnpm run format:prettier && pnpm run format:md && pnpm run format:py",
@@ -37,6 +37,7 @@
     "@kjanat/actionlint": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-istanbul": "catalog:",
+    "@zyplux/cz": "workspace:*",
     "@zyplux/eslint-config": "workspace:*",
     "@zyplux/spectra": "workspace:*",
     "@zyplux/tsconfig": "workspace:*",

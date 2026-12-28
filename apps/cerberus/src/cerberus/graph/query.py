@@ -23,7 +23,7 @@ def _hub_threshold(graph: nx.Graph[str]) -> int:
 
 
 def _is_hub(graph: nx.Graph[str], node_id: str, seed_set: set[str], hub_threshold: int) -> bool:
-    return node_id not in seed_set and graph.degree(node_id) >= hub_threshold
+    return node_id not in seed_set and graph.degree[node_id] >= hub_threshold
 
 
 def _bfs_nodes(graph: nx.Graph[str], seeds: list[str], depth: int, seed_set: set[str], hub_threshold: int) -> set[str]:
@@ -105,7 +105,7 @@ def _render(graph: nx.Graph[str], nodes: set[str], edges: list[tuple[str, str]],
         return True
 
     def rank_by_degree(node_id: str) -> tuple[int, str]:
-        return (-graph.degree(node_id), node_id)
+        return (-graph.degree[node_id], node_id)
 
     for node_id in sorted(nodes, key=rank_by_degree):
         data = graph.nodes[node_id]

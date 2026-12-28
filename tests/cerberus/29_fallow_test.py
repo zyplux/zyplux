@@ -19,19 +19,15 @@ CHECK_ID = "fallow"
 
 _PACKAGE_JSON = '{"name": "demo"}'
 
-_SHARED_FLAGS = ["--quiet", "--fail-on-issues", "--format", "json"]
+_SHARED_FLAGS = ["--quiet", "--fail-on-findings", "--format", "json"]
 _SHIELD_DIR_PLACEHOLDER = "<shield-dir>"
 
 _CLEAN_DEAD_CODE = json.dumps({
     "kind": "dead-code",
-    "schema_version": 7,
-    "version": "3.3.0",
-    "total_issues": 0,
+    "total_findings": 0,
 })
 _CLEAN_HEALTH = json.dumps({
     "kind": "health",
-    "schema_version": 7,
-    "version": "3.3.0",
     "elapsed_ms": 9,
     "findings": [],
     "summary": {
@@ -43,27 +39,29 @@ _CLEAN_HEALTH = json.dumps({
 _CLEAN_HEALTH_STATUS = "✓ 0 above threshold · 941 analyzed · maintainability 92.1 (good)"
 _HEALTH_OVER_THRESHOLD = json.dumps({
     "kind": "health",
-    "schema_version": 7,
-    "version": "3.3.0",
     "elapsed_ms": 9,
     "findings": [
         {
-            "path": "src/rules/params.ts",
-            "name": "planParameter",
-            "line": 144,
-            "col": 21,
-            "cyclomatic": 25,
-            "cognitive": 30,
-            "crap": 160.0,
+            "details": {
+                "path": "src/rules/params.ts",
+                "name": "planParameter",
+                "line": 144,
+                "col": 21,
+                "cyclomatic": 25,
+                "cognitive": 30,
+                "crap": 160.0,
+            }
         },
         {
-            "path": "src/rules/types.ts",
-            "name": "checkParams",
-            "line": 292,
-            "col": 17,
-            "cyclomatic": 13,
-            "cognitive": 16,
-            "crap": 49.5,
+            "details": {
+                "path": "src/rules/types.ts",
+                "name": "checkParams",
+                "line": 292,
+                "col": 17,
+                "cyclomatic": 13,
+                "cognitive": 16,
+                "crap": 49.5,
+            }
         },
     ],
     "summary": {
@@ -94,7 +92,11 @@ def _argv(spec: str, analysis: str, repo_root: Path) -> list[str]:
         str(repo_root.resolve()),
         "--config",
         f"{_SHIELD_DIR_PLACEHOLDER}/fallow.json",
-        *(["--coverage", str(repo_root / "coverage/coverage-final.json")] if analysis == "health" else []),
+        *(
+            ["--coverage", str(repo_root / "coverage/coverage-final.json"), "--crap-coverage", "measured"]
+            if analysis == "health"
+            else []
+        ),
         "--output-file",
         f"{_SHIELD_DIR_PLACEHOLDER}/{analysis}-report.json",
     ]
@@ -167,7 +169,7 @@ def test_29_2_3_fails_with_the_issue_count_when_fallow_dead_code_reports_issues(
     run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, npm_tool_spec: NpmToolSpec, fail: MakeFinding
 ) -> None:
     fake_proc.serve("fallow dead-code", returncode=1)
-    fake_proc.serve_report_file("fallow dead-code", json.dumps({"total_issues": 3}))
+    fake_proc.serve_report_file("fallow dead-code", json.dumps({"total_findings": 3}))
     fake_proc.serve("fallow health")
     fake_proc.serve_report_file("fallow health", _CLEAN_HEALTH)
     result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
@@ -207,11 +209,13 @@ def test_29_3_2_fails_listing_only_the_metrics_fallow_reported_when_coverage_dat
     health_without_crap = json.dumps({
         "findings": [
             {
-                "path": "src/rules/params.ts",
-                "name": "planParameter",
-                "line": 144,
-                "cyclomatic": 25,
-                "cognitive": 30,
+                "details": {
+                    "path": "src/rules/params.ts",
+                    "name": "planParameter",
+                    "line": 144,
+                    "cyclomatic": 25,
+                    "cognitive": 30,
+                }
             },
         ],
         "summary": {
@@ -260,7 +264,7 @@ def test_29_4_2_leaves_the_detail_unset_on_failure_so_the_status_line_appears_on
     run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc
 ) -> None:
     fake_proc.serve("fallow dead-code", returncode=1)
-    fake_proc.serve_report_file("fallow dead-code", json.dumps({"total_issues": 3}))
+    fake_proc.serve_report_file("fallow dead-code", json.dumps({"total_findings": 3}))
     fake_proc.serve("fallow health", returncode=1)
     fake_proc.serve_report_file("fallow health", _HEALTH_OVER_THRESHOLD)
     result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
@@ -283,8 +287,8 @@ def test_29_5_1_shields_fallow_behind_a_cerberus_owned_config_ignoring_workspace
 
     expected_config = {
         "ignorePatterns": ["apps/py", "tests/py"],
-        "duplicates": {"ignoreDefaults": False},
-        "rules": {"complexity-crap": "error"},
+        "duplication": {"ignoreDefaults": False, "tests": {"ignore": False}},
+        "rules": {"high-crap-score": "error"},
     }
     assert [json.loads(snapshot) for snapshot in fake_proc.config_snapshots] == [expected_config, expected_config]
     assert all(not cwd.is_relative_to(repo_root) for _, cwd in fake_proc.calls if cwd is not None)
@@ -316,9 +320,15 @@ def test_29_5_3_errors_when_the_pnpm_workspace_manifest_is_not_valid_yaml_instea
 
 
 _DEAD_CODE_WITH_ISSUES = json.dumps({
-    "total_issues": 2,
-    "unused_files": [{"path": "src/orphan.ts"}],
-    "unused_exports": [{"path": "src/lib.ts", "export_name": "unusedThing", "line": 2, "col": 13}],
+    "total_findings": 2,
+    "findings": [
+        {"rule": "unused-file", "location": {"path": "src/orphan.ts"}, "details": {}},
+        {
+            "rule": "unused-export",
+            "location": {"path": "src/lib.ts", "line": 2},
+            "details": {"export_name": "unusedThing"},
+        },
+    ],
 })
 
 
@@ -328,7 +338,9 @@ def test_29_5_4_switches_off_fallows_default_duplicate_ignores_so_test_files_cou
     _serve_clean(fake_proc)
     run_fallow({"package.json": _PACKAGE_JSON})
     snapshots = [json.loads(snapshot) for snapshot in fake_proc.config_snapshots]
-    assert all(snapshot["duplicates"] == {"ignoreDefaults": False} for snapshot in snapshots)
+    assert all(
+        snapshot["duplication"] == {"ignoreDefaults": False, "tests": {"ignore": False}} for snapshot in snapshots
+    )
 
 
 def _run_dead_code(run_fallow: RunFallow, fake_proc: FakeProc, report_json: str, *, verbose: bool) -> CheckResult:
@@ -350,8 +362,8 @@ def test_29_6_1_fails_itemizing_each_dead_code_issue_with_its_category_and_locat
     assert result.findings == [
         fail(
             "fallow found 2 dead-code issues\n"
-            "    unused_files: src/orphan.ts\n"
-            "    unused_exports: src/lib.ts:2 unusedThing",
+            "    unused-file: src/orphan.ts\n"
+            "    unused-export: src/lib.ts:2 unusedThing",
         )
     ]
 
@@ -367,15 +379,12 @@ def test_29_6_2_keeps_the_count_and_rerun_hint_failure_without_verbose(
 
 _DEAD_CODE_WITH_DEPENDENCY_AND_ENVELOPE_NOISE = json.dumps({
     "kind": "dead-code",
-    "schema_version": 7,
-    "version": "3.3.0",
-    "total_issues": 1,
-    "unused_dev_dependencies": [
+    "total_findings": 1,
+    "findings": [
         {
-            "package_name": "@zyplux/cz",
-            "location": "devDependencies",
-            "path": "package.json",
-            "line": 51,
+            "rule": "unused-dev-dependency",
+            "location": {"path": "package.json", "line": 51},
+            "details": {"package_name": "@zyplux/cz"},
         },
     ],
     "workspace_diagnostics": [
@@ -401,7 +410,7 @@ def test_29_6_3_itemizes_a_dependency_by_its_real_field_name_and_ignores_envelop
     result = run_fallow({"package.json": _PACKAGE_JSON}, verbose=True)
     assert result.findings == [
         fail(
-            "fallow found 1 dead-code issues\n    unused_dev_dependencies: package.json:51 @zyplux/cz",
+            "fallow found 1 dead-code issues\n    unused-dev-dependency: package.json:51 @zyplux/cz",
         )
     ]
 
@@ -425,17 +434,17 @@ _MAX_INLINE_FINDINGS = 25
 def _health_report(offender_count: int) -> dict[str, object]:
     return {
         "kind": "health",
-        "schema_version": 7,
-        "version": "3.3.0",
         "elapsed_ms": 9,
         "findings": [
             {
-                "path": f"src/rules/offender_{i}.ts",
-                "name": f"offender{i}",
-                "line": i + 1,
-                "cyclomatic": 25,
-                "cognitive": 30,
-                "crap": 160.0,
+                "details": {
+                    "path": f"src/rules/offender_{i}.ts",
+                    "name": f"offender{i}",
+                    "line": i + 1,
+                    "cyclomatic": 25,
+                    "cognitive": 30,
+                    "crap": 160.0,
+                }
             }
             for i in range(offender_count)
         ],
@@ -453,11 +462,14 @@ def _health_report(offender_count: int) -> dict[str, object]:
 def _dead_code_report(issue_count: int) -> dict[str, object]:
     return {
         "kind": "dead-code",
-        "schema_version": 7,
-        "version": "3.3.0",
-        "total_issues": issue_count,
-        "unused_exports": [
-            {"path": f"src/lib_{i}.ts", "export_name": f"unused{i}", "line": i + 1} for i in range(issue_count)
+        "total_findings": issue_count,
+        "findings": [
+            {
+                "rule": "unused-export",
+                "location": {"path": f"src/lib_{i}.ts", "line": i + 1},
+                "details": {"export_name": f"unused{i}"},
+            }
+            for i in range(issue_count)
         ],
     }
 
@@ -533,13 +545,16 @@ def test_29_8_5_never_persists_a_dead_code_report_without_verbose_even_past_the_
     assert not (repo_root / ".reports").exists()
 
 
-def test_29_9_1_passes_measured_istanbul_coverage_only_to_the_health_analysis(
-    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path
+@pytest.mark.parametrize("mode", ["estimate", "measured"])
+def test_29_9_1_applies_the_repository_crap_coverage_mode_only_to_health_checks(
+    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path, mode: str
 ) -> None:
     _serve_clean(fake_proc)
-    run_fallow({"package.json": _PACKAGE_JSON, "coverage/coverage-final.json": "{}"})
+    run_fallow({"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\nhealth.crapCoverage = "{mode}"\n'})
     dead_code, health = [argv for argv, _ in fake_proc.calls]
     assert "--coverage" not in dead_code
+    assert "--crap-coverage" not in dead_code
+    assert health[health.index("--crap-coverage") + 1] == mode
     assert health[health.index("--coverage") + 1] == str(repo_root / "coverage/coverage-final.json")
 
 
@@ -549,7 +564,7 @@ def test_29_9_2_rejects_missing_coverage_without_falling_back_to_other_inputs(
 ) -> None:
     monkeypatch.setenv("FALLOW_COVERAGE", "/outside/coverage.json")
     result = run_fallow(
-        {"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\ncoverage_report = "{report}"\n'},
+        {"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\nhealth.coverage = "{report}"\n'},
         has_coverage=report != "coverage/coverage-final.json",
     )
     assert result.status is status.FAIL
@@ -560,13 +575,13 @@ def test_29_9_2_rejects_missing_coverage_without_falling_back_to_other_inputs(
 def test_29_9_3_disables_crap_without_requiring_coverage(run_fallow: RunFallow, fake_proc: FakeProc) -> None:
     _serve_clean(fake_proc)
     result = run_fallow(
-        {"package.json": _PACKAGE_JSON, "cerberus.toml": '[fallow.rules]\ncomplexity-crap = "off"\n'},
+        {"package.json": _PACKAGE_JSON, "cerberus.toml": '[fallow.rules]\nhigh-crap-score = "off"\n'},
         has_coverage=False,
     )
     assert not result.problems
     assert [argv[2] for argv, _ in fake_proc.calls] == ["dead-code", "health"]
     assert all("--coverage" not in argv for argv, _ in fake_proc.calls)
-    assert all(json.loads(snapshot)["rules"] == {"complexity-crap": "off"} for snapshot in fake_proc.config_snapshots)
+    assert all(json.loads(snapshot)["rules"] == {"high-crap-score": "off"} for snapshot in fake_proc.config_snapshots)
 
 
 def test_29_9_4_keeps_source_complexity_failures_when_crap_is_off(
@@ -577,12 +592,12 @@ def test_29_9_4_keeps_source_complexity_failures_when_crap_is_off(
     fake_proc.serve_report_file(
         "fallow health",
         json.dumps({
-            "findings": [{"path": "src/app.ts", "line": 1, "name": "run", "cyclomatic": 25, "crap": 650}],
+            "findings": [{"details": {"path": "src/app.ts", "line": 1, "name": "run", "cyclomatic": 25, "crap": 650}}],
             "summary": {"max_cyclomatic_threshold": 20, "max_crap_threshold": 30},
         }),
     )
     result = run_fallow(
-        {"package.json": _PACKAGE_JSON, "cerberus.toml": '[fallow.rules]\ncomplexity-crap = "off"\n'},
+        {"package.json": _PACKAGE_JSON, "cerberus.toml": '[fallow.rules]\nhigh-crap-score = "off"\n'},
         has_coverage=False,
     )
     assert result.status is status.FAIL
@@ -594,10 +609,10 @@ def test_29_9_5_passes_repository_rule_overrides_to_both_analyses(run_fallow: Ru
     _serve_clean(fake_proc)
     run_fallow({
         "package.json": _PACKAGE_JSON,
-        "cerberus.toml": '[fallow.rules]\nunused-exports = "off"\n',
+        "cerberus.toml": '[fallow.rules]\nunused-export = "off"\n',
     })
     assert all(
-        json.loads(snapshot)["rules"] == {"complexity-crap": "error", "unused-exports": "off"}
+        json.loads(snapshot)["rules"] == {"high-crap-score": "error", "unused-export": "off"}
         for snapshot in fake_proc.config_snapshots
     )
 
@@ -609,7 +624,7 @@ def test_29_10_1_registers_explicit_runtime_entry_points_in_both_analyses(
     run_fallow({
         "package.json": _PACKAGE_JSON,
         "src/iframe.ts": "export default {};",
-        "cerberus.toml": '[fallow]\nentry_points = ["src/iframe.ts"]\n',
+        "cerberus.toml": '[fallow]\nentry = ["src/iframe.ts"]\n',
     })
     assert all(json.loads(snapshot)["entry"] == ["src/iframe.ts"] for snapshot in fake_proc.config_snapshots)
 
@@ -618,7 +633,7 @@ def test_29_10_1_registers_explicit_runtime_entry_points_in_both_analyses(
 def test_29_10_2_rejects_missing_or_external_runtime_entry_points(
     run_fallow: RunFallow, fake_proc: FakeProc, entry: str, status: type[Status]
 ) -> None:
-    result = run_fallow({"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\nentry_points = ["{entry}"]\n'})
+    result = run_fallow({"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\nentry = ["{entry}"]\n'})
     assert result.status is status.FAIL
     assert fake_proc.calls == []
 
@@ -628,7 +643,7 @@ def test_29_10_3_rejects_a_coverage_report_outside_the_repository(
 ) -> None:
     result = run_fallow({
         "package.json": _PACKAGE_JSON,
-        "cerberus.toml": '[fallow]\ncoverage_report = "../coverage.json"\n',
+        "cerberus.toml": '[fallow]\nhealth.coverage = "../coverage.json"\n',
     })
     assert result.status is status.FAIL
     assert fake_proc.calls == []
@@ -641,7 +656,7 @@ def test_29_10_4_supports_a_repository_specific_coverage_report_path(
     run_fallow({
         "package.json": _PACKAGE_JSON,
         "reports/istanbul.json": "{}",
-        "cerberus.toml": '[fallow]\ncoverage_report = "reports/istanbul.json"\n',
+        "cerberus.toml": '[fallow]\nhealth.coverage = "reports/istanbul.json"\n',
     })
     health = fake_proc.calls[1][0]
     assert health[health.index("--coverage") + 1] == str(repo_root / "reports/istanbul.json")

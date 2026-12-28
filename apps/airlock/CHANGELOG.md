@@ -1,5 +1,11 @@
 # zyplux-airlock
 
+## 2.2.10
+
+### Patch Changes
+
+- Update Python runtime dependencies and their minimum versions.
+
 ## 2.2.9
 
 ### Patch Changes

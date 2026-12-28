@@ -477,7 +477,17 @@ def test_16_14_2_local_overrides_use_bite_names_and_explain_each_setting(bite_mo
 def test_16_15_1_skips_source_bites_when_manifests_only_install_tools(
     conforming_repo: Path, invoke_lint: Callable[..., Result]
 ) -> None:
-    (conforming_repo / "package.json").write_text('{"private": true}')
+    (conforming_repo / "package.json").write_text(
+        '{"private":true,"devDependencies":{"lefthook":"catalog:"},'
+        '"scripts":{"prepare":"test ! -e .git || lefthook install"}}'
+    )
+    (conforming_repo / "pnpm-workspace.yaml").write_text(
+        "catalog: {lefthook: 2.3.3}\nallowBuilds: {lefthook: true}\n"
+        "minimumReleaseAge: 1440\nminimumReleaseAgeExcludePrune: true\n"
+    )
+    (conforming_repo / "lefthook.yml").write_text(
+        "pre-commit:\n  piped: true\n  jobs:\n    - run: uv run rumdl check\n"
+    )
     (conforming_repo / "pyproject.toml").write_text("[tool.uv]\npackage = false\n")
     (conforming_repo / ".github/workflows/ci.yml").write_text(
         CONFORMING_CI.replace(

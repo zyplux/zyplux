@@ -3,6 +3,9 @@
   "include": ["eslint.config.ts", "prettier.config.ts", "vitest.config.ts", "tests/vitest.setup.ts"],
   "references": [
     {
+      "path": "./apps/cz"
+    },
+    {
       "path": "./packages/eslint-config"
     },
     {

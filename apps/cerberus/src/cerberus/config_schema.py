@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import ConfigDict, create_model
 
+type CrapCoverage = Literal["estimate", "measured"]
 type PublishedVersionSource = Literal["git_tags", "github_releases"]
 
 _SCHEMA_CONFIG = ConfigDict(strict=True, extra="forbid")
@@ -13,6 +14,9 @@ BiteSettings = create_model("BiteSettings", __config__=_SCHEMA_CONFIG, off=(bool
 RecipeSettings = create_model("RecipeSettings", __config__=_SCHEMA_CONFIG, recipe=str, alias=(str, None))
 SourceRoots = create_model("SourceRoots", __config__=_SCHEMA_CONFIG, roots=(list[str], None))
 CoverageSettings = create_model("CoverageSettings", __base__=BiteSettings, min_coverage=(int, None))
+FallowHealth = create_model(
+    "FallowHealth", __config__=_SCHEMA_CONFIG, coverage=(str, None), crapCoverage=(CrapCoverage, None)
+)
 CONFIG_SCHEMA = create_model(
     "CerberusSettings",
     __config__=_SCHEMA_CONFIG,
@@ -42,6 +46,7 @@ CONFIG_SCHEMA = create_model(
         ),
         None,
     ),
+    pre_commit=(create_model("PreCommitSettings", __base__=BiteSettings, matches_ci=(bool, None)), None),
     ci_cerberus_step=(BiteSettings, None),
     workflow_toolchain_only=(
         create_model("ToolchainSettings", __base__=BiteSettings, allowed_setup_actions=(list[str], None)),
@@ -128,8 +133,8 @@ CONFIG_SCHEMA = create_model(
         create_model(
             "FallowSettings",
             __base__=BiteSettings,
-            entry_points=(list[str], None),
-            coverage_report=(str, None),
+            entry=(list[str], None),
+            health=(FallowHealth, None),
             rules=(dict[str, Literal["off", "warn", "error"]], None),
         ),
         None,
