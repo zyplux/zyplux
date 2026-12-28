@@ -86,6 +86,7 @@ def _from_dict(data: dict[str, Any]) -> Config:
     ruff = _table(data, "ruff")
     knip = _table(data, "knip")
     jscpd = _table(data, "jscpd")
+    fallow = _table(data, "fallow")
     source_oracle = _table(data, "source_oracle")
     return Config(
         source_oracle=SourceOracle(
@@ -127,9 +128,9 @@ def _from_dict(data: dict[str, Any]) -> Config:
         jscpd_threshold=jscpd["threshold"],
         jscpd_pattern=jscpd["pattern"],
         jscpd_ignore=tuple(jscpd["ignore"]),
-        fallow_entry_points=tuple(_table(data, "fallow")["entry_points"]),
-        fallow_coverage_report=_table(data, "fallow")["coverage_report"],
-        fallow_rules=_table(data, "fallow")["rules"],
+        fallow_entry_points=tuple(fallow["entry"]),
+        fallow_coverage_report=_table(fallow, "health")["coverage"],
+        fallow_rules=fallow["rules"],
         disabled_bites=_disabled_bites(data),
     )
 
@@ -145,11 +146,7 @@ def _overlay(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
 
 
 def parse_overlay(text: str) -> dict[str, Any]:
-    overlay = CONFIG_SCHEMA.model_validate(tomllib.loads(text)).model_dump(exclude_unset=True)
-    rules = overlay.get("fallow", {}).get("rules", {})
-    if "complexity-crap" in rules:
-        rules.setdefault("high-crap-score", rules.pop("complexity-crap"))
-    return overlay
+    return CONFIG_SCHEMA.model_validate(tomllib.loads(text)).model_dump(exclude_unset=True)
 
 
 def load(path: Path | None = None, repo_root: Path | None = None) -> Config:

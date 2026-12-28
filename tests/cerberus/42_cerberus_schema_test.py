@@ -23,7 +23,7 @@ if TYPE_CHECKING:
         '[ci_check_sequence.required]\npython = ["pytest"]\n',
         '[source_oracle.types.prod]\nroots = ["services/*"]\n',
         '[knip.allowed_customizations]\nignoreBinaries = ["uv"]\n',
-        '[fallow.rules]\ncomplexity-crap = "warn"\n',
+        '[fallow.rules]\nhigh-crap-score = "warn"\n',
         '[release_surface_version_bump]\npublished_version_source = "github_releases"\n',
     ],
 )
@@ -49,7 +49,7 @@ def test_42_1_1_accepts_partial_overrides_and_missing_configuration(
         ('[source_oracle]\ndefault_type = "unknown"', "source_oracle.default_type"),
         ('[source_oracle.types.unknown]\nroots = ["tools/*"]', "source_oracle.types.unknown"),
         ("[source_oracle.types.prod]\nneeds_tests = false", "source_oracle.types.prod.needs_tests"),
-        ('[fallow.rules]\ncomplexity-crap = "invalid"', "fallow.rules.complexity-crap"),
+        ('[fallow.rules]\nhigh-crap-score = "invalid"', "fallow.rules.high-crap-score"),
         (
             '[release_surface_version_bump]\npublished_version_source = "pypi"',
             "release_surface_version_bump.published_version_source",

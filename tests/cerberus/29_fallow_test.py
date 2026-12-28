@@ -557,7 +557,7 @@ def test_29_9_2_rejects_missing_coverage_without_falling_back_to_other_inputs(
 ) -> None:
     monkeypatch.setenv("FALLOW_COVERAGE", "/outside/coverage.json")
     result = run_fallow(
-        {"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\ncoverage_report = "{report}"\n'},
+        {"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\nhealth.coverage = "{report}"\n'},
         has_coverage=report != "coverage/coverage-final.json",
     )
     assert result.status is status.FAIL
@@ -590,7 +590,7 @@ def test_29_9_4_keeps_source_complexity_failures_when_crap_is_off(
         }),
     )
     result = run_fallow(
-        {"package.json": _PACKAGE_JSON, "cerberus.toml": '[fallow.rules]\ncomplexity-crap = "off"\n'},
+        {"package.json": _PACKAGE_JSON, "cerberus.toml": '[fallow.rules]\nhigh-crap-score = "off"\n'},
         has_coverage=False,
     )
     assert result.status is status.FAIL
@@ -617,7 +617,7 @@ def test_29_10_1_registers_explicit_runtime_entry_points_in_both_analyses(
     run_fallow({
         "package.json": _PACKAGE_JSON,
         "src/iframe.ts": "export default {};",
-        "cerberus.toml": '[fallow]\nentry_points = ["src/iframe.ts"]\n',
+        "cerberus.toml": '[fallow]\nentry = ["src/iframe.ts"]\n',
     })
     assert all(json.loads(snapshot)["entry"] == ["src/iframe.ts"] for snapshot in fake_proc.config_snapshots)
 
@@ -626,7 +626,7 @@ def test_29_10_1_registers_explicit_runtime_entry_points_in_both_analyses(
 def test_29_10_2_rejects_missing_or_external_runtime_entry_points(
     run_fallow: RunFallow, fake_proc: FakeProc, entry: str, status: type[Status]
 ) -> None:
-    result = run_fallow({"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\nentry_points = ["{entry}"]\n'})
+    result = run_fallow({"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\nentry = ["{entry}"]\n'})
     assert result.status is status.FAIL
     assert fake_proc.calls == []
 
@@ -636,7 +636,7 @@ def test_29_10_3_rejects_a_coverage_report_outside_the_repository(
 ) -> None:
     result = run_fallow({
         "package.json": _PACKAGE_JSON,
-        "cerberus.toml": '[fallow]\ncoverage_report = "../coverage.json"\n',
+        "cerberus.toml": '[fallow]\nhealth.coverage = "../coverage.json"\n',
     })
     assert result.status is status.FAIL
     assert fake_proc.calls == []
@@ -649,7 +649,7 @@ def test_29_10_4_supports_a_repository_specific_coverage_report_path(
     run_fallow({
         "package.json": _PACKAGE_JSON,
         "reports/istanbul.json": "{}",
-        "cerberus.toml": '[fallow]\ncoverage_report = "reports/istanbul.json"\n',
+        "cerberus.toml": '[fallow]\nhealth.coverage = "reports/istanbul.json"\n',
     })
     health = fake_proc.calls[1][0]
     assert health[health.index("--coverage") + 1] == str(repo_root / "reports/istanbul.json")

@@ -129,8 +129,8 @@ CONFIG_SCHEMA = create_model(
         create_model(
             "FallowSettings",
             __base__=BiteSettings,
-            entry_points=(list[str], None),
-            coverage_report=(str, None),
+            entry=(list[str], None),
+            health=(create_model("FallowHealth", __config__=_SCHEMA_CONFIG, coverage=(str, None)), None),
             rules=(dict[str, Literal["off", "warn", "error"]], None),
         ),
         None,

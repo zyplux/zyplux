@@ -177,14 +177,14 @@ def _validate_inputs(ctx: Context, res: CheckResult) -> None:
     for entry in ctx.config.fallow_entry_points:
         path = (repo_root / entry).resolve()
         if not path.is_relative_to(repo_root) or not path.is_file():
-            res.fail(f"fallow entry_points must name existing repository files: {entry}")
+            res.fail(f"fallow.entry must name existing repository files: {entry}")
     if ctx.config.fallow_rules["high-crap-score"] != "off":
         coverage_path = (repo_root / ctx.config.fallow_coverage_report).resolve()
         if not coverage_path.is_relative_to(repo_root):
-            res.fail("fallow coverage_report must be inside the repository")
+            res.fail("fallow.health.coverage must be inside the repository")
         elif not coverage_path.is_file():
             res.fail(
-                f"fallow coverage_report must name an existing repository file: {ctx.config.fallow_coverage_report}"
+                f"fallow.health.coverage must name an existing repository file: {ctx.config.fallow_coverage_report}"
             )
 
 
