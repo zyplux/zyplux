@@ -37,7 +37,7 @@ def _ci_content(repo: Repo, ctx: Context) -> str | None:
     return None
 
 
-def _parse_workflow(content: str) -> dict[str | bool, Any] | None:
+def _parse_yaml_mapping(content: str) -> dict[str | bool, Any] | None:
     try:
         doc = yaml.safe_load(content)
     except yaml.YAMLError:
@@ -167,6 +167,41 @@ def _parse_step_commands(step: dict[str, Any]) -> list[tuple[str, ...]]:
     return [_parse_shell_command(script)] if isinstance(script, str) else []
 
 
+def _pre_commit_checks(content: str) -> list[str] | None:
+    doc = _parse_yaml_mapping(content)
+    if not doc:
+        return None
+    match doc.get("pre-commit"):
+        case {"piped": True, "jobs": [{"run": str(script), **job}], **hook} if not hook and job.keys() <= {"name"}:
+            lines = [line.strip() for line in script.splitlines() if line.strip()]
+        case _:
+            return None
+    if lines[:1] != ["set -e"]:
+        return None
+    checks = lines[1:]
+    if checks:
+        match _parse_shell_command(checks[0]):
+            case (".", _):
+                return checks[1:]
+    return checks
+
+
+def _verify_pre_commit(steps: list[dict[str, Any]], content: str, res: CheckResult) -> None:
+    checks = _pre_commit_checks(content)
+    if not checks:
+        res.fail("lefthook.yml must run the CI checks in one unconditional, piped pre-commit job starting with set -e")
+        return
+    expected = []
+    for step in steps:
+        script = step.get("run")
+        if not _is_required(step) or not isinstance(script, str) or not _parse_shell_command(script):
+            res.fail("ci.yml must use one unconditional command per step after setup to match pre-commit")
+            return
+        expected.append(script.strip())
+    if checks != expected:
+        res.fail(f"lefthook.yml pre-commit checks must match ci.yml in order: expected {expected}, got {checks}")
+
+
 def _verify_sequence(res: CheckResult, label: str, required: tuple[str, ...], commands: list[tuple[str, ...]]) -> None:
     missing = [step for step in required if not any(_matches_step(command, step) for command in commands)]
     for step in missing:
@@ -179,6 +214,27 @@ def _verify_sequence(res: CheckResult, label: str, required: tuple[str, ...], co
             index += 1
     if index != len(required):
         res.fail(f"{label} ci steps run out of canonical order; expected {list(required)}")
+
+
+def _validate_ci_steps(doc: dict[str | bool, Any], repo: Repo, ctx: Context, res: CheckResult) -> list[dict[str, Any]]:
+    job = _find_ci_job(doc)
+    if job is None or not _has_draft_guard(job) or job.get("continue-on-error", False) is not False or job.get("needs"):
+        res.fail(f"ci.yml must guard ci with `{_DRAFT_GUARD}`, without prerequisites or continue-on-error")
+    else:
+        _validate_draft_events(doc, job, res)
+    if job is None or res.problems:
+        return []
+    steps = workflow_steps.job_steps({"jobs": {"ci": job}})
+    setup_index = _validate_setup(steps, res)
+    if setup_index is None:
+        return []
+
+    if ctx.config.match_pre_commit:
+        if setup_index != 1:
+            res.fail("ci.yml must place shared setup immediately after checkout to match pre-commit")
+        else:
+            _verify_pre_commit(steps[setup_index + 1 :], ctx.file(repo, "lefthook.yml") or "", res)
+    return steps[setup_index:]
 
 
 def run(repo: Repo, ctx: Context) -> CheckResult:
@@ -194,28 +250,20 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
         res.fail("no ci.yml workflow")
         return res
 
-    doc = _parse_workflow(content)
+    doc = _parse_yaml_mapping(content)
     if doc is None:
         res.error("ci.yml is not valid YAML")
         return res
 
-    job = _find_ci_job(doc)
-    if job is None or not _has_draft_guard(job) or job.get("continue-on-error", False) is not False or job.get("needs"):
-        res.fail(f"ci.yml must guard ci with `{_DRAFT_GUARD}`, without prerequisites or continue-on-error")
-    else:
-        _validate_draft_events(doc, job, res)
-    if job is None or res.problems:
-        return res
-    steps = workflow_steps.job_steps({"jobs": {"ci": job}})
-    setup_index = _validate_setup(steps, res)
-    if setup_index is None:
+    steps = _validate_ci_steps(doc, repo, ctx, res)
+    if not steps:
         return res
 
     cfg = ctx.config
     scripts = read_pnpm_scripts(ctx.file(repo, "package.json") or "{}")
     commands = [
         command
-        for step in steps[setup_index:]
+        for step in steps
         for invocation in _parse_step_commands(step)
         for command in expand_pnpm_command(invocation, scripts)
     ]

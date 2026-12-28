@@ -33,6 +33,7 @@ wrapped_tools = [
 [ci_workflow_gate]
 
 [ci_check_sequence]
+match_pre_commit = false
 
 [ci_check_sequence.required]
 ts = [

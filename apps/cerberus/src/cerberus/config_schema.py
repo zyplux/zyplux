@@ -32,6 +32,7 @@ CONFIG_SCHEMA = create_model(
     ci_check_sequence=(
         create_model(
             "SequenceSettings",
+            match_pre_commit=(bool, None),
             __base__=BiteSettings,
             required=(
                 create_model(

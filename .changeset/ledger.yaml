@@ -290,6 +290,10 @@ zyplux-cerberus@0.29.7:
     - cerberus-fallow-3-57
     - cerberus-fingerprint-migration
     - cerberus-forward-pr-flags
+zyplux-cerberus@0.30.0:
+  dir: apps/cerberus
+  intents:
+    - purple-houses-eat
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:

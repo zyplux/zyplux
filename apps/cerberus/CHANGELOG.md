@@ -1,5 +1,11 @@
 # zyplux-cerberus
 
+## 0.30.0
+
+### Minor Changes
+
+- Set `ci_check_sequence.match_pre_commit = true` to require Lefthook to run the same validation commands as CI in the same order.
+
 ## 0.29.7
 
 ### Patch Changes
