@@ -3,7 +3,7 @@
     "parserOptions": { "tsconfigRootDir": "<rootDir>", "projectService": true },
     "sourceType": "module",
     "ecmaVersion": 2026,
-    "parser": "typescript-eslint/parser@8.75.0",
+    "parser": "typescript-eslint/parser@8.77.0",
     "globals": {
       "AggregateError": false,
       "Array": false,
@@ -220,6 +220,7 @@
     "@typescript-eslint/no-unsafe-member-access": [2],
     "@typescript-eslint/no-unsafe-return": [2],
     "@typescript-eslint/no-unsafe-unary-minus": [2],
+    "@typescript-eslint/no-unused-destructure-type-properties": [2],
     "no-unused-expressions": [
       0,
       {
@@ -1309,11 +1310,11 @@
   },
   "plugins": [
     "@",
-    "@typescript-eslint:@typescript-eslint/eslint-plugin@8.75.0",
+    "@typescript-eslint:@typescript-eslint/eslint-plugin@8.77.0",
     "perfectionist:eslint-plugin-perfectionist@5.14.0",
-    "unicorn:eslint-plugin-unicorn@81.0.1",
-    "zod:eslint-plugin-zod@5.5.0",
-    "@zyplux:@zyplux/eslint-config@0.12.9"
+    "unicorn:eslint-plugin-unicorn@81.0.2",
+    "zod:eslint-plugin-zod@5.6.2",
+    "@zyplux:@zyplux/eslint-config@0.12.10"
   ],
   "language": "@/js"
 }
