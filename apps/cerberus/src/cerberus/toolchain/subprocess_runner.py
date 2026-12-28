@@ -15,15 +15,11 @@ class ToolNotFoundError(RuntimeError):
         super().__init__(f"`{tool}` not found on PATH")
 
 
-def run(argv: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    """The single audited subprocess boundary for cerberus.
-
-    `argv[0]` is resolved to an absolute path via PATH, `argv[1:]` are
-    program-constructed (never user-derived), and the shell is never invoked, so
-    there is no command-injection surface. This is the one place that touches
-    `subprocess`.
-    """
+def run(
+    argv: list[str], cwd: Path | None = None, *, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    """Run an argument vector directly. Only the explicit pre-commit command runs repository CI instructions."""
     executable = shutil.which(argv[0])
     if executable is None:
         raise ToolNotFoundError(argv[0])
-    return subprocess.run([executable, *argv[1:]], capture_output=True, text=True, check=False, cwd=cwd)
+    return subprocess.run([executable, *argv[1:]], capture_output=True, text=True, check=False, cwd=cwd, env=env)

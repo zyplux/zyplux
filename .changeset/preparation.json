@@ -1,78 +1,16 @@
 {
   "format": 2,
-  "tags": [
-    "action-airlock-v2.2.10",
-    "airlock-v2.2.10",
-    "cerberus-v0.30.0",
-    "clipy-v0.2.6",
-    "cz-v1.2.0",
-    "eslint-config-v0.12.10",
-    "totchef-v0.0.14"
-  ],
+  "tags": ["cerberus-v0.31.0"],
   "intents": {
-    ".changeset/afraid-ants-shop.md": "---\n\"@zyplux/eslint-config\": patch\n---\n\nUpdate the TypeScript, React, Vitest, Unicorn and Zod lint plugins.\n",
-    ".changeset/bright-lizards-change.md": "---\n\"zyplux-cerberus\": minor\n---\n\nInstall Lefthook through the pnpm catalog and root prepare script, and define piped pre-commit jobs in lefthook.yml. The pre_commit bite checks for competing Git hooks. Set `pre_commit.matches_ci = true` to require the same commands as CI. Update Fallow to 4.0.1 and jscpd to 5.4.4.\n",
-    ".changeset/chilly-elephants-behave.md": "---\n\"@zyplux/cz\": minor\n---\n\nUse loadCoverageFiles from @zyplux/cz/coverage-files to include all TypeScript sources marked needs_tests by the Cerberus source oracle in Vitest coverage.\n",
-    ".changeset/fresh-birds-press.md": "---\n\"zyplux-cerberus\": minor\n---\n\nDefault Fallow CRAP checks to measured coverage. Set fallow.health.crapCoverage to \"estimate\" to include estimates for unmatched functions.\n",
-    ".changeset/pretty-trains-relate.md": "---\n\"@zyplux/cz\": patch\n---\n\nValidate diagrams with Mermaid 13.\n",
-    ".changeset/quiet-lizards-draw.md": "---\n\"zyplux-airlock\": patch\n\"totchef\": patch\n\"zyplux-clipy\": patch\n---\n\nUpdate Python runtime dependencies and their minimum versions.\n"
+    ".changeset/dry-jeans-dream.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun staged checks through cerberus pre-commit and derive full validation directly from CI.\n"
   },
   "files": {
     ".changeset/ledger.yaml": {
       "before": {},
       "after": {
-        "@zyplux/cz@1.2.0": {
-          "dir": "apps/cz",
-          "intents": ["chilly-elephants-behave", "pretty-trains-relate"]
-        },
-        "@zyplux/eslint-config@0.12.10": {
-          "dir": "packages/eslint-config",
-          "intents": ["afraid-ants-shop"]
-        },
-        "totchef@0.0.14": {
-          "dir": "apps/totchef",
-          "intents": ["quiet-lizards-draw"]
-        },
-        "zyplux-airlock@2.2.10": {
-          "dir": "apps/airlock",
-          "intents": ["quiet-lizards-draw"]
-        },
-        "zyplux-cerberus@0.30.0": {
+        "zyplux-cerberus@0.31.0": {
           "dir": "apps/cerberus",
-          "intents": ["bright-lizards-change", "fresh-birds-press"]
-        },
-        "zyplux-clipy@0.2.6": {
-          "dir": "apps/clipy",
-          "intents": ["quiet-lizards-draw"]
-        }
-      },
-      "created": false
-    },
-    "apps/airlock/CHANGELOG.md": {
-      "before": {},
-      "after": {
-        "## 2.2.10": "## 2.2.10\n\n### Patch Changes\n\n- Update Python runtime dependencies and their minimum versions.\n\n"
-      },
-      "created": false
-    },
-    "apps/airlock/package.json": {
-      "before": {
-        "version": "2.2.9"
-      },
-      "after": {
-        "version": "2.2.10"
-      },
-      "created": false
-    },
-    "apps/airlock/pyproject.toml": {
-      "before": {
-        "project": {
-          "version": "2.2.9"
-        }
-      },
-      "after": {
-        "project": {
-          "version": "2.2.10"
+          "intents": ["dry-jeans-dream"]
         }
       },
       "created": false
@@ -80,119 +18,29 @@
     "apps/cerberus/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.30.0": "## 0.30.0\n\n### Minor Changes\n\n- Install Lefthook through the pnpm catalog and root prepare script, and define piped pre-commit jobs in lefthook.yml. The pre_commit bite checks for competing Git hooks. Set `pre_commit.matches_ci = true` to require the same commands as CI. Update Fallow to 4.0.1 and jscpd to 5.4.4.\n\n- Default Fallow CRAP checks to measured coverage. Set fallow.health.crapCoverage to \"estimate\" to include estimates for unmatched functions.\n\n"
+        "## 0.31.0": "## 0.31.0\n\n### Minor Changes\n\n- Run staged checks through cerberus pre-commit and derive full validation directly from CI.\n\n"
       },
       "created": false
     },
     "apps/cerberus/package.json": {
       "before": {
-        "version": "0.29.7"
+        "version": "0.30.0"
       },
       "after": {
-        "version": "0.30.0"
+        "version": "0.31.0"
       },
       "created": false
     },
     "apps/cerberus/pyproject.toml": {
       "before": {
         "project": {
-          "version": "0.29.7"
-        }
-      },
-      "after": {
-        "project": {
           "version": "0.30.0"
         }
       },
-      "created": false
-    },
-    "apps/clipy/CHANGELOG.md": {
-      "before": {},
-      "after": {
-        "## 0.2.6": "## 0.2.6\n\n### Patch Changes\n\n- Update Python runtime dependencies and their minimum versions.\n\n"
-      },
-      "created": false
-    },
-    "apps/clipy/package.json": {
-      "before": {
-        "version": "0.2.5"
-      },
-      "after": {
-        "version": "0.2.6"
-      },
-      "created": false
-    },
-    "apps/clipy/pyproject.toml": {
-      "before": {
-        "project": {
-          "version": "0.2.5"
-        }
-      },
       "after": {
         "project": {
-          "version": "0.2.6"
+          "version": "0.31.0"
         }
-      },
-      "created": false
-    },
-    "apps/cz/CHANGELOG.md": {
-      "before": {},
-      "after": {
-        "## 1.2.0": "## 1.2.0\n\n### Minor Changes\n\n- Use loadCoverageFiles from @zyplux/cz/coverage-files to include all TypeScript sources marked needs_tests by the Cerberus source oracle in Vitest coverage.\n\n### Patch Changes\n\n- Validate diagrams with Mermaid 13.\n\n"
-      },
-      "created": false
-    },
-    "apps/cz/package.json": {
-      "before": {
-        "version": "1.1.1"
-      },
-      "after": {
-        "version": "1.2.0"
-      },
-      "created": false
-    },
-    "apps/totchef/CHANGELOG.md": {
-      "before": {},
-      "after": {
-        "## 0.0.14": "## 0.0.14\n\n### Patch Changes\n\n- Update Python runtime dependencies and their minimum versions.\n\n"
-      },
-      "created": false
-    },
-    "apps/totchef/package.json": {
-      "before": {
-        "version": "0.0.13"
-      },
-      "after": {
-        "version": "0.0.14"
-      },
-      "created": false
-    },
-    "apps/totchef/pyproject.toml": {
-      "before": {
-        "project": {
-          "version": "0.0.13"
-        }
-      },
-      "after": {
-        "project": {
-          "version": "0.0.14"
-        }
-      },
-      "created": false
-    },
-    "packages/eslint-config/CHANGELOG.md": {
-      "before": {},
-      "after": {
-        "## 0.12.10": "## 0.12.10\n\n### Patch Changes\n\n- Update the TypeScript, React, Vitest, Unicorn and Zod lint plugins.\n\n"
-      },
-      "created": false
-    },
-    "packages/eslint-config/package.json": {
-      "before": {
-        "version": "0.12.9"
-      },
-      "after": {
-        "version": "0.12.10"
       },
       "created": false
     }

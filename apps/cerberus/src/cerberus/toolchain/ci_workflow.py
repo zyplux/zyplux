@@ -97,3 +97,34 @@ def list_validation_steps(
 def parse_step_command(step: dict[str, Any]) -> tuple[str, ...]:
     script = step.get("run")
     return parse_single_command(script) if _is_required(step) and isinstance(script, str) else ()
+
+
+def list_ci_checks(repo: Repo, ctx: Context, res: CheckResult) -> list[tuple[str, ...]]:
+    doc = load_ci_workflow(repo, ctx, res)
+    if doc is None:
+        return []
+    job = find_ci_job(doc)
+    if job is None:
+        res.fail("ci.yml must define a ci job to match pre-commit")
+        return []
+    steps = list_validation_steps(job, res, require_setup_first=True)
+    if res.problems:
+        return []
+    commands = []
+    for step in steps:
+        command = parse_step_command(step)
+        if (
+            not command
+            or step.keys() - {"name", "run", "env"}
+            or step.get("env", {})
+            not in (
+                {},
+                {"GH_TOKEN": "${{ github.token }}"},
+            )
+        ):
+            res.fail("ci.yml must use one unconditional command per step after setup with only optional GH_TOKEN")
+            return []
+        commands.append(command)
+    if not commands:
+        res.fail("ci.yml must define validation commands after setup")
+    return commands

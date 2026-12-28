@@ -1,0 +1,106 @@
+"""Run checks on the files in the Git index."""
+
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING
+
+from cerberus import config, context
+from cerberus.model import CheckResult
+from cerberus.toolchain import subprocess_runner
+from cerberus.toolchain.ci_workflow import list_ci_checks
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+_STAGED_CHECKS = (
+    ((), "pnpm exec prettier --check --ignore-unknown"),
+    ((".py", ".pyi", ".ipynb"), "uv run --no-sync ruff check --no-fix --force-exclude"),
+    ((".py", ".pyi", ".ipynb"), "uv run --no-sync ruff format --check --force-exclude"),
+    ((".md", ".markdown", ".mdx"), "uv run --no-sync rumdl check --no-cache"),
+    ((".md", ".markdown", ".mdx"), "uv run --no-sync rumdl fmt --check"),
+    ((".rs",), "rustfmt --check --edition 2024 --config skip_children=true"),
+)
+
+
+def _run_git(root: Path, *args: str) -> str:
+    result = subprocess_runner.run(["git", *args], cwd=root)
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or f"git {args[0]} failed")
+    return result.stdout
+
+
+def _list_staged_checks(root: Path, snapshot: Path) -> Iterator[tuple[str, ...]]:
+    names = _run_git(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
+    files = [name for name in names.split("\0") if name and (snapshot / name).is_file(follow_symlinks=False)]
+    for suffixes, command in _STAGED_CHECKS:
+        if selected := [name for name in files if not suffixes or name.endswith(suffixes)]:
+            yield (*command.split(), "--", *selected)
+
+
+def _run_check(command: tuple[str, ...], cwd: Path, env: dict[str, str]) -> None:
+    sys.stdout.write(f"$ {shlex.join(command)}\n")
+    result = subprocess_runner.run(list(command), cwd=cwd, env=env)
+    sys.stdout.write(result.stdout)
+    sys.stderr.write(result.stderr)
+    if result.returncode:
+        message = f"{command[0]} failed with exit code {result.returncode}"
+        raise RuntimeError(message)
+
+
+def _validate_installed_tools(root: Path, snapshot: Path, env: dict[str, str]) -> None:
+    for name in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"):
+        if (root / name).read_bytes() != (snapshot / name).read_bytes():
+            message = f"Stage {name} in full so the installed tools match the index"
+            raise RuntimeError(message)
+    for name in (".npmrc", ".pnpmfile.cjs", ".pnpmfile.mjs"):
+        if (root / name).exists() or (snapshot / name).exists():
+            message = f"Unexpected {name} in full CI mode"
+            raise RuntimeError(message)
+    reviewed = json.loads(_run_git(root, "show", "refs/remotes/origin/main:package.json"))["scripts"]
+    staged = json.loads((snapshot / "package.json").read_text())["scripts"]
+    for scripts in (staged, reviewed):
+        scripts.pop("prepare", None)
+    if staged != reviewed:
+        message = "Staged package scripts differ from origin/main"
+        raise RuntimeError(message)
+    _run_check(
+        ("pnpm", "exec", "node", "--version"), root, {**os.environ, "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"}
+    )
+    _run_check(("uv", "sync", "--check", "--offline", "--locked", "--all-packages", "--all-groups"), snapshot, env)
+
+
+def run_pre_commit(root: Path) -> None:
+    git_dir = _run_git(root, "rev-parse", "--absolute-git-dir").strip()
+    with TemporaryDirectory(dir=git_dir, prefix="staged-files-") as folder:
+        snapshot = Path(folder)
+        _run_git(root, "checkout-index", "--all", f"--prefix={snapshot}/")
+        (snapshot / ".git").write_text(f"gitdir: {git_dir}\n")
+        (snapshot / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
+        env = {
+            **os.environ,
+            "GIT_DIR": git_dir,
+            "GIT_INDEX_FILE": _run_git(root, "rev-parse", "--path-format=absolute", "--git-path", "index").strip(),
+            "GIT_WORK_TREE": folder,
+            "UV_PROJECT_ENVIRONMENT": str(root / ".venv"),
+            # pnpm stores an absolute workspace path. Reuse the checkout's tools without installing in the snapshot.
+            "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "false",
+        }
+        settings = config.load(repo_root=snapshot)
+        if settings.pre_commit_matches_ci:
+            ctx = context.local_context(settings, snapshot)
+            repo = ctx.repos()[0]
+            result = CheckResult("pre_commit", repo.name)
+            commands = list_ci_checks(repo, ctx, result)
+            if result.problems:
+                raise RuntimeError(result.problems[0].message)
+            _validate_installed_tools(root, snapshot, env)
+        else:
+            commands = list(_list_staged_checks(root, snapshot))
+        for command in commands:
+            _run_check(command, snapshot, env)

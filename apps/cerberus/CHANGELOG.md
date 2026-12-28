@@ -1,5 +1,11 @@
 # zyplux-cerberus
 
+## 0.31.0
+
+### Minor Changes
+
+- Run staged checks through cerberus pre-commit and derive full validation directly from CI.
+
 ## 0.30.0
 
 ### Minor Changes

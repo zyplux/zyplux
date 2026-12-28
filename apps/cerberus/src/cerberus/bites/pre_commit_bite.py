@@ -5,18 +5,11 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from cerberus.model import CheckResult, Repo, Scope
-from cerberus.syntax.shell_commands import parse_single_command
 from cerberus.toolchain import subprocess_runner
-from cerberus.toolchain.ci_workflow import (
-    find_ci_job,
-    list_validation_steps,
-    load_ci_workflow,
-    parse_step_command,
-    parse_yaml_mapping,
-)
+from cerberus.toolchain.ci_workflow import list_ci_checks, parse_yaml_mapping
 
 if TYPE_CHECKING:
     from cerberus.context import Context
@@ -69,55 +62,6 @@ def _validate_git_hooks(root: Path, res: CheckResult) -> None:
         res.fail("an executable Git pre-commit hook overrides Lefthook")
 
 
-def _parse_pre_commit_checks(jobs: list[dict[str, Any]]) -> list[str] | None:
-    match jobs:
-        case [{"run": str(script), **job}] if job.keys() <= {"name"}:
-            lines = [line.strip() for line in script.splitlines() if line.strip()]
-        case _:
-            return None
-    if lines[:1] != ["set -e"]:
-        return None
-    checks = lines[1:]
-    if checks:
-        match parse_single_command(checks[0]):
-            case (".", _):
-                return checks[1:]
-    return checks
-
-
-def _validate_ci_match(repo: Repo, ctx: Context, res: CheckResult, jobs: list[dict[str, Any]]) -> None:
-    doc = load_ci_workflow(repo, ctx, res)
-    if doc is None:
-        return
-    job = find_ci_job(doc)
-    if job is None:
-        res.fail("ci.yml must define a ci job to match pre-commit")
-        return
-    steps = list_validation_steps(job, res, require_setup_first=True)
-    if res.problems:
-        return
-
-    checks = _parse_pre_commit_checks(jobs)
-    if not checks:
-        res.fail("lefthook.yml must run the CI checks in one unconditional, piped pre-commit job starting with set -e")
-        return
-    expected = []
-    for step in steps:
-        if not parse_step_command(step):
-            res.fail("ci.yml must use one unconditional command per step after setup to match pre-commit")
-            return
-        expected.append(step["run"].strip())
-    if checks != expected:
-        res.fail(f"lefthook.yml pre-commit checks must match ci.yml in order: expected {expected}, got {checks}")
-
-
-def _has_active_check(job: object) -> bool:
-    if not isinstance(job, dict) or job.get("skip"):
-        return False
-    script = job.get("run")
-    return isinstance(script, str) and bool(script.strip())
-
-
 def run(repo: Repo, ctx: Context) -> CheckResult:
     res = CheckResult(ID, repo.name)
     manifest = ctx.file(repo, "package.json")
@@ -132,15 +76,18 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
             res.fail(f"define pre-commit checks in lefthook.yml instead of {path}")
     doc = parse_yaml_mapping(ctx.file(repo, "lefthook.yml") or "")
     match doc:
-        case {"pre-commit": {"piped": True, "jobs": [*jobs], **options}} if not options and any(
-            map(_has_active_check, jobs)
+        case {"pre-commit": {"piped": True, "jobs": [first, *extra], **options}} if (
+            not options
+            and isinstance(first, dict)
+            and first.keys() <= {"run", "name"}
+            and first.get("run") == "uv run --no-sync cerberus pre-commit"
         ):
             if ctx.config.pre_commit_matches_ci:
-                _validate_ci_match(repo, ctx, res, jobs)
+                if extra:
+                    res.fail("full CI mode requires exactly one pre-commit job")
+                list_ci_checks(repo, ctx, res)
         case _:
-            res.fail(
-                "lefthook.yml must define piped pre-commit jobs with at least one unconditional or file-specific check"
-            )
+            res.fail("lefthook.yml must start piped jobs with unconditional `uv run --no-sync cerberus pre-commit`")
     if not res.problems:
         res.ok("Lefthook pre-commit checks configured")
     return res

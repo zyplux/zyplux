@@ -312,6 +312,10 @@ zyplux-cerberus@0.30.0:
   intents:
     - bright-lizards-change
     - fresh-birds-press
+zyplux-cerberus@0.31.0:
+  dir: apps/cerberus
+  intents:
+    - dry-jeans-dream
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:

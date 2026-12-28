@@ -1,10 +1,13 @@
 # @story
 from __future__ import annotations
 
+import os
 import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
+from cerberus.cli import app
+from typer.testing import CliRunner
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -18,15 +21,13 @@ _INSTALLATION = {
     ),
     "pnpm-workspace.yaml": "catalog: {lefthook: 2.3.3}\nallowBuilds: {lefthook: true}",
 }
-_FAST_HOOK = """pre-commit:
+_HOOK = """pre-commit:
   piped: true
   jobs:
-    - name: prettier
-      run: pnpm exec prettier --check -- {staged_files}
-    - name: rumdl
-      glob: '*.md'
-      run: uv run rumdl check -- {staged_files}
+    - name: validate-staged-files
+      run: uv run --no-sync cerberus pre-commit
 """
+_FAST_HOOK = _HOOK + "    - run: uv run clipy stats --staged\n"
 _CI_SETUP = """jobs:
   ci:
     steps:
@@ -34,59 +35,24 @@ _CI_SETUP = """jobs:
       - uses: ./apps/action-setup-pm
 """
 _CONFIG_CI = _CI_SETUP + "      - run: pnpm run lint:workflows\n      - run: pnpm run validate\n"
-_PRE_COMMIT = """pre-commit:
-  piped: true
-  jobs:
-    - name: check-staged-config
-      run: |
-        set -e
-        . scripts/prepare-staged-config.sh
-        pnpm run lint:workflows
-        pnpm run validate
-"""
 
 
 @pytest.mark.parametrize(
     ("hook", "ci", "expected_error"),
     [
-        (_PRE_COMMIT, _CONFIG_CI, ""),
-        (_FAST_HOOK, _CONFIG_CI, "must run the CI checks"),
-        (_PRE_COMMIT.replace("        . scripts/prepare-staged-config.sh\n", ""), _CONFIG_CI, ""),
-        (_PRE_COMMIT, "jobs: {}", "ci job"),
-        (_PRE_COMMIT, "invalid: [", "not valid YAML"),
-        (_PRE_COMMIT, _CONFIG_CI.replace("action-setup-pm", "other"), "before checks"),
+        (_HOOK, _CONFIG_CI, ""),
+        (_FAST_HOOK, _CONFIG_CI, "one pre-commit job"),
+        (_HOOK, "jobs: {}", "ci job"),
+        (_HOOK, "invalid: [", "not valid YAML"),
+        (_HOOK, _CI_SETUP, "validation commands"),
+        (_HOOK, _CONFIG_CI.replace("action-setup-pm", "other"), "before checks"),
         ("", _CONFIG_CI, "lefthook.yml"),
-        (_PRE_COMMIT.replace("set -e", "set +e"), _CONFIG_CI, "set -e"),
-        (_PRE_COMMIT.replace("run: |", "skip: true\n      run: |"), _CONFIG_CI, "unconditional"),
-        (_PRE_COMMIT.replace("validate", "validate --fix"), _CONFIG_CI, "must match"),
-        (_PRE_COMMIT.replace("pnpm run validate", ""), _CONFIG_CI, "must match"),
-        (_PRE_COMMIT + "        pnpm run extra\n", _CONFIG_CI, "must match"),
-        (
-            _PRE_COMMIT,
-            _CI_SETUP + "      - run: pnpm run validate\n      - run: pnpm run lint:workflows\n",
-            "must match",
-        ),
-        (_PRE_COMMIT, _CONFIG_CI.replace("validate", "validate\n        if: false"), "unconditional"),
-        (_PRE_COMMIT, _CONFIG_CI.replace("validate", "validate || true"), "unconditional"),
-        (_PRE_COMMIT, _CONFIG_CI.replace("v7\n", "v7\n      - run: pnpm run extra\n"), "immediately after checkout"),
-    ],
-    ids=[
-        "identical",
-        "fast_hook",
-        "no_helper",
-        "missing_ci_job",
-        "invalid_workflow",
-        "missing_setup",
-        "no_hook",
-        "no_fail_fast",
-        "skipped_hook",
-        "flags",
-        "missing",
-        "extra",
-        "reordered",
-        "conditional",
-        "masked_failure",
-        "before_setup",
+        (_HOOK.replace("run:", "skip: true\n      run:"), _CONFIG_CI, "unconditional"),
+        (_HOOK.replace("pre-commit\n", "pre-commit || true\n"), _CONFIG_CI, "unconditional"),
+        (_HOOK, _CONFIG_CI.replace("validate", "validate\n        if: false"), "unconditional"),
+        (_HOOK, _CONFIG_CI.replace("validate", "validate || true"), "unconditional"),
+        (_HOOK, _CONFIG_CI.replace("validate", "validate\n        working-directory: subdir"), "unconditional"),
+        (_HOOK, _CONFIG_CI.replace("v7\n", "v7\n      - run: pnpm run extra\n"), "immediately after checkout"),
     ],
 )
 def test_43_1_1_opted_in_repositories_run_the_same_checks_before_commit_and_in_ci(
@@ -116,7 +82,7 @@ def test_43_1_1_opted_in_repositories_run_the_same_checks_before_commit_and_in_c
         ),
         ({"pnpm-workspace.yaml": "catalog: {}"}, "catalog"),
         ({"lefthook.yml": _FAST_HOOK.replace("piped: true", "parallel: true")}, "piped"),
-        ({"lefthook.yml": "pre-commit: {piped: true, jobs: []}"}, "check"),
+        ({"lefthook.yml": "pre-commit: {piped: true, jobs: []}"}, "piped"),
         ({".githooks/pre-commit": "echo bypass"}, ".githooks/pre-commit"),
         ({".husky/pre-commit": "echo bypass"}, ".husky/pre-commit"),
     ],
@@ -142,3 +108,77 @@ def test_43_2_2_git_uses_the_lefthook_pre_commit_hook(
         subprocess.run(["git", "config", "core.hooksPath", path], cwd=tmp_path, check=True)
     result = run_check_on_disk(CHECK_ID, {**_INSTALLATION, "lefthook.yml": _FAST_HOOK})
     assert bool(result.problems) == (mode != "lefthook")
+
+
+@pytest.fixture
+def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.chdir(tmp_path)
+    for key in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"):
+        monkeypatch.delenv(key, raising=False)
+    subprocess.run(["git", "init", "-q"], check=True)
+    for name, body in _INSTALLATION.items():
+        (tmp_path / name).write_text(body)
+    (tmp_path / "pnpm-lock.yaml").touch()
+    (tmp_path / "example file.md").write_text("staged")
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    for tool in ("pnpm", "uv", "rustfmt", "example-tool"):
+        script = tools / tool
+        script.write_text(
+            "#!/bin/sh\n"
+            'printf "%s %s\\n" "${0##*/}" "$*" >> "$CHECK_LOG"\n'
+            'if [ "$*" = "exec node --version" ]; then exit 0; fi\n'
+            'test "$(cat "example file.md")" = staged || exit 2\n'
+            'test "$1" != fail || exit 3\n'
+        )
+        script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tools}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("CHECK_LOG", str(tmp_path / "checks.log"))
+    subprocess.run(
+        ["git", "add", "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "example file.md"], check=True
+    )
+    subprocess.run(
+        ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "Baseline"],
+        check=True,
+    )
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], check=True)
+    return tmp_path
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(staged_repo: Path, *, fail: bool) -> None:
+    (staged_repo / "cerberus.toml").write_text("pre_commit.matches_ci = true")
+    workflow = staged_repo / ".github/workflows/ci.yml"
+    workflow.parent.mkdir(parents=True)
+    second = "fail" if fail else "second"
+    workflow.write_text(
+        _CI_SETUP + f"      - run: example-tool first --strict\n      - run: example-tool {second}\n"
+        "      - run: example-tool last\n  publish:\n    steps:\n      - run: example-tool publish\n"
+    )
+    subprocess.run(["git", "add", ".github", "cerberus.toml"], check=True)
+    workflow.write_text("invalid: [")
+    (staged_repo / "example file.md").write_text("unstaged")
+    result = CliRunner().invoke(app, ["pre-commit"])
+    assert result.exit_code == int(fail), result.output
+    log = (staged_repo / "checks.log").read_text().splitlines()
+    assert [line for line in log if line.startswith("example-tool")] == [
+        "example-tool first --strict",
+        f"example-tool {second}",
+        *([] if fail else ["example-tool last"]),
+    ]
+    assert (staged_repo / "example file.md").read_text() == "unstaged"
+    assert not list((staged_repo / ".git").glob("staged-files-*"))
+
+
+def test_43_3_2_fast_checks_only_run_for_staged_file_types(staged_repo: Path) -> None:
+    (staged_repo / "example file.md").write_text("staged\n")
+    subprocess.run(["git", "add", "example file.md"], check=True)
+    (staged_repo / "example file.md").write_text("unstaged")
+    (staged_repo / "later.py").touch()
+    result = CliRunner().invoke(app, ["pre-commit"])
+    assert result.exit_code == 0, result.output
+    assert (staged_repo / "checks.log").read_text().splitlines() == [
+        "pnpm exec prettier --check --ignore-unknown -- example file.md",
+        "uv run --no-sync rumdl check --no-cache -- example file.md",
+        "uv run --no-sync rumdl fmt --check -- example file.md",
+    ]

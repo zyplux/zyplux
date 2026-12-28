@@ -486,7 +486,7 @@ def test_16_15_1_skips_source_bites_when_manifests_only_install_tools(
         "minimumReleaseAge: 1440\nminimumReleaseAgeExcludePrune: true\n"
     )
     (conforming_repo / "lefthook.yml").write_text(
-        "pre-commit:\n  piped: true\n  jobs:\n    - run: uv run rumdl check\n"
+        "pre-commit:\n  piped: true\n  jobs:\n    - run: uv run --no-sync cerberus pre-commit\n"
     )
     (conforming_repo / "pyproject.toml").write_text("[tool.uv]\npackage = false\n")
     (conforming_repo / ".github/workflows/ci.yml").write_text(

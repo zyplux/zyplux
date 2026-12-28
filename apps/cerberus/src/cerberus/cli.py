@@ -22,6 +22,7 @@ from cerberus.graph import explain_text, query_text
 from cerberus.graph import load as load_graph
 from cerberus.graph import write as write_graph
 from cerberus.model import CheckResult, Repo, Scope, Status
+from cerberus.toolchain.pre_commit_checks import run_pre_commit
 from cerberus.toolchain.source_languages import has_source
 
 if TYPE_CHECKING:
@@ -116,6 +117,16 @@ def _time_check(check: bite_registry.Check, repo: Repo, ctx: Context) -> _BiteRu
     started = monotonic()
     result = _run_check(check, repo, ctx)
     return _BiteRun(result, monotonic() - started)
+
+
+@app.command(name="pre-commit")
+def check_staged_files() -> None:
+    """Check staged files or run the repository's CI validation commands on the staged snapshot."""
+    try:
+        run_pre_commit(Path.cwd())
+    except (OSError, RuntimeError, ValueError) as exc:
+        err.print(str(exc), markup=False)
+        raise typer.Exit(code=1) from exc
 
 
 @app.command()
