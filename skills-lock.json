@@ -1,15 +1,15 @@
 {
   "skills": {
     "workers-best-practices": {
-      "commit": "a1a43d22585ad23bc4e51dc45dd70be030315939",
-      "computedHash": "7f941bbc549454872a4c7c261bf75a1ef7aaa69666bc85cec91e97cf40c11cc6",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "computedHash": "c08ae4848ec2879deb708a7102c011b4303fd4355f9f7e312df96de89cc4639f",
       "skillPath": "skills/workers-best-practices/SKILL.md",
       "source": "cloudflare/skills",
       "sourceType": "github"
     },
     "wrangler": {
-      "commit": "a1a43d22585ad23bc4e51dc45dd70be030315939",
-      "computedHash": "182e370d8c26e6bcb896a57a63e6cab006b253b9278cc3515f7b9db2c4d07661",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "computedHash": "ad075f3a170f59c24e43a5334d9d29810b73782e213434fc6b1f7924954a8b60",
       "skillPath": "skills/wrangler/SKILL.md",
       "source": "cloudflare/skills",
       "sourceType": "github"

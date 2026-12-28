@@ -71,9 +71,9 @@ ignore_names = [
 [dependency-groups]
 lint = [
     "pyflakes>=4.1.0",
-    "ruff>=0.17.7",
-    "rumdl>=0.4.2",
-    "shellcheck-py>=0.11.0.1",
+    "ruff>=0.17.8",
+    "rumdl>=0.4.4",
+    "shellcheck-py>=0.12.0.1",
     "vulture>=2.16",
 ]
 test = [
@@ -84,9 +84,9 @@ test = [
 ]
 type = [
     "pyrefly>=1.5.3",
-    "types-networkx>=3.6.1.20261204",
-    "types-pyyaml>=6.0.12.20261206",
+    "types-networkx>=3.7.0.20261227",
+    "types-pyyaml>=6.0.12.20261226",
     # psutil ships no type stubs of its own; apps/clipy's ctop.py needs this to resolve them.
-    "types-psutil>=7.2.2.20261206",
-    "types-docker>=7.2.0.20261204",
+    "types-psutil>=7.2.2.20261223",
+    "types-docker>=7.2.0.20261219",
 ]

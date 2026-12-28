@@ -54,8 +54,8 @@ python = [
     "pytest",
 ]
 
-[pre_commit_matches_ci]
-off = true
+[pre_commit]
+matches_ci = false
 
 [ci_cerberus_step]
 

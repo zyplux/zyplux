@@ -72,10 +72,9 @@ def _argv(
 def _mask_report_dir(calls: list[tuple[list[str], Path | None]]) -> list[tuple[list[str], Path | None]]:
     masked = []
     for argv, cwd in calls:
-        masked_argv = list(argv)
-        report_dir_idx = masked_argv.index("--output") + 1
-        report_dir = masked_argv[report_dir_idx]
-        masked_argv[report_dir_idx] = _REPORT_DIR_PLACEHOLDER
+        report_dir_idx = argv.index("--output") + 1
+        report_dir = argv[report_dir_idx]
+        masked_argv = [*argv[:report_dir_idx], _REPORT_DIR_PLACEHOLDER, *argv[report_dir_idx + 1 :]]
         masked_cwd = Path(_REPORT_DIR_PLACEHOLDER) if cwd == Path(report_dir) else cwd
         masked.append((masked_argv, masked_cwd))
     return masked

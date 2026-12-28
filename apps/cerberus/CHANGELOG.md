@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- Set `pre_commit_matches_ci.off = false` to require Lefthook to run the same validation commands as CI in the same order.
+- Install Lefthook through the pnpm catalog and root prepare script, and define piped pre-commit jobs in lefthook.yml. The pre_commit bite checks for competing Git hooks. Set `pre_commit.matches_ci = true` to require the same commands as CI. Update Fallow to 4.0.1 and jscpd to 5.4.4.
 
 ## 0.29.7
 

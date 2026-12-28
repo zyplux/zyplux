@@ -1,5 +1,11 @@
 # totchef
 
+## 0.0.14
+
+### Patch Changes
+
+- Update Python runtime dependencies and their minimum versions.
+
 ## 0.0.13
 
 ### Patch Changes

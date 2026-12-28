@@ -1,5 +1,11 @@
 # @zyplux/eslint-config
 
+## 0.12.10
+
+### Patch Changes
+
+- Update the TypeScript, React, Vitest, Unicorn and Zod lint plugins.
+
 ## 0.12.9
 
 ### Patch Changes

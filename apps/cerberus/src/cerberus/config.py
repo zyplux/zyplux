@@ -27,6 +27,7 @@ class Config:
     check_pipeline: tuple[str, ...]
     wrapped_tools: tuple[str, ...]
     allowed_setup_actions: tuple[str, ...]
+    pre_commit_matches_ci: bool
     ci_required_ts: tuple[str, ...]
     ci_required_python: tuple[str, ...]
     pyrefly_error_kinds: frozenset[str]
@@ -108,6 +109,7 @@ def _from_dict(data: dict[str, Any]) -> Config:
         check_pipeline=tuple(justfile["check_pipeline"]),
         wrapped_tools=tuple(justfile["wrapped_tools"]),
         allowed_setup_actions=tuple(_table(data, "workflow_toolchain_only")["allowed_setup_actions"]),
+        pre_commit_matches_ci=_table(data, "pre_commit")["matches_ci"],
         ci_required_ts=tuple(_table(ci, "required")["ts"]),
         ci_required_python=tuple(_table(ci, "required")["python"]),
         pyrefly_error_kinds=frozenset(pyrefly["error_kinds"]),

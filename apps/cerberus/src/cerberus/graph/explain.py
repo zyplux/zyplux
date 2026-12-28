@@ -18,7 +18,7 @@ def _connections(graph: nx.DiGraph[str], node_id: str) -> list[tuple[str, str, d
 
     def rank_by_degree(connection: tuple[str, str, dict[str, Any]]) -> tuple[int, str]:
         neighbor_id = connection[1]
-        return (-graph.degree(neighbor_id), neighbor_id)
+        return (-graph.degree[neighbor_id], neighbor_id)
 
     return sorted(outgoing + incoming, key=rank_by_degree)
 
@@ -35,7 +35,7 @@ def explain_text(graph: nx.DiGraph[str], query: str) -> str:
         f"  Source:    {data.get('source_file', '')} {data.get('source_location', '')}".rstrip(),
         f"  Type:      {data.get('file_type', '')}",
         f"  Community: {data.get('community', '')}",
-        f"  Degree:    {graph.degree(node_id)}",
+        f"  Degree:    {graph.degree[node_id]}",
     ]
 
     connections = _connections(graph, node_id)

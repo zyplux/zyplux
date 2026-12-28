@@ -9,7 +9,7 @@ dependencies = [
     "pathspec>=1.1.1",
     "polars>=2.2.0",
     "tiktoken>=0.14.0",
-    "typer>=0.29.3",
+    "typer>=0.30.1",
 ]
 
 [project.scripts]

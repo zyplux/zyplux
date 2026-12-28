@@ -5,8 +5,8 @@ from __future__ import annotations
 RELEASE_AGE_MINUTES = 1440
 
 NPM_TOOL_PINS: dict[str, str] = {
-    "jscpd": "5.4.3",
-    "fallow": "3.57.0",
+    "jscpd": "5.4.4",
+    "fallow": "4.0.1",
 }
 
 

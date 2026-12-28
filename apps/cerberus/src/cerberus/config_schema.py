@@ -42,7 +42,7 @@ CONFIG_SCHEMA = create_model(
         ),
         None,
     ),
-    pre_commit_matches_ci=(BiteSettings, None),
+    pre_commit=(create_model("PreCommitSettings", __base__=BiteSettings, matches_ci=(bool, None)), None),
     ci_cerberus_step=(BiteSettings, None),
     workflow_toolchain_only=(
         create_model("ToolchainSettings", __base__=BiteSettings, allowed_setup_actions=(list[str], None)),

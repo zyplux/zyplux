@@ -50,6 +50,14 @@
   dir: apps/cz
   intents:
     - cz-opt-in-pr-flip
+'@zyplux/cz@1.1.2':
+  dir: apps/cz
+  intents:
+    - pretty-trains-relate
+'@zyplux/eslint-config@0.12.10':
+  dir: packages/eslint-config
+  intents:
+    - afraid-ants-shop
 '@zyplux/eslint-config@0.12.2':
   dir: packages/eslint-config
   intents:
@@ -135,6 +143,10 @@ totchef@0.0.13:
   dir: apps/totchef
   intents:
     - totchef-report-contract
+totchef@0.0.14:
+  dir: apps/totchef
+  intents:
+    - quiet-lizards-draw
 zyplux-airlock@2.0.0:
   dir: apps/airlock
   intents:
@@ -159,6 +171,10 @@ zyplux-airlock@2.2.1:
   intents:
     - compact-preparation-records
     - neat-waves-jam
+zyplux-airlock@2.2.10:
+  dir: apps/airlock
+  intents:
+    - quiet-lizards-draw
 zyplux-airlock@2.2.2:
   dir: apps/airlock
   intents:
@@ -293,7 +309,7 @@ zyplux-cerberus@0.29.7:
 zyplux-cerberus@0.30.0:
   dir: apps/cerberus
   intents:
-    - wide-bees-warn
+    - bright-lizards-change
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:
@@ -330,6 +346,10 @@ zyplux-clipy@0.2.5:
   dir: apps/clipy
   intents:
     - clipy-runtime-dependencies
+zyplux-clipy@0.2.6:
+  dir: apps/clipy
+  intents:
+    - quiet-lizards-draw
 zyplux-config-to-kv@1.0.1:
   dir: apps/action-config-to-kv
   intents:
