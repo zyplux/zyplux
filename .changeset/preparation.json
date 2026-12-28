@@ -2,7 +2,7 @@
   "format": 2,
   "tags": ["cerberus-v0.30.0"],
   "intents": {
-    ".changeset/purple-houses-eat.md": "---\n\"zyplux-cerberus\": minor\n---\n\nSet `ci_check_sequence.match_pre_commit = true` to require Lefthook to run the same validation commands as CI in the same order.\n"
+    ".changeset/wide-bees-warn.md": "---\n\"zyplux-cerberus\": minor\n---\n\nSet `pre_commit_matches_ci.off = false` to require Lefthook to run the same validation commands as CI in the same order.\n"
   },
   "files": {
     ".changeset/ledger.yaml": {
@@ -10,7 +10,7 @@
       "after": {
         "zyplux-cerberus@0.30.0": {
           "dir": "apps/cerberus",
-          "intents": ["purple-houses-eat"]
+          "intents": ["wide-bees-warn"]
         }
       },
       "created": false
@@ -18,7 +18,7 @@
     "apps/cerberus/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.30.0": "## 0.30.0\n\n### Minor Changes\n\n- Set `ci_check_sequence.match_pre_commit = true` to require Lefthook to run the same validation commands as CI in the same order.\n\n"
+        "## 0.30.0": "## 0.30.0\n\n### Minor Changes\n\n- Set `pre_commit_matches_ci.off = false` to require Lefthook to run the same validation commands as CI in the same order.\n\n"
       },
       "created": false
     },

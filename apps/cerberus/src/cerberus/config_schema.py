@@ -32,7 +32,6 @@ CONFIG_SCHEMA = create_model(
     ci_check_sequence=(
         create_model(
             "SequenceSettings",
-            match_pre_commit=(bool, None),
             __base__=BiteSettings,
             required=(
                 create_model(
@@ -43,6 +42,7 @@ CONFIG_SCHEMA = create_model(
         ),
         None,
     ),
+    pre_commit_matches_ci=(BiteSettings, None),
     ci_cerberus_step=(BiteSettings, None),
     workflow_toolchain_only=(
         create_model("ToolchainSettings", __base__=BiteSettings, allowed_setup_actions=(list[str], None)),

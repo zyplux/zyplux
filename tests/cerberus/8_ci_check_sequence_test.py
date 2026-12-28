@@ -39,12 +39,10 @@ _PY_CI = (
     "      - run: uv run --no-sync pyrefly check\n"
     "      - run: uv run --no-sync pytest\n"
 )
-_CI_SETUP = (
+_TS_CI = (
     f"jobs:\n  ci:\n    if: {_DRAFT_GUARD}\n{_JOB_CONCURRENCY}    steps:\n"
     "      - uses: actions/checkout@v7\n"
     "      - uses: ./apps/action-setup-pm\n"
-)
-_TS_CI = _CI_SETUP + (
     "      - run: pnpm run lint:workflows\n"
     "      - run: pnpm run knip\n"
     "      - run: pnpm run typecheck\n"
@@ -636,63 +634,3 @@ def test_8_5_7_verifies_typecheck_and_lint_in_pnpm_scripts(
     )
 
     assert result.problems == ([] if is_valid else [fail("ts ci is missing `pnpm run lint`")])
-
-
-_CONFIG_CI = _CI_HEADER + _CI_SETUP + "      - run: pnpm run lint:workflows\n      - run: pnpm run validate\n"
-_PRE_COMMIT = """pre-commit:
-  piped: true
-  jobs:
-    - name: check-staged-config
-      run: |
-        set -e
-        . scripts/prepare-staged-config.sh
-        pnpm run lint:workflows
-        pnpm run validate
-"""
-
-
-@pytest.mark.parametrize(
-    ("hook", "ci", "expected_error"),
-    [
-        (_PRE_COMMIT, _CONFIG_CI, ""),
-        (_PRE_COMMIT.replace("        . scripts/prepare-staged-config.sh\n", ""), _CONFIG_CI, ""),
-        ("", _CONFIG_CI, "lefthook.yml"),
-        (_PRE_COMMIT.replace("set -e", "set +e"), _CONFIG_CI, "set -e"),
-        (_PRE_COMMIT.replace("run: |", "skip: true\n      run: |"), _CONFIG_CI, "unconditional"),
-        (_PRE_COMMIT.replace("validate", "validate --fix"), _CONFIG_CI, "must match"),
-        (_PRE_COMMIT.replace("pnpm run validate", ""), _CONFIG_CI, "must match"),
-        (_PRE_COMMIT + "        pnpm run extra\n", _CONFIG_CI, "must match"),
-        (
-            _PRE_COMMIT,
-            _CI_HEADER + _CI_SETUP + "      - run: pnpm run validate\n      - run: pnpm run lint:workflows\n",
-            "must match",
-        ),
-        (_PRE_COMMIT, _CONFIG_CI.replace("validate", "validate\n        if: false"), "unconditional"),
-        (_PRE_COMMIT, _CONFIG_CI.replace("validate", "validate || true"), "unconditional"),
-        (_PRE_COMMIT, _CONFIG_CI.replace("v7\n", "v7\n      - run: pnpm run extra\n"), "immediately after checkout"),
-    ],
-    ids=[
-        "identical",
-        "no_helper",
-        "no_hook",
-        "no_fail_fast",
-        "skipped_hook",
-        "flags",
-        "missing",
-        "extra",
-        "reordered",
-        "conditional",
-        "masked_failure",
-        "before_setup",
-    ],
-)
-def test_8_9_1_opted_in_repositories_run_the_same_checks_before_commit_and_in_ci(
-    run_check_with_files: RunCheckWithFiles, hook: str, ci: str, expected_error: str
-) -> None:
-    files = {"package.json": "{}", ".github/workflows/ci.yml": ci, "lefthook.yml": hook}
-    result = run_check_with_files(CHECK_ID, files, "ci_check_sequence.match_pre_commit = true")
-    if expected_error:
-        assert len(result.problems) == 1
-        assert expected_error in result.problems[0].message
-    else:
-        assert not result.problems

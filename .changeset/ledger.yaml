@@ -293,7 +293,7 @@ zyplux-cerberus@0.29.7:
 zyplux-cerberus@0.30.0:
   dir: apps/cerberus
   intents:
-    - purple-houses-eat
+    - wide-bees-warn
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:

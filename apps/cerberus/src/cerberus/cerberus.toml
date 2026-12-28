@@ -33,7 +33,6 @@ wrapped_tools = [
 [ci_workflow_gate]
 
 [ci_check_sequence]
-match_pre_commit = false
 
 [ci_check_sequence.required]
 ts = [
@@ -54,6 +53,9 @@ python = [
     "pyrefly check",
     "pytest",
 ]
+
+[pre_commit_matches_ci]
+off = true
 
 [ci_cerberus_step]
 

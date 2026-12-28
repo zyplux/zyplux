@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- Set `ci_check_sequence.match_pre_commit = true` to require Lefthook to run the same validation commands as CI in the same order.
+- Set `pre_commit_matches_ci.off = false` to require Lefthook to run the same validation commands as CI in the same order.
 
 ## 0.29.7
 

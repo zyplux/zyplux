@@ -14,7 +14,7 @@ Every repository with a package manifest runs `pnpm run lint:workflows` in CI an
 
 CI uses one unquoted canonical command with literal arguments per `run` step. Python tool calls use `uv run --no-sync`; Prettier uses `pnpm exec prettier --check`.
 
-Set `ci_check_sequence.match_pre_commit = true` in `cerberus.toml` to require the same checks on commit. In `lefthook.yml`, use one unconditional job under `pre-commit` with `piped: true`. Start its multiline `run` with `set -e`, optionally source a staged checkout helper with `. scripts/prepare-staged-config.sh`, then list the exact commands following shared setup in the CI job, one per line and in order. The check defaults to off.
+Set `pre_commit_matches_ci.off = false` in `cerberus.toml` to require the same checks on commit. In `lefthook.yml`, use one unconditional job under `pre-commit` with `piped: true`. Start its multiline `run` with `set -e`, optionally source a staged checkout helper with `. scripts/prepare-staged-config.sh`, then list the exact commands following shared setup in the CI job, one per line and in order. The check defaults to off.
 
 Tooling-only repositories carry a Python tooling manifest and run Rumdl for Markdown. Prettier is required only when TypeScript source is present.
 
