@@ -50,9 +50,11 @@ By default a dead-code failure reports only the issue count and defers to a loca
 
 ### 29.6.2 keeps the count-and-rerun-hint failure without verbose
 
-Fallow's report envelope carries several sibling fields alongside the actual issue-category arrays (`entry_points`, `workspace_diagnostics`, `next_steps`, and other run metadata); itemization only walks the real categories, and it names each entry by whichever field fallow actually uses for that category (`export_name`, `package_name`, or a `parent_name`/`member_name` pair), not just `name`.
-
 ### 29.6.3 itemizes a dependency by its real field name and ignores envelope metadata
+
+**Feature.** Verbose output identifies the unused package so maintainers can act on it. Workspace diagnostics must stay out of the findings list.
+
+**Test.** Supply a Fallow report containing one unused dependency and unrelated paths in the metadata. Verify that only the dependency appears, with its rule, location and package name.
 
 ## 29.7 running fallow at the version pinned in cerberus source
 

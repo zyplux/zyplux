@@ -145,7 +145,11 @@ def _overlay(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
 
 
 def parse_overlay(text: str) -> dict[str, Any]:
-    return CONFIG_SCHEMA.model_validate(tomllib.loads(text)).model_dump(exclude_unset=True)
+    overlay = CONFIG_SCHEMA.model_validate(tomllib.loads(text)).model_dump(exclude_unset=True)
+    rules = overlay.get("fallow", {}).get("rules", {})
+    if "complexity-crap" in rules:
+        rules.setdefault("high-crap-score", rules.pop("complexity-crap"))
+    return overlay
 
 
 def load(path: Path | None = None, repo_root: Path | None = None) -> Config:

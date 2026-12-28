@@ -211,7 +211,7 @@ entry_points = []
 coverage_report = "coverage/coverage-final.json"
 
 [fallow.rules]
-complexity-crap = "error"
+high-crap-score = "error"
 
 [zyplux_deps_latest]
 

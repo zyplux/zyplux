@@ -24,7 +24,7 @@ ID = "fallow"
 SUMMARY = "fallow finds no unused code, circular imports, or functions above its complexity thresholds"
 SCOPE = Scope.CONTENT
 
-_SHARED_FLAGS = ["--quiet", "--fail-on-issues", "--format", "json"]
+_SHARED_FLAGS = ["--quiet", "--fail-on-findings", "--format", "json"]
 
 _MAX_INLINE_FINDINGS = 25
 _REPORTS_DIR_NAME = ".reports"
@@ -41,9 +41,9 @@ def _load_report(report_path: Path) -> dict[str, Any] | None:
 
 
 _COMPLEXITY_METRICS = (
-    ("cyclomatic", "max_cyclomatic_threshold", "cyclomatic"),
-    ("cognitive", "max_cognitive_threshold", "cognitive"),
-    ("crap", "max_crap_threshold", "CRAP"),
+    ("cyclomatic", "max_cyclomatic_threshold", "cyclomatic", "high-cyclomatic-complexity"),
+    ("cognitive", "max_cognitive_threshold", "cognitive", "high-cognitive-complexity"),
+    ("crap", "max_crap_threshold", "CRAP", "high-crap-score"),
 )
 
 
@@ -75,37 +75,15 @@ def _health_status_line(report: dict[str, Any]) -> str | None:
 def _complexity_lines(report: dict[str, Any], rules: dict[str, str]) -> list[str]:
     thresholds = report["summary"]
     lines = []
-    for offender in report["findings"]:
+    for finding in report["findings"]:
+        offender = finding["details"]
         metrics = ", ".join(
             f"{label} {offender[metric]:g}/{thresholds[threshold]:g}"
-            for metric, threshold, label in _COMPLEXITY_METRICS
-            if metric in offender and threshold in thresholds and rules.get(f"complexity-{metric}") != "off"
+            for metric, threshold, label, rule in _COMPLEXITY_METRICS
+            if metric in offender and threshold in thresholds and rules.get(rule) != "off"
         )
         lines.append(f"    {offender['path']}:{offender['line']} {offender['name']} — {metrics}")
     return lines
-
-
-# fallow's dead-code report envelope wraps the issue-category arrays (the
-# ones this function itemizes) in these sibling metadata fields — see
-# `CheckOutput` in fallow's own `crates/output/src/check.rs`. None of them
-# hold reportable issues, but several (`workspace_diagnostics`, in
-# particular) are lists of dicts with their own "path" key, so they must be
-# excluded by name rather than picked up as just another category.
-_DEAD_CODE_META_KEYS = frozenset({
-    "kind",
-    "schema_version",
-    "version",
-    "elapsed_ms",
-    "total_issues",
-    "entry_points",
-    "summary",
-    "baseline_deltas",
-    "baseline",
-    "regression",
-    "_meta",
-    "workspace_diagnostics",
-    "next_steps",
-})
 
 
 def _dead_code_entry_name(entry: dict[str, Any]) -> str | None:
@@ -124,16 +102,14 @@ def _dead_code_entry_name(entry: dict[str, Any]) -> str | None:
 
 def _dead_code_issue_lines(report: dict[str, Any]) -> list[str]:
     lines = []
-    for category, entries in report.items():
-        if category in _DEAD_CODE_META_KEYS or not isinstance(entries, list):
-            continue
-        for entry in entries:
-            if not isinstance(entry, dict) or "path" not in entry:
-                continue
-            location = entry["path"] + (f":{entry['line']}" if "line" in entry else "")
-            name = _dead_code_entry_name(entry)
-            suffix = f" {name}" if name else ""
-            lines.append(f"    {category}: {location}{suffix}")
+    for finding in report.get("findings", []):
+        location = finding["location"]
+        path = location["path"]
+        if "line" in location:
+            path += f":{location['line']}"
+        name = _dead_code_entry_name(finding["details"])
+        suffix = f" {name}" if name else ""
+        lines.append(f"    {finding['rule']}: {path}{suffix}")
     return lines
 
 
@@ -157,7 +133,7 @@ def _record_dead_code(res: CheckResult, ctx: Context, analysis: _Analysis, *, ve
     if outcome.returncode == 0:
         return
     rerun_hint = f"run `{runner} {pnpm_policy.format_spec('fallow')} dead-code` locally for details"
-    issue_count = report.get("total_issues") if report is not None else None
+    issue_count = report.get("total_findings") if report is not None else None
     if report is None or issue_count is None:
         res.fail(f"fallow dead-code exited {outcome.returncode}; {rerun_hint}")
         return
@@ -202,7 +178,7 @@ def _validate_inputs(ctx: Context, res: CheckResult) -> None:
         path = (repo_root / entry).resolve()
         if not path.is_relative_to(repo_root) or not path.is_file():
             res.fail(f"fallow entry_points must name existing repository files: {entry}")
-    if ctx.config.fallow_rules["complexity-crap"] != "off":
+    if ctx.config.fallow_rules["high-crap-score"] != "off":
         coverage_path = (repo_root / ctx.config.fallow_coverage_report).resolve()
         if not coverage_path.is_relative_to(repo_root):
             res.fail("fallow coverage_report must be inside the repository")
@@ -219,7 +195,7 @@ def _run_analyses(ctx: Context, ignored_dirs: list[str]) -> dict[str, _Analysis]
         config_path = Path(shield_dir) / "fallow.json"
         shield_config: dict[str, Any] = {
             "ignorePatterns": ignored_dirs,
-            "duplicates": {"ignoreDefaults": False},
+            "duplication": {"ignoreDefaults": False, "tests": {"ignore": False}},
             "rules": ctx.config.fallow_rules,
         }
         if ctx.config.fallow_entry_points:
@@ -230,7 +206,7 @@ def _run_analyses(ctx: Context, ignored_dirs: list[str]) -> dict[str, _Analysis]
             # The pnpx subprocess chain can truncate large reports written to stdout.
             report_path = Path(shield_dir) / f"{analysis}-report.json"
             coverage_flags: list[str] = []
-            if analysis == "health" and ctx.config.fallow_rules["complexity-crap"] != "off":
+            if analysis == "health" and ctx.config.fallow_rules["high-crap-score"] != "off":
                 coverage_flags = ["--coverage", str(coverage_path)]
             argv = [
                 "pnpx",
