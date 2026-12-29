@@ -1,8 +1,10 @@
 # @story
 from __future__ import annotations
 
+import json
 import os
 import subprocess
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -10,8 +12,6 @@ from cerberus.cli import app
 from typer.testing import CliRunner
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from seam_fixtures import RunCheckOnDisk, RunCheckWithFiles
 
 CHECK_ID = "pre_commit"
@@ -27,7 +27,7 @@ _HOOK = """pre-commit:
     - name: validate-staged-files
       run: uv run --no-sync cerberus pre-commit
 """
-_FAST_HOOK = _HOOK + "    - run: uv run clipy stats --staged\n"
+_FAST_HOOK = _HOOK + "    - run: pnpm run local-check\n"
 _CI_SETUP = """jobs:
   ci:
     steps:
@@ -135,8 +135,13 @@ def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             "  test ! -L node_modules || exit 10\n"
             '  test "$UV_PROJECT_ENVIRONMENT" = "$PWD/.venv" || exit 5\n'
             '  git ls-files --error-unmatch "example file.md" || exit 8\n'
+            '  grep -q "check:docs" package.json || exit 12\n'
+            '  pwd > "$CHECK_LOG.snapshot"\n'
+            "  echo rewritten > main.ts\n"
             "  git init -q nested && git -C nested config local.test true || exit 6\n"
             "  test -d nested/.git || exit 7\n"
+            'elif [ "$1" = run ] || [ "$1" = exec ]; then\n'
+            "  if git rev-parse --git-dir 2>/dev/null; then exit 13; fi\n"
             "fi\n"
             'test "$1" != fail || exit 3\n'
         )
@@ -150,17 +155,29 @@ def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "Baseline"],
         check=True,
     )
-    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], check=True)
     subprocess.run(["git", "tag", "v1"], check=True)
     return tmp_path
 
 
+def _assert_staged_report(root: Path) -> None:
+    report = root / "line_and_token_stats.md"
+    assert CliRunner().invoke(app, ["stats", "-o", "expected.md"]).exit_code == 0
+    expected = (root / "expected.md").read_bytes()
+    assert report.read_bytes() == expected
+    assert subprocess.check_output(["git", "show", f":{report.name}"]) == expected
+
+
+@pytest.mark.usefixtures("metrics_encoding")
 @pytest.mark.parametrize("fail", [False, True])
 def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(
     staged_repo: Path, monkeypatch: pytest.MonkeyPatch, *, fail: bool
 ) -> None:
     subprocess.run(["git", "remote", "add", "origin", "https://github.com/example/staged.git"], check=True)
-    (staged_repo / "cerberus.toml").write_text("pre_commit.matches_ci = true")
+    (staged_repo / "cerberus.toml").write_text("[pre_commit]\nmatches_ci = true\nstage_stats = true\n")
+    (staged_repo / "main.ts").write_text("const staged = 1;\n")
+    package = json.loads(_INSTALLATION["package.json"])
+    package["scripts"]["check:docs"] = "rumdl check"
+    (staged_repo / "package.json").write_text(json.dumps(package))
     workflow = staged_repo / ".github/workflows/ci.yml"
     workflow.parent.mkdir(parents=True)
     second = "fail" if fail else "second"
@@ -168,7 +185,8 @@ def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(
         _CI_SETUP + f"      - run: example-tool first --strict\n      - run: example-tool {second}\n"
         "      - run: example-tool last\n  publish:\n    steps:\n      - run: example-tool publish\n"
     )
-    subprocess.run(["git", "add", ".github", "cerberus.toml"], check=True)
+    subprocess.run(["git", "add", ".github", "cerberus.toml", "main.ts", "package.json"], check=True)
+    (staged_repo / "package.json").write_text(_INSTALLATION["package.json"])
     workflow.write_text("invalid: [")
     monkeypatch.setenv("GIT_INDEX_FILE", str(staged_repo / ".git/index"))
     (staged_repo / "example file.md").write_text("unstaged")
@@ -183,7 +201,11 @@ def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(
         *([] if fail else ["example-tool last"]),
     ]
     assert (staged_repo / "example file.md").read_text() == "unstaged"
-    assert not list((staged_repo / ".git").glob("staged-files-*"))
+    assert not Path((staged_repo / "checks.log.snapshot").read_text().strip()).exists()
+    assert (staged_repo / "main.ts").read_text() == "const staged = 1;\n"
+    assert (staged_repo / "line_and_token_stats.md").exists() == (not fail)
+    if not fail:
+        _assert_staged_report(staged_repo)
 
 
 @pytest.mark.parametrize("has_typescript", [True, False])
@@ -197,6 +219,7 @@ def test_43_3_2_fast_checks_only_run_for_staged_file_types(staged_repo: Path, *,
     (staged_repo / "later.py").touch()
     result = CliRunner().invoke(app, ["pre-commit"])
     assert result.exit_code == 0, result.output
+    assert not (staged_repo / "line_and_token_stats.md").exists()
     assert (staged_repo / "checks.log").read_text().splitlines() == [
         *(["pnpm exec prettier --check --ignore-unknown -- example file.md source.ts"] if has_typescript else []),
         "uv run --no-sync rumdl check --no-cache -- example file.md",
@@ -227,3 +250,73 @@ def test_43_3_3_invalid_staged_ci_blocks_the_commit_before_checks_start(
     assert result.exit_code == 1
     assert reason in result.output
     assert not (staged_repo / "checks.log").exists()
+
+
+@pytest.mark.usefixtures("metrics_encoding")
+@pytest.mark.parametrize("fail", [False, True])
+def test_43_3_4_check_and_measure_one_staged_snapshot(
+    staged_repo: Path, monkeypatch: pytest.MonkeyPatch, *, fail: bool
+) -> None:
+    report = staged_repo / "line_and_token_stats.md"
+    report.write_text("Previous report\n")
+    settings = staged_repo / "cerberus.toml"
+    settings.write_text("pre_commit.stage_stats = true\n")
+    source = staged_repo / "main.ts"
+    source.write_text("const staged = 1;\n")
+    subprocess.run(["git", "add", "main.ts", "cerberus.toml"], check=True)
+    settings.write_text("pre_commit.stage_stats = false\n")
+    source.write_text("const unstaged = 2;\nconst extra = 3;\n")
+    if fail:
+
+        def reject_tokenization(_name: str) -> None:
+            pytest.fail("Failed fast checks must skip statistics")
+
+        monkeypatch.setattr("tiktoken.get_encoding", reject_tokenization)
+        (staged_repo / "bin/pnpm").write_text("#!/bin/sh\nexit 1\n")
+    trace = staged_repo / "git-trace.json"
+    monkeypatch.setenv("GIT_TRACE2_EVENT", str(trace))
+    result = CliRunner().invoke(app, ["pre-commit"])
+    assert result.exit_code == int(fail), result.output
+    events = [json.loads(line) for line in trace.read_text().splitlines()]
+    commands = [event["name"] for event in events if event["event"] == "cmd_name"]
+    assert commands.count("checkout-index") == 1
+    assert "clone" not in commands
+    staged = subprocess.check_output(["git", "diff", "--cached", "--name-only"], text=True).splitlines()
+    assert staged == ["cerberus.toml", *([] if fail else [report.name]), "main.ts"]
+    if fail:
+        assert "pnpm failed with exit code 1" in result.stderr
+        assert report.read_text() == "Previous report\n"
+    else:
+        _assert_staged_report(staged_repo)
+
+
+@pytest.mark.usefixtures("metrics_encoding")
+@pytest.mark.parametrize("fail", [False, True])
+def test_43_3_5_stage_the_graph_and_statistics_together(staged_repo: Path, *, fail: bool) -> None:
+    settings = staged_repo / "cerberus.toml"
+    settings.write_text("[pre_commit]\nstage_workspace_graph = true\nstage_stats = true\n")
+    graph = staged_repo / "WORKSPACE_GRAPH.md"
+    graph.write_text("Previous graph\n")
+    subprocess.run(["git", "add", settings, graph], check=True)
+    settings.write_text("")
+    (staged_repo / "package.json").write_text("unstaged")
+    (staged_repo / "later.py").touch()
+    (staged_repo / "bin/pnpm").write_text(
+        "#!/bin/sh\nset -eu\n"
+        'test "$1 $2 $3 $5" = "exec cz workspace-graph --source-snapshot"\n'
+        'cp "$6" sources.json\n'
+        'cp "$4/package.json" "$4/WORKSPACE_GRAPH.md"\n'
+        f"exit {int(fail)}\n"
+    )
+    result = CliRunner().invoke(app, ["pre-commit"])
+    assert result.exit_code == int(fail), result.output
+    sources = json.loads((staged_repo / "sources.json").read_text())
+    assert "package.json" in sources
+    assert "later.py" not in sources
+    expected = "Previous graph\n" if fail else _INSTALLATION["package.json"]
+    assert graph.read_text() == expected
+    assert subprocess.check_output(["git", "show", f":{graph.name}"], text=True) == expected
+    if fail:
+        assert not (staged_repo / "line_and_token_stats.md").exists()
+    else:
+        _assert_staged_report(staged_repo)

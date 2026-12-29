@@ -1,4 +1,4 @@
-"""Traverse Tree-sitter named nodes and read their source text."""
+"""Traverse Tree-sitter nodes and read their source text."""
 
 from __future__ import annotations
 
@@ -10,10 +10,11 @@ if TYPE_CHECKING:
     from tree_sitter import Node
 
 
-def walk_nodes(node: Node) -> Iterator[Node]:
+def walk_nodes(node: Node, *, named_only: bool = True, atomic: frozenset[str] = frozenset()) -> Iterator[Node]:
     yield node
-    for child in node.named_children:
-        yield from walk_nodes(child)
+    if node.type not in atomic:
+        for child in node.named_children if named_only else node.children:
+            yield from walk_nodes(child, named_only=named_only, atomic=atomic)
 
 
 def get_node_text(node: Node) -> str:

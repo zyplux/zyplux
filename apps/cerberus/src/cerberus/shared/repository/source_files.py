@@ -7,14 +7,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from cerberus.models import Repo
-from cerberus.shared.external_tools import subprocess_runner
+from cerberus.shared.repository.git_commands import GitHistoryUnavailableError, run_git
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-
-class GitHistoryUnavailableError(RuntimeError):
-    """Git history could not be read — git failed or is absent."""
 
 
 class Repository:
@@ -53,41 +49,21 @@ class Repository:
     def _list_git_paths(self) -> list[str] | None:
         """Existing tracked and untracked files using Git's standard exclusions."""
         try:
-            result = subprocess_runner.run([
-                "git",
-                "-C",
-                str(self.root),
-                "ls-files",
-                "--cached",
-                "--others",
-                "--exclude-standard",
-                "-z",
-            ])
-        except subprocess_runner.ToolNotFoundError:
+            listing = run_git(self.root, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+        except GitHistoryUnavailableError:
             return None
-        if result.returncode != 0:
-            return None
-        return sorted(path for path in result.stdout.split("\0") if path and (self.root / path).is_file())
-
-    def _git(self, args: list[str]) -> str:
-        try:
-            result = subprocess_runner.run(["git", "-C", str(self.root), *args])
-        except subprocess_runner.ToolNotFoundError as exc:
-            raise GitHistoryUnavailableError(str(exc)) from exc
-        if result.returncode != 0:
-            raise GitHistoryUnavailableError(result.stderr.strip() or f"git {args[0]} failed")
-        return result.stdout
+        return sorted(path for path in listing.split("\0") if path and (self.root / path).is_file())
 
     def file_at_ref(self, ref: str, path: str) -> str | None:
         return self._cached(("git", ref, path), lambda: self._read_revision(ref, path))
 
     def _read_revision(self, ref: str, path: str) -> str | None:
-        if not self._git(["ls-tree", "--name-only", ref, "--", path]).strip():
+        if not run_git(self.root, "ls-tree", "--name-only", ref, "--", path).strip():
             return None
-        return self._git(["show", f"{ref}:{path}"])
+        return run_git(self.root, "show", f"{ref}:{path}")
 
     def list_tags(self) -> list[str]:
-        return self._git(["for-each-ref", "--format=%(refname:lstrip=2)", "refs/tags"]).splitlines()
+        return run_git(self.root, "for-each-ref", "--format=%(refname:lstrip=2)", "refs/tags").splitlines()
 
     def _walk_files(self) -> list[str]:
         skip = {"node_modules", ".git", ".venv", "dist", ".output", "__pycache__"}

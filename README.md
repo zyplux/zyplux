@@ -14,10 +14,10 @@ Apps provide commands and actions; packages provide reusable libraries and confi
 
 | Package                                          | Registry | What it is                                                                       |
 | ------------------------------------------------ | -------- | -------------------------------------------------------------------------------- |
-| [zyplux-cerberus](apps/cerberus)                 | PyPI     | 🐺 Repository guard: source classification and quality/release checks |
+| [zyplux-cerberus](apps/cerberus)                 | PyPI     | 🐺 Repository guard: source classification, code metrics, quality and release checks |
 | [@zyplux/cz](apps/cz)                            | npm      | Repository helper CLI: PRs, maintenance, reports and file chunking                  |
 | [zyplux-airlock](apps/airlock) | PyPI | Release CLI: versions, changelogs and publication |
-| [zyplux-clipy](apps/clipy) | PyPI | Python CLI helpers: repository metrics and terminal tools |
+| [zyplux-clipy](apps/clipy) | PyPI | Terminal tools for process monitoring and just transcripts |
 | [totchef](apps/totchef)                          | PyPI     | 🧑‍🍳 Declarative machine setup: write a recipe, run one command                    |
 | [@zyplux/eslint-config](packages/eslint-config)  | npm      | Shared ESLint flat config and custom rules                                       |
 | [@zyplux/tsconfig](packages/tsconfig)            | npm      | Shared TypeScript presets                                                        |
@@ -26,7 +26,7 @@ Apps provide commands and actions; packages provide reusable libraries and confi
 | [setup-pm](apps/action-setup-pm) | GitHub | Cached pnpm and uv setup for dual workspaces |
 | [Airlock](apps/action-airlock) | GitHub | GitHub Actions entry point for the Airlock release CLI |
 
-Local app: [token-stats](apps/token_stats) compares Python tokenizers. Deprecated package: [zyplux-util](packages/util_py).
+Deprecated package: [zyplux-util](packages/util_py).
 
 Each app or package's README covers usage. Follow the [Airlock release workflow](apps/airlock/README.md) to prepare reviewed versions and automatically publish the targets in [airlock_targets.toml](airlock_targets.toml).
 
@@ -43,13 +43,13 @@ Dual workspace: pnpm (TS) + uv (Python), orchestrated by [just](https://github.c
 ```sh
 ./just install      # both workspaces
 ./just check        # full gate: install, knip, typecheck, lint, test, cerberus
-./just fingerprint  # prepare releases, workspace diagram and code statistics
+pnpm release:prepare  # prepare release metadata
 ```
 
 Run `just` for the full recipe list. This repo is the org's quality reference — it dogfoods every new strict check first (see [cerberus.toml](cerberus.toml)), and `just check` must pass clean.
 
+Lefthook installs during `pnpm install`. Cerberus generates `WORKSPACE_GRAPH.md` and `line_and_token_stats.md` from the Git index and stages them together after validation passes. Run `uv run cerberus stats` to preview the statistics without staging the report.
+
 ## Agent skills
 
 `./just u` and `./just ui` update the project skills alongside the workspace dependencies. `./just install-skills` restores the Wrangler deployment and Workers best practices versions recorded in `skills-lock.json`. Commit lockfile updates. The repository's Cerberus graph skill is version controlled.
-
-Lefthook installs during `pnpm install`. Commits regenerate `line_and_token_stats.md` from staged contents and stage only that report. A generation failure aborts the commit; ordinary `./just stats` measures working files.

@@ -13,7 +13,7 @@ from airlock.registries import fetch_package_publication
 from airlock.targets import build_release_target, parse_manifest, parse_package, parse_stable_version, resolve_repo_path
 
 from cerberus.models import Finding, Status
-from cerberus.shared.repository.source_files import GitHistoryUnavailableError
+from cerberus.shared.repository.git_commands import GitHistoryUnavailableError
 
 if TYPE_CHECKING:
     from airlock.contracts import ReleaseTarget, TargetSpec

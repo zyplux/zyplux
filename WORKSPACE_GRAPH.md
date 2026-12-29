@@ -18,26 +18,21 @@ flowchart LR
         ws_3["zyplux-cerberus"]
         ws_4["zyplux-clipy"]
         ws_5["cz"]
-        ws_6["token-stats"]
-        ws_7["totchef"]
-        ws_8["eslint-config"]
-        ws_9["spectra"]
-        ws_10["tsconfig"]
-        ws_11["util"]
+        ws_6["totchef"]
+        ws_7["eslint-config"]
+        ws_8["spectra"]
+        ws_9["tsconfig"]
+        ws_10["util"]
     end
     ws_3 ws_3__ws_2@--> ws_2
-    classDef ws_3_edges stroke:#b167e4,stroke-width:2px
+    classDef ws_3_edges stroke:#bf67e4,stroke-width:2px
     class ws_3__ws_2 ws_3_edges
-    ws_4 ws_4__ws_2@--> ws_2
-    ws_4 ws_4__ws_3@--> ws_3
-    classDef ws_4_edges stroke:#e467d3,stroke-width:2px
-    class ws_4__ws_2,ws_4__ws_3 ws_4_edges
-    ws_5 ws_5__ws_11@--> ws_11
-    classDef ws_5_edges stroke:#e4678f,stroke-width:2px
-    class ws_5__ws_11 ws_5_edges
-    ws_8 ws_8__ws_11@--> ws_11
-    classDef ws_8_edges stroke:#bce467,stroke-width:2px
-    class ws_8__ws_11 ws_8_edges
+    ws_5 ws_5__ws_10@--> ws_10
+    classDef ws_5_edges stroke:#e46774,stroke-width:2px
+    class ws_5__ws_10 ws_5_edges
+    ws_7 ws_7__ws_10@--> ws_10
+    classDef ws_7_edges stroke:#d8e467,stroke-width:2px
+    class ws_7__ws_10 ws_7_edges
     classDef foundation fill:#2b2b2b,stroke:#888,stroke-dasharray:5 5
 ```
 

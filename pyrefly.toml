@@ -7,7 +7,6 @@ project-includes = [
     "apps/clipy/src",
     "apps/action-setup-pm/src",
     "apps/totchef",
-    "apps/token_stats/src",
     "docs",
     "tests",
 ]
@@ -22,10 +21,8 @@ search-path = [
     "apps/cerberus/src",
     "apps/clipy/src",
     "apps/totchef/src",
-    "apps/token_stats/src",
     "tests/cerberus",
     "tests/clipy",
     "tests/totchef/project",
     "tests/totchef",
-    "tests/token_stats",
 ]

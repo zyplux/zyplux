@@ -6,9 +6,10 @@ import re
 from typing import TYPE_CHECKING
 
 from cerberus.models import CheckResult, Scope
-from cerberus.shared.syntax_parsers.shell_commands import get_shell_parser, list_command_args
+from cerberus.shared.syntax_parsers.shell_commands import list_command_args
 from cerberus.shared.syntax_parsers.source_parser import parse_typescript
 from cerberus.shared.syntax_parsers.tree_sitter_nodes import get_node_text, walk_nodes
+from cerberus.shared.syntax_parsers.tree_sitter_parsers import get_parser
 from cerberus.shared.syntax_parsers.typescript_syntax import string_literal
 from cerberus.shared.workspace_packages.npm_packages import parse_test_script
 
@@ -153,7 +154,7 @@ def _find_coverage(root: Node) -> tuple[Node | None, dict[str, Node], set[str]]:
 
 
 def _enables_coverage(script: str, *, configured: bool) -> bool:
-    root = get_shell_parser().parse(script.encode()).root_node
+    root = get_parser("bash").parse(script.encode()).root_node
     if root.has_error:
         return False
     command = next((child for child in root.named_children if child.type != "comment"), None)

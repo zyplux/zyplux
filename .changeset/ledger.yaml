@@ -55,6 +55,10 @@
   intents:
     - chilly-elephants-behave
     - pretty-trains-relate
+'@zyplux/cz@1.3.0':
+  dir: apps/cz
+  intents:
+    - wet-pears-end
 '@zyplux/eslint-config@0.12.10':
   dir: packages/eslint-config
   intents:
@@ -323,8 +327,11 @@ zyplux-cerberus@0.30.0:
 zyplux-cerberus@0.31.0:
   dir: apps/cerberus
   intents:
+    - calm-cooks-enjoy
     - dry-jeans-dream
+    - eager-rabbits-reply
     - funny-rabbits-brush
+    - silent-camels-collect
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:
@@ -365,10 +372,10 @@ zyplux-clipy@0.2.6:
   dir: apps/clipy
   intents:
     - quiet-lizards-draw
-zyplux-clipy@0.2.7:
+zyplux-clipy@1.0.0:
   dir: apps/clipy
   intents:
-    - funny-bears-yawn
+    - modern-pots-jam
 zyplux-config-to-kv@1.0.1:
   dir: apps/action-config-to-kv
   intents:

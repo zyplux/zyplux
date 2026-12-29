@@ -4,22 +4,31 @@
     "action-airlock-v2.2.11",
     "airlock-v2.2.11",
     "cerberus-v0.31.0",
-    "clipy-v0.2.7",
+    "clipy-v1.0.0",
+    "cz-v1.3.0",
     "setup-pm-v1.2.1",
     "totchef-v0.0.15"
   ],
   "intents": {
+    ".changeset/calm-cooks-enjoy.md": "---\n\"zyplux-cerberus\": minor\n---\n\nSet `pre_commit.stage_stats = true` to generate statistics from the validation checkout and stage the report after checks pass.\n",
     ".changeset/dry-jeans-dream.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun staged checks through cerberus pre-commit and derive full validation directly from CI.\n",
-    ".changeset/funny-bears-yawn.md": "---\n\"zyplux-clipy\": patch\n---\n\nReport stats failures on stderr with a consistent exit status for CLI and in-process callers.\n",
+    ".changeset/eager-rabbits-reply.md": "---\n\"zyplux-cerberus\": minor\n---\n\nSet `pre_commit.stage_workspace_graph = true` to generate and stage `WORKSPACE_GRAPH.md` on successful validation. Requires @zyplux/cz 1.3.0 or later.\n",
     ".changeset/funny-rabbits-brush.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun individual bites through the Python API and check test helpers and type-only imports against public package interfaces.\n",
     ".changeset/happy-roses-shout.md": "---\n\"zyplux-airlock\": patch\n---\n\nReport release errors consistently from the Typer app and allow callers to control polling delays per invocation.\n",
+    ".changeset/modern-pots-jam.md": "---\n\"zyplux-clipy\": major\n---\n\nMove repository metrics to Cerberus. Install zyplux-cerberus 0.31.0 or later and replace `clipy stats` with `cerberus stats`. The `ctop` and `justpty` commands are unchanged.\n",
+    ".changeset/silent-camels-collect.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.\n",
     ".changeset/silent-rabbits-listen.md": "---\n\"zyplux-setup-pm\": patch\n---\n\nExpose the setup planner as a public Python module.\n",
-    ".changeset/soft-boxes-speak.md": "---\n\"totchef\": patch\n---\n\nRefresh cook discovery on every listing and expose recipe types to Python callers.\n"
+    ".changeset/soft-boxes-speak.md": "---\n\"totchef\": patch\n---\n\nRefresh cook discovery on every listing and expose recipe types to Python callers.\n",
+    ".changeset/wet-pears-end.md": "---\n\"@zyplux/cz\": minor\n---\n\nUse `cz workspace-graph --source-snapshot FILE` to generate a dependency graph from Cerberus classifications in a directory without Git metadata.\n"
   },
   "files": {
     ".changeset/ledger.yaml": {
       "before": {},
       "after": {
+        "@zyplux/cz@1.3.0": {
+          "dir": "apps/cz",
+          "intents": ["wet-pears-end"]
+        },
         "totchef@0.0.15": {
           "dir": "apps/totchef",
           "intents": ["soft-boxes-speak"]
@@ -30,11 +39,17 @@
         },
         "zyplux-cerberus@0.31.0": {
           "dir": "apps/cerberus",
-          "intents": ["dry-jeans-dream", "funny-rabbits-brush"]
+          "intents": [
+            "calm-cooks-enjoy",
+            "dry-jeans-dream",
+            "eager-rabbits-reply",
+            "funny-rabbits-brush",
+            "silent-camels-collect"
+          ]
         },
-        "zyplux-clipy@0.2.7": {
+        "zyplux-clipy@1.0.0": {
           "dir": "apps/clipy",
-          "intents": ["funny-bears-yawn"]
+          "intents": ["modern-pots-jam"]
         },
         "zyplux-setup-pm@1.2.1": {
           "dir": "apps/action-setup-pm",
@@ -104,7 +119,7 @@
     "apps/cerberus/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.31.0": "## 0.31.0\n\n### Minor Changes\n\n- Run staged checks through cerberus pre-commit and derive full validation directly from CI.\n\n- Run individual bites through the Python API and check test helpers and type-only imports against public package interfaces.\n\n"
+        "## 0.31.0": "## 0.31.0\n\n### Minor Changes\n\n- Set `pre_commit.stage_stats = true` to generate statistics from the validation checkout and stage the report after checks pass.\n\n- Run staged checks through cerberus pre-commit and derive full validation directly from CI.\n\n- Set `pre_commit.stage_workspace_graph = true` to generate and stage `WORKSPACE_GRAPH.md` on successful validation. Requires @zyplux/cz 1.3.0 or later.\n\n- Run individual bites through the Python API and check test helpers and type-only imports against public package interfaces.\n\n- Run `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.\n\n"
       },
       "created": false
     },
@@ -133,7 +148,7 @@
     "apps/clipy/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.2.7": "## 0.2.7\n\n### Patch Changes\n\n- Report stats failures on stderr with a consistent exit status for CLI and in-process callers.\n\n"
+        "## 1.0.0": "## 1.0.0\n\n### Major Changes\n\n- Move repository metrics to Cerberus. Install zyplux-cerberus 0.31.0 or later and replace `clipy stats` with `cerberus stats`. The `ctop` and `justpty` commands are unchanged.\n\n"
       },
       "created": false
     },
@@ -142,7 +157,7 @@
         "version": "0.2.6"
       },
       "after": {
-        "version": "0.2.7"
+        "version": "1.0.0"
       },
       "created": false
     },
@@ -154,8 +169,24 @@
       },
       "after": {
         "project": {
-          "version": "0.2.7"
+          "version": "1.0.0"
         }
+      },
+      "created": false
+    },
+    "apps/cz/CHANGELOG.md": {
+      "before": {},
+      "after": {
+        "## 1.3.0": "## 1.3.0\n\n### Minor Changes\n\n- Use `cz workspace-graph --source-snapshot FILE` to generate a dependency graph from Cerberus classifications in a directory without Git metadata.\n\n"
+      },
+      "created": false
+    },
+    "apps/cz/package.json": {
+      "before": {
+        "version": "1.2.0"
+      },
+      "after": {
+        "version": "1.3.0"
       },
       "created": false
     },

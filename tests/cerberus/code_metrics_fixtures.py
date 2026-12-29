@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 import tiktoken
-from clipy.cli import app
+from cerberus.cli import app
 from tiktoken import Encoding
 from typer.testing import CliRunner
 
@@ -26,8 +26,10 @@ class ReportRepo:
         destination.write_text(content)
         return destination
 
-    def git(self, *args: str) -> str:
-        return subprocess.run(["git", *args], cwd=self.root, check=True, text=True, capture_output=True).stdout
+    def git(self, *args: str, stdin: str | None = None) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=self.root, input=stdin, check=True, text=True, capture_output=True
+        ).stdout
 
     def stage(self) -> None:
         self.git("add", "--all")

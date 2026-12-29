@@ -1,10 +1,10 @@
 # zyplux-clipy
 
-## 0.2.7
+## 1.0.0
 
-### Patch Changes
+### Major Changes
 
-- Report stats failures on stderr with a consistent exit status for CLI and in-process callers.
+- Move repository metrics to Cerberus. Install zyplux-cerberus 0.31.0 or later and replace `clipy stats` with `cerberus stats`. The `ctop` and `justpty` commands are unchanged.
 
 ## 0.2.6
 

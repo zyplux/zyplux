@@ -16,9 +16,11 @@ CI uses one unquoted canonical command with literal arguments per `run` step. Py
 
 The `pre_commit` bite requires pnpm workspaces to install Lefthook through the catalog and the root `prepare` script (`test ! -e .git || lefthook install`). Define piped pre-commit jobs in `lefthook.yml`. Keep Git’s default hook directory and let Lefthook own the pre-commit hook. Cerberus checks the Git settings of the checkout where it runs.
 
-Start the piped jobs with `uv run --no-sync cerberus pre-commit`. Cerberus checks a temporary copy of the staged files in an isolated Git repository. By default it selects formatting and lint checks by file type. Repositories may follow this job with local tasks such as updating statistics.
+Start the piped jobs with `uv run --no-sync cerberus pre-commit`. By default Cerberus runs formatting and lint checks by file type on a temporary copy of the staged files. It reuses installed tools and skips cloning the repository.
 
-Set `pre_commit.matches_ci = true` in `cerberus.toml` to run every validation command from the staged CI job in order. Use a single Lefthook job and one unconditional command per CI step after shared setup. Full validation preserves local release tags and installs dependencies offline from the staged lockfiles, with pnpm lifecycle scripts disabled. Keep dependencies installed, `origin/main` available for package script comparison and any required GitHub credentials available locally. Only run hooks in trusted checkouts. The staged workflow can execute local commands.
+Set `pre_commit.matches_ci = true` in `cerberus.toml` to run every validation command from the staged CI job in order. Use a single Lefthook job and one unconditional command per CI step after shared setup. Full validation gives the staged files an independent Git index, local release tags and the original remote. It installs dependencies offline from the staged lockfiles with pnpm lifecycle scripts disabled. Keep dependencies cached and any required GitHub credentials available locally.
+
+Run hooks only in trusted checkouts. The staged workflow and the package scripts it calls execute locally.
 
 Tooling-only repositories carry a Python tooling manifest and run Rumdl for Markdown. Prettier is required only when TypeScript source is present.
 
@@ -29,6 +31,19 @@ The bump bite reads local Git tags by default. Keep the checkout's tags and targ
 Dependency freshness and tool-pin freshness share Airlock's registry client for npm, PyPI and GHCR. Tool-pin lookups select stable npm versions within the `latest` release line that satisfy the configured minimum release age. Lookup failures produce error findings.
 
 Named target tables derive their tag prefix as `<name>-v`; optional `release_tag` overrides the base name. Package names come from the referenced manifest, with optional `package_name` overrides. JSON and TOML manifests default to npm and PyPI publication respectively. Action targets use `kind = "action"` in the checked-out repository. Action fingerprints cover their manifest directory by default; `includes` selects other source paths. The version baseline uses full stable versions matching the target's tag prefix.
+
+## Repository reports
+
+Enable either report in `cerberus.toml`. Both are off by default.
+
+- `pre_commit.stage_workspace_graph = true` generates `WORKSPACE_GRAPH.md` with the locally installed `@zyplux/cz` 1.3.0 or later.
+- `pre_commit.stage_stats = true` generates `line_and_token_stats.md`, including the updated graph when enabled.
+
+Both reports use the staged checkout. Fast mode generates them after validation. Full CI mode generates them first because CI commands can rewrite files. Cerberus stages the reports together only after all checks pass.
+
+`uv run cerberus stats [PATH] [--out FILE] [--title TITLE]` writes line, syntax tree and token counts to `line_and_token_stats.md` in the selected directory. The source oracle groups code into production, infrastructure and tests.
+
+The report measures the full Git index, including unchanged files, using the staged `cerberus.toml`. Unstaged edits and untracked files do not affect the counts. Symbolic links, lockfiles, binary files and the report itself are excluded from totals. The command leaves the index unchanged. The first run may download the `o200k_base` tokenizer data.
 
 ## Lint a repo
 

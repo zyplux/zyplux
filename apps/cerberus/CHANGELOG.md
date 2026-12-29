@@ -4,9 +4,15 @@
 
 ### Minor Changes
 
+- Set `pre_commit.stage_stats = true` to generate statistics from the validation checkout and stage the report after checks pass.
+
 - Run staged checks through cerberus pre-commit and derive full validation directly from CI.
 
+- Set `pre_commit.stage_workspace_graph = true` to generate and stage `WORKSPACE_GRAPH.md` on successful validation. Requires @zyplux/cz 1.3.0 or later.
+
 - Run individual bites through the Python API and check test helpers and type-only imports against public package interfaces.
+
+- Run `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.
 
 ## 0.30.0
 

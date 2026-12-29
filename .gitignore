@@ -18,8 +18,6 @@ __pycache__/
 coverage.json
 htmlcov/
 
-reference_clones/
-
 # cerberus's persisted oversized-report output (fallow bite, over the inline cap)
 .reports/
 

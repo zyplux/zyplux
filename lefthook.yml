@@ -3,5 +3,3 @@ pre-commit:
   jobs:
     - name: validate-staged-files
       run: uv run --no-sync cerberus pre-commit
-    - name: stats
-      run: uv run clipy stats --staged && git add -- line_and_token_stats.md

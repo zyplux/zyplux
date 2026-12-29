@@ -35,12 +35,12 @@ hash = "sha256:v3:abe98e2e5087d71a130fbe6e536328d41d345b414d1f10cab579037b45e033
 
 [cz]
 manifest = "apps/cz/package.json"
-hash = "sha256:v3:9201dcbce934ebf90310cee0ad01c91bc96a90e78acca20eb34619b0f9e31dd5"
+hash = "sha256:v3:afdf749727719ac7734713d22483730d17257b608b750dbcf093b7f752d3a0b0"
 depends_on = ["util"]
 
 [cerberus]
 manifest = "apps/cerberus/pyproject.toml"
-hash = "sha256:v3:2bc26a9ccb2b9e94975ff4ab6a1f680e68d471f525bcd32ea957f05dfa809d71"
+hash = "sha256:v3:bfb68b6aaf700562b9b60cba737f45ff61d0514329c2a8d3f552a0436327cf07"
 depends_on = ["airlock"]
 
 [totchef]
@@ -49,5 +49,4 @@ hash = "sha256:v3:a5ab46232905a48157470b0854086c6c51d5c7a8adc5ee76a97f7213e882b8
 
 [clipy]
 manifest = "apps/clipy/pyproject.toml"
-hash = "sha256:v3:7a6778270b0344339cdff104f2f7ad8f55c093f315f67ee4058e5b926b67b1ed"
-depends_on = ["airlock", "cerberus"]
+hash = "sha256:v3:b94fcc264d690768491d7942d3f338ab7edd00bfdfaeaad2809af7e4867970b2"

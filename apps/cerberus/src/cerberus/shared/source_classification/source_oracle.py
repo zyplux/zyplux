@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import json
+from dataclasses import asdict, dataclass
 from enum import StrEnum
 from itertools import pairwise
 from pathlib import PurePosixPath
@@ -76,6 +77,9 @@ class SourceOracle:
             and not any(target.full_match(pattern) for pattern in self.test_exempt_files)
         )
         return SourceClassification(kind, root, is_test, needs_tests)
+
+    def serialize_classifications(self, paths: list[str]) -> str:
+        return json.dumps({path: asdict(self.classify(path)) for path in paths}, separators=(",", ":"))
 
     def is_test_file(self, path: str) -> bool:
         return self.classify(path).is_test

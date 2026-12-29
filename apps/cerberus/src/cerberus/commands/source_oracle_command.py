@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
 
@@ -24,8 +22,7 @@ def classify_sources(
         root = find_root(path)
         ctx = context.local_context(config.load(repo_root=root), root)
         repo = ctx.repos()[0]
-        classifications = {path: asdict(ctx.config.source_oracle.classify(path)) for path in ctx.paths(repo)}
-        typer.echo(json.dumps(classifications, separators=(",", ":")))
+        typer.echo(ctx.config.source_oracle.serialize_classifications(ctx.paths(repo)))
     except RELEASE_ERRORS as exc:
         err.print(str(exc), markup=False)
         raise typer.Exit(code=1) from exc

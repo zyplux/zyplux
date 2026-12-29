@@ -4,13 +4,10 @@ from __future__ import annotations
 
 import json
 import shlex
-from functools import cache
 from typing import TYPE_CHECKING
 
-import tree_sitter_bash
-from tree_sitter import Language, Parser
-
 from cerberus.shared.syntax_parsers.tree_sitter_nodes import get_node_text, walk_nodes
+from cerberus.shared.syntax_parsers.tree_sitter_parsers import get_parser
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -33,11 +30,6 @@ def strip_comment_lines(script: str) -> str:
     return "\n".join(line for line in script.splitlines() if not line.lstrip().startswith("#"))
 
 
-@cache
-def get_shell_parser() -> Parser:
-    return Parser(Language(tree_sitter_bash.language()))
-
-
 def list_command_args(command: Node) -> tuple[str, ...]:
     words = [*command.children_by_field_name("name"), *command.children_by_field_name("argument")]
     try:
@@ -47,7 +39,7 @@ def list_command_args(command: Node) -> tuple[str, ...]:
 
 
 def parse_single_command(script: str) -> tuple[str, ...]:
-    root = get_shell_parser().parse(script.encode()).root_node
+    root = get_parser("bash").parse(script.encode()).root_node
     statements = [child for child in root.named_children if child.type != "comment"]
     if root.has_error or len(statements) != 1 or statements[0].type != "command":
         return ()
@@ -134,7 +126,7 @@ def _list_empty_pytest_commands(node: Node) -> Iterator[tuple[str, ...]]:
 
 def list_required_commands(script: str, manifests: frozenset[str]) -> list[tuple[str, ...]]:
     source = "\n".join(line.removeprefix("@") for line in script.splitlines())
-    root = get_shell_parser().parse(source.encode()).root_node
+    root = get_parser("bash").parse(source.encode()).root_node
     if root.has_error:
         return []
     return [args for args in _list_commands(root, manifests) if args]
@@ -177,7 +169,7 @@ def expand_pnpm_command(
             if name in ancestors:
                 return
             source = f"{scripts[name]} {shlex.join(args)}"
-            root = get_shell_parser().parse(source.encode()).root_node
+            root = get_parser("bash").parse(source.encode()).root_node
             if root.has_error:
                 return
             for child in _list_and_commands(root):
@@ -189,5 +181,5 @@ def expand_pnpm_command(
 
 def list_shell_commands(script: str) -> list[tuple[str, ...]]:
     source = "\n".join(line.lstrip("@-") for line in script.splitlines())
-    root = get_shell_parser().parse(source.encode()).root_node
+    root = get_parser("bash").parse(source.encode()).root_node
     return [args for node in walk_nodes(root) if node.type == "command" and (args := list_command_args(node))]

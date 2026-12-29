@@ -14,6 +14,7 @@ from cerberus.commands.lint_command import lint
 from cerberus.commands.list_checks_command import list_checks
 from cerberus.commands.pre_commit_command import check_staged_files
 from cerberus.commands.source_oracle_command import classify_sources
+from cerberus.commands.stats_command import stats
 from cerberus.commands.version_command import version
 
 
@@ -43,6 +44,7 @@ app.command(name="pre-commit")(check_staged_files)
 app.command()(version)
 app.command(name="list")(list_checks)
 app.command()(graph)
+app.command()(stats)
 app.command(name="source-oracle")(classify_sources)
 app.command(name="graph-explain")(graph_explain)
 app.command(name="graph-query")(graph_query)

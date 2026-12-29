@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import cache
 
-import tree_sitter_python as tspython
-import tree_sitter_typescript as tstypescript
-from tree_sitter import Language, Node, Parser, Query, QueryCursor, Tree
+from tree_sitter import Node, Query, QueryCursor, Tree
+
+from cerberus.shared.syntax_parsers.tree_sitter_parsers import get_language, get_parser
 
 _PY_SYMBOL_QUERY_SOURCE = """
 (module (function_definition name: (identifier) @function.name))
@@ -37,70 +37,9 @@ _TS_IMPORT_QUERY_SOURCE = """
 """
 
 
-# Every tree-sitter Language/Parser/Query below is built lazily and cached on
-# first use, not at import time: constructing all six eagerly costs ~28ms
-# regardless of whether the caller ever parses a single file (`graph-explain`/
-# `graph-query` import this module transitively but never call `extract()`),
-# and eagerly building the TS/TSX grammars also wastes time on a repo that
-# only has Python.
 @cache
-def _py_language() -> Language:
-    return Language(tspython.language())
-
-
-@cache
-def _ts_language() -> Language:
-    return Language(tstypescript.language_typescript())
-
-
-@cache
-def _tsx_language() -> Language:
-    return Language(tstypescript.language_tsx())
-
-
-@cache
-def _py_parser() -> Parser:
-    return Parser(_py_language())
-
-
-@cache
-def _ts_parser() -> Parser:
-    return Parser(_ts_language())
-
-
-@cache
-def _tsx_parser() -> Parser:
-    return Parser(_tsx_language())
-
-
-@cache
-def _py_symbol_query() -> Query:
-    return Query(_py_language(), _PY_SYMBOL_QUERY_SOURCE)
-
-
-@cache
-def _py_import_query() -> Query:
-    return Query(_py_language(), _PY_IMPORT_QUERY_SOURCE)
-
-
-@cache
-def _ts_symbol_query() -> Query:
-    return Query(_ts_language(), _TS_SYMBOL_QUERY_SOURCE)
-
-
-@cache
-def _tsx_symbol_query() -> Query:
-    return Query(_tsx_language(), _TS_SYMBOL_QUERY_SOURCE)
-
-
-@cache
-def _ts_import_query() -> Query:
-    return Query(_ts_language(), _TS_IMPORT_QUERY_SOURCE)
-
-
-@cache
-def _tsx_import_query() -> Query:
-    return Query(_tsx_language(), _TS_IMPORT_QUERY_SOURCE)
+def get_query(language: str, query: str) -> Query:
+    return Query(get_language(language), query)
 
 
 @dataclass(frozen=True)
@@ -138,7 +77,7 @@ def _symbols_from_captures(captures: dict[str, list[Node]], source: bytes) -> tu
 
 
 def _python_symbols(root: Node, source: bytes) -> tuple[Symbol, ...]:
-    captures = QueryCursor(_py_symbol_query()).captures(root)
+    captures = QueryCursor(get_query("python", _PY_SYMBOL_QUERY_SOURCE)).captures(root)
     return _symbols_from_captures(captures, source)
 
 
@@ -197,7 +136,7 @@ def _statement_refs(node: Node, source: bytes) -> list[PyImportRef]:
 
 
 def _python_import_refs(root: Node, source: bytes) -> tuple[PyImportRef, ...]:
-    captures = QueryCursor(_py_import_query()).captures(root)
+    captures = QueryCursor(get_query("python", _PY_IMPORT_QUERY_SOURCE)).captures(root)
     refs: list[PyImportRef] = []
     for stmt in captures.get("stmt", []):
         refs.extend(_statement_refs(stmt, source))
@@ -209,12 +148,16 @@ def _ts_specifiers(root: Node, source: bytes, query: Query) -> tuple[str, ...]:
     return tuple(_text(node, source) for node in captures.get("source", []))
 
 
+def get_typescript_grammar(path: str) -> str:
+    return "tsx" if path.endswith((".tsx", ".jsx")) else "typescript"
+
+
 def parse_typescript(path: str, content: str) -> Tree:
-    return (_tsx_parser() if path.endswith((".tsx", ".jsx")) else _ts_parser()).parse(content.encode("utf-8"))
+    return get_parser(get_typescript_grammar(path)).parse(content.encode("utf-8"))
 
 
 def parse_python(content: str) -> Tree:
-    return _py_parser().parse(content.encode("utf-8"))
+    return get_parser("python").parse(content.encode("utf-8"))
 
 
 def extract(path: str, content: str) -> Extracted:
@@ -225,16 +168,10 @@ def extract(path: str, content: str) -> Extracted:
             symbols=_python_symbols(tree.root_node, source),
             py_imports=_python_import_refs(tree.root_node, source),
         )
-    if path.endswith((".tsx", ".jsx")):
-        tree = _tsx_parser().parse(source)
-        captures = QueryCursor(_tsx_symbol_query()).captures(tree.root_node)
-        return Extracted(
-            symbols=_symbols_from_captures(captures, source),
-            ts_specifiers=_ts_specifiers(tree.root_node, source, _tsx_import_query()),
-        )
-    tree = _ts_parser().parse(source)
-    captures = QueryCursor(_ts_symbol_query()).captures(tree.root_node)
+    language = get_typescript_grammar(path)
+    tree = get_parser(language).parse(source)
+    captures = QueryCursor(get_query(language, _TS_SYMBOL_QUERY_SOURCE)).captures(tree.root_node)
     return Extracted(
         symbols=_symbols_from_captures(captures, source),
-        ts_specifiers=_ts_specifiers(tree.root_node, source, _ts_import_query()),
+        ts_specifiers=_ts_specifiers(tree.root_node, source, get_query(language, _TS_IMPORT_QUERY_SOURCE)),
     )
