@@ -8,12 +8,12 @@ from time import monotonic
 from typing import TYPE_CHECKING
 
 from cerberus.models import CheckResult
-from cerberus.shared.source_languages import has_source
+from cerberus.shared.source_classification.source_languages import has_source
 
 if TYPE_CHECKING:
     from cerberus.bites import registry
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 logger = logging.getLogger(__name__)
 

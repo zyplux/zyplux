@@ -9,12 +9,12 @@ import yaml
 from airlock.targets import parse_manifest
 
 from cerberus.models import CheckResult, Scope
-from cerberus.shared.source_languages import has_source
-from cerberus.shared.workspaces import workspace_members
+from cerberus.shared.source_classification.source_languages import has_source
+from cerberus.shared.workspace_packages import workspace_members
 
 if TYPE_CHECKING:
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "knip"
 SUMMARY = (

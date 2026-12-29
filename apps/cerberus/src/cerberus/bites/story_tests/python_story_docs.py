@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from cerberus.models import CheckResult, Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 _CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 _APOSTROPHE = re.compile(r"'")

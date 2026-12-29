@@ -9,7 +9,7 @@ from cerberus.models import CheckResult, Scope
 
 if TYPE_CHECKING:
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "release_surface_version_bump"
 SUMMARY = "a published target's version is bumped by exactly one step whenever its release contents change"

@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 
 from cerberus.bites.parsers import justfile_parser
 from cerberus.models import CheckResult, Repo, Scope
-from cerberus.shared.source_languages import can_run_command, has_source
-from cerberus.shared.syntax.shell_commands import (
+from cerberus.shared.source_classification.source_languages import can_run_command, has_source
+from cerberus.shared.syntax_parsers.shell_commands import (
     expand_pnpm_command,
     is_full_cerberus_command,
     list_required_commands,
@@ -23,8 +23,8 @@ from cerberus.shared.syntax.shell_commands import (
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from cerberus.shared.config import Config
-    from cerberus.shared.context import Context
+    from cerberus.shared.cerberus_config.config import Config
+    from cerberus.shared.repository.context import Context
 
 ID = "justfile"
 SUMMARY = (

@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from cerberus.bites.story_tests.story_source_discovery import PY_TEST, has_story_marker
-from cerberus.shared.syntax.toml_tables import parse_toml
-from cerberus.shared.workspaces.workspace_members import member_dirs
+from cerberus.shared.syntax_parsers.toml_tables import parse_toml
+from cerberus.shared.workspace_packages.workspace_members import member_dirs
 
 if TYPE_CHECKING:
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 
 def load_package_manifest(repo: Repo, ctx: Context, package: str) -> dict[str, Any]:

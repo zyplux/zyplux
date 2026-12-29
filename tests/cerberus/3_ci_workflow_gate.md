@@ -10,6 +10,10 @@
 
 ### 3.1.4 passes when the workflow lives at the yaml extension
 
+### 3.1.5 an empty ci yml cannot be masked by ci yaml
+
+The pull request gate and the validation sequence must check the same file. With an empty `ci.yml` alongside a valid `ci.yaml`, the gate must report the empty file.
+
 ## 3.2 requiring a job that satisfies the ci status check
 
 ### 3.2.1 fails without a job named ci

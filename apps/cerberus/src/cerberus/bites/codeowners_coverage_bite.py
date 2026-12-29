@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "codeowners_coverage"
 SUMMARY = "CODEOWNERS present and covers /.github/"

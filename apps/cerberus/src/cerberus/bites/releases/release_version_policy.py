@@ -13,14 +13,14 @@ from airlock.registries import fetch_package_publication
 from airlock.targets import build_release_target, parse_manifest, parse_package, parse_stable_version, resolve_repo_path
 
 from cerberus.models import Finding, Status
-from cerberus.shared.source_files import GitHistoryUnavailableError
+from cerberus.shared.repository.source_files import GitHistoryUnavailableError
 
 if TYPE_CHECKING:
     from airlock.contracts import ReleaseTarget, TargetSpec
     from semantic_version import Version
 
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 
 @dataclass(frozen=True)

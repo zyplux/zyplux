@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from cerberus.models import CheckResult, Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 _INIT_PY_SUFFIX = "/__init__.py"
 _MIN_PATH_SEGMENTS = 2  # a package-relative match needs at least "<name>/<file>"

@@ -8,11 +8,12 @@ from typing import TYPE_CHECKING, Any
 import yaml
 
 from cerberus.models import CheckResult, Repo, Scope
-from cerberus.shared import workflow_steps
-from cerberus.shared.syntax.shell_commands import strip_comment_lines
+from cerberus.shared.github_actions import workflow_steps
+from cerberus.shared.github_actions.workflow_files import load_workflow_files
+from cerberus.shared.syntax_parsers.shell_commands import strip_comment_lines
 
 if TYPE_CHECKING:
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "workflow_toolchain_only"
 SUMMARY = "workflows use shared package-manager setup and install no extra tools"
@@ -74,14 +75,14 @@ def _scan_workflow(name: str, content: str, allowed: set[str], res: CheckResult)
 
 def run(repo: Repo, ctx: Context) -> CheckResult:
     res = CheckResult(ID, repo.name)
-    workflows = ctx.workflows(repo)
+    workflows = load_workflow_files(ctx.source)
     if not workflows:
         res.skip("no workflow files to scan")
         return res
 
     allowed = set(ctx.config.allowed_setup_actions)
-    for name, content in sorted(workflows.items()):
-        _scan_workflow(name, content, allowed, res)
+    for path, content in workflows.items():
+        _scan_workflow(path.name, content, allowed, res)
 
     if not res.problems:
         res.ok("workflows install no extra tools")

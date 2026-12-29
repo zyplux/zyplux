@@ -12,7 +12,7 @@ from cerberus.models import CheckResult, Scope
 
 if TYPE_CHECKING:
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "release_readiness"
 SUMMARY = "release notes, tracking versions and content fingerprints are ready for publication"

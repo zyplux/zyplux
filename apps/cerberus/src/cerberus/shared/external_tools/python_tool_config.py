@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from cerberus.shared.syntax.toml_tables import parse_toml
+from cerberus.shared.syntax_parsers.toml_tables import parse_toml
 
 if TYPE_CHECKING:
     from cerberus.models import CheckResult, Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 PYPROJECT = "pyproject.toml"
 

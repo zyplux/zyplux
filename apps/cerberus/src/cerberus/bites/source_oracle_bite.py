@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "source_oracle"
 SUMMARY = "source categories are unambiguous and follow their configured nesting rules"

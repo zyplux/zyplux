@@ -11,14 +11,14 @@ from typing import TYPE_CHECKING, Any
 import yaml
 
 from cerberus.models import CheckResult, Scope
-from cerberus.shared import pnpm_policy, subprocess_runner
-from cerberus.shared.workspaces import workspace_members
+from cerberus.shared.external_tools import pnpm_policy, subprocess_runner
+from cerberus.shared.workspace_packages import workspace_members
 
 if TYPE_CHECKING:
     import subprocess
 
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "fallow"
 SUMMARY = "fallow finds no unused code, circular imports, or functions above its complexity thresholds"

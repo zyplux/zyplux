@@ -6,19 +6,19 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from cerberus.models import Scope
-from cerberus.shared.syntax.source_parser import parse_typescript
-from cerberus.shared.syntax.tree_sitter_nodes import get_node_text
-from cerberus.shared.syntax.typescript_syntax import string_literal
-from cerberus.shared.workspaces.npm_package_exports import build_export_map, list_targets
-from cerberus.shared.workspaces.npm_packages import is_library
-from cerberus.shared.workspaces.workspace_checks import run_package_policy
+from cerberus.shared.syntax_parsers.source_parser import parse_typescript
+from cerberus.shared.syntax_parsers.tree_sitter_nodes import get_node_text
+from cerberus.shared.syntax_parsers.typescript_syntax import string_literal
+from cerberus.shared.workspace_packages.npm_package_exports import build_export_map, list_targets
+from cerberus.shared.workspace_packages.npm_packages import is_library
+from cerberus.shared.workspace_packages.workspace_checks import run_package_policy
 
 if TYPE_CHECKING:
     from tree_sitter import Node
 
     from cerberus.models import CheckResult, Repo
-    from cerberus.shared.context import Context
-    from cerberus.shared.workspaces.npm_packages import PackageInfo
+    from cerberus.shared.repository.context import Context
+    from cerberus.shared.workspace_packages.npm_packages import PackageInfo
 
 ID = "explicit_module_side_effects"
 SUMMARY = "Libraries declare side effects and preserve modules that execute registration or initialization"

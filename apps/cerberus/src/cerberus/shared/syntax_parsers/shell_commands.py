@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import tree_sitter_bash
 from tree_sitter import Language, Parser
 
-from cerberus.shared.syntax.tree_sitter_nodes import get_node_text, walk_nodes
+from cerberus.shared.syntax_parsers.tree_sitter_nodes import get_node_text, walk_nodes
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

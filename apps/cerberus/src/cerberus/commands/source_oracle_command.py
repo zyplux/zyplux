@@ -12,7 +12,8 @@ from airlock.errors import RELEASE_ERRORS
 from airlock.proc import find_root
 
 from cerberus.commands.presentation.console import err
-from cerberus.shared import config, context
+from cerberus.shared.cerberus_config import config
+from cerberus.shared.repository import context
 
 
 def classify_sources(

@@ -1,4 +1,4 @@
-"""Read checkout files, workflows and historical Git revisions for bites."""
+"""Read and write checkout files and retrieve Git history."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from cerberus.models import Repo
-from cerberus.shared import subprocess_runner
+from cerberus.shared.external_tools import subprocess_runner
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -102,20 +102,13 @@ class Repository:
         (self.root / path).write_text(content)
         self._cache["file", path] = content
         self._cache.pop("paths", None)
-        self._cache.pop("workflows", None)
+        self._cache.pop(("directory", Path(path).parent), None)
 
-    def workflows(self) -> dict[str, str]:
-        return self._cached("workflows", self._read_workflows)
+    def list_directory_files(self, directory: Path) -> list[Path]:
+        def list_files() -> list[Path]:
+            folder = self.root / directory
+            if not folder.is_dir():
+                return []
+            return sorted(directory / entry.name for entry in folder.iterdir() if entry.is_file())
 
-    def _read_workflows(self) -> dict[str, str]:
-        workflow_dir = self.root / ".github" / "workflows"
-        if not workflow_dir.is_dir():
-            return {}
-        out: dict[str, str] = {}
-        for entry in sorted(workflow_dir.iterdir()):
-            if entry.is_file() and entry.suffix in {".yml", ".yaml"}:
-                try:
-                    out[entry.name] = entry.read_text()
-                except OSError:
-                    continue
-        return out
+        return self._cached(("directory", directory), list_files)

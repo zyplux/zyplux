@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from cerberus.shared.syntax.shell_commands import strip_comment_lines
+from cerberus.shared.syntax_parsers.shell_commands import strip_comment_lines
 
 
 def job_steps(doc: object) -> list[dict[str, Any]]:

@@ -6,12 +6,12 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from cerberus.models import CheckResult, Repo, Scope
-from cerberus.shared import python_tool_config, subprocess_runner
-from cerberus.shared.source_languages import has_source
-from cerberus.shared.syntax.toml_tables import parse_toml
+from cerberus.shared.external_tools import python_tool_config, subprocess_runner
+from cerberus.shared.source_classification.source_languages import has_source
+from cerberus.shared.syntax_parsers.toml_tables import parse_toml
 
 if TYPE_CHECKING:
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "ruff"
 SUMMARY = 'ruff runs standalone in preview with `select = ["ALL"]`; relaxations stay within the sanctioned set'

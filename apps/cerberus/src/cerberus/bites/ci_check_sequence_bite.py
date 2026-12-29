@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from cerberus.models import CheckResult, Repo, Scope
-from cerberus.shared.ci_workflow import (
+from cerberus.shared.github_actions.ci_workflow import (
     CiWorkflowError,
     InvalidWorkflowYamlError,
     find_ci_job,
@@ -13,11 +13,11 @@ from cerberus.shared.ci_workflow import (
     load_ci_workflow,
     parse_step_command,
 )
-from cerberus.shared.source_languages import can_run_command
-from cerberus.shared.syntax.shell_commands import expand_pnpm_command, matches_tool_command, read_pnpm_scripts
+from cerberus.shared.source_classification.source_languages import can_run_command
+from cerberus.shared.syntax_parsers.shell_commands import expand_pnpm_command, matches_tool_command, read_pnpm_scripts
 
 if TYPE_CHECKING:
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "ci_check_sequence"
 SUMMARY = "ci.yml skips draft PRs and uses shared setup before the canonical check sequence"
@@ -102,7 +102,7 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
         return res
 
     try:
-        doc = load_ci_workflow(repo, ctx)
+        doc = load_ci_workflow(ctx.source)
         job = _find_guarded_job(doc, res)
         if job is None:
             return res

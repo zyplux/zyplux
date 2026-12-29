@@ -28,6 +28,14 @@
 
 ### 4.3.1 skips repos with no workflow files to scan
 
+### 4.3.2 checks only yaml files directly in the workflows directory
+
+Only files that GitHub Actions treats as workflows should trigger toolchain findings. The same install command appears in two workflows, a Markdown file and a nested example. Only the top-level `.yml` and `.yaml` files produce findings.
+
+### 4.3.3 rechecks new and edited workflows in the same checkout
+
+A later check must see changes written through the same repository instance. The check skips an empty directory, accepts a newly added workflow and reports the tool installation after an edit.
+
 ## 4.4 handling unreadable workflow files
 
 ### 4.4.1 errors when a workflow file is not valid yaml

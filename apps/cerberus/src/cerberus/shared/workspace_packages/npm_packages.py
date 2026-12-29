@@ -6,11 +6,11 @@ import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from cerberus.shared.workspaces.workspace_members import ts_member_dirs
+from cerberus.shared.workspace_packages.workspace_members import ts_member_dirs
 
 if TYPE_CHECKING:
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 
 @dataclass(frozen=True)

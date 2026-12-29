@@ -10,9 +10,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
-from cerberus.shared import config, context, subprocess_runner
-from cerberus.shared.ci_workflow import list_ci_checks
-from cerberus.shared.source_languages import SOURCE_SUFFIXES
+from cerberus.shared.cerberus_config import config
+from cerberus.shared.external_tools import subprocess_runner
+from cerberus.shared.github_actions.ci_workflow import list_ci_checks
+from cerberus.shared.repository.source_files import Repository
+from cerberus.shared.source_classification.source_languages import SOURCE_SUFFIXES
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -81,9 +83,7 @@ def run_staged_checks(root: Path) -> None:
         _run_git(root, "checkout-index", "--all", f"--prefix={snapshot}/")
         settings = config.load(repo_root=snapshot)
         if settings.pre_commit_matches_ci:
-            ctx = context.local_context(settings, snapshot)
-            repo = ctx.repos()[0]
-            commands = list_ci_checks(repo, ctx)
+            commands = list_ci_checks(Repository(snapshot))
             _run_check(("git", "add", "--force", "--all"), snapshot, env)
             _validate_package_scripts(root, snapshot)
             _run_check(("pnpm", "install", "--offline", "--frozen-lockfile", "--ignore-scripts"), snapshot, env)

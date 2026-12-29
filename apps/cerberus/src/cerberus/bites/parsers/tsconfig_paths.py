@@ -5,13 +5,13 @@ from __future__ import annotations
 import posixpath
 from typing import TYPE_CHECKING, Any
 
-from cerberus.shared.syntax.typescript_syntax import parse_jsonc
-from cerberus.shared.workspaces.npm_packages import list_packages
-from cerberus.shared.workspaces.typescript_imports import resolve
+from cerberus.shared.syntax_parsers.typescript_syntax import parse_jsonc
+from cerberus.shared.workspace_packages.npm_packages import list_packages
+from cerberus.shared.workspace_packages.typescript_imports import resolve
 
 if TYPE_CHECKING:
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 
 def _load_options(

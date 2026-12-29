@@ -5,14 +5,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cerberus.models import CheckResult
-from cerberus.shared.workspaces.npm_packages import list_packages
+from cerberus.shared.workspace_packages.npm_packages import list_packages
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
-    from cerberus.shared.workspaces.npm_packages import PackageInfo
+    from cerberus.shared.repository.context import Context
+    from cerberus.shared.workspace_packages.npm_packages import PackageInfo
 
 
 def load_workspace_manifest(repo: Repo, ctx: Context, check: CheckResult) -> str | None:

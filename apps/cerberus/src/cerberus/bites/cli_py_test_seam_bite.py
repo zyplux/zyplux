@@ -9,7 +9,7 @@ from cerberus.models import CheckResult, Scope
 
 if TYPE_CHECKING:
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "cli_py_test_seam"
 SUMMARY = "tests and helpers use public interfaces of CLI apps"

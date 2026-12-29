@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 FILE_ID = r"[a-z]{0,2}[1-9][0-9]*"
 CASE_ID = rf"{FILE_ID}(?:\.[0-9]+)+"

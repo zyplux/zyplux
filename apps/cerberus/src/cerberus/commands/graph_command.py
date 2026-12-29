@@ -10,7 +10,8 @@ import typer
 from cerberus.commands.graph.build import build as build_graph
 from cerberus.commands.graph.report import write as write_graph
 from cerberus.commands.presentation.console import console
-from cerberus.shared import config, context
+from cerberus.shared.cerberus_config import config
+from cerberus.shared.repository import context
 
 
 def graph(

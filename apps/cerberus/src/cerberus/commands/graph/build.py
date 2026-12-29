@@ -8,13 +8,13 @@ import networkx as nx
 
 from cerberus.commands.graph import ids, python_imports
 from cerberus.commands.graph.model import Edge, GraphResult, Node
-from cerberus.shared.syntax.source_parser import Extracted, extract
-from cerberus.shared.workspaces import typescript_imports
+from cerberus.shared.syntax_parsers.source_parser import Extracted, extract
+from cerberus.shared.workspace_packages import typescript_imports
 
 if TYPE_CHECKING:
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
-    from cerberus.shared.workspaces.npm_packages import PackageInfo
+    from cerberus.shared.repository.context import Context
+    from cerberus.shared.workspace_packages.npm_packages import PackageInfo
 
 _GOD_NODE_LIMIT = 10
 _TS_SUFFIXES = (".ts", ".tsx")

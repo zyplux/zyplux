@@ -7,10 +7,11 @@ from typing import TYPE_CHECKING, Any
 import yaml
 
 from cerberus.models import CheckResult, Repo, Scope
-from cerberus.shared.ci_workflow import find_ci_job
+from cerberus.shared.github_actions.ci_workflow import find_ci_job
+from cerberus.shared.github_actions.workflow_files import CI_WORKFLOW_PATH, find_ci_workflow
 
 if TYPE_CHECKING:
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "ci_workflow_gate"
 SUMMARY = "ci.yml exists, exposes a `ci` check, runs on PRs"
@@ -33,9 +34,9 @@ def _triggers(workflow: YamlMapping) -> set[str]:
 
 def run(repo: Repo, ctx: Context) -> CheckResult:
     res = CheckResult(ID, repo.name)
-    content = ctx.file(repo, ".github/workflows/ci.yml") or ctx.file(repo, ".github/workflows/ci.yaml")
+    content = find_ci_workflow(ctx.source)
     if content is None:
-        res.fail("no .github/workflows/ci.yml")
+        res.fail(f"no {CI_WORKFLOW_PATH.as_posix()}")
         return res
 
     try:

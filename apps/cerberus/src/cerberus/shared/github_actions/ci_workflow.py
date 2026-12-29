@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import yaml
-
-from cerberus.shared.syntax.shell_commands import parse_single_command
-from cerberus.shared.workflow_steps import job_steps
+from cerberus.shared.github_actions.workflow_files import find_ci_workflow
+from cerberus.shared.github_actions.workflow_steps import job_steps
+from cerberus.shared.syntax_parsers.shell_commands import parse_single_command
+from cerberus.shared.syntax_parsers.yaml_mapping import parse_yaml_mapping
 
 if TYPE_CHECKING:
-    from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.source_files import Repository
 
 
 class CiWorkflowError(ValueError):
@@ -22,25 +21,16 @@ class InvalidWorkflowYamlError(CiWorkflowError):
     """The workflow cannot be read as a YAML mapping."""
 
 
-def parse_yaml_mapping(content: str) -> dict[str | bool, Any] | None:
-    try:
-        doc = yaml.safe_load(content)
-    except yaml.YAMLError:
-        return None
-    return doc if isinstance(doc, dict) else None
-
-
-def load_ci_workflow(repo: Repo, ctx: Context) -> dict[str | bool, Any]:
-    for path in (".github/workflows/ci.yml", ".github/workflows/ci.yaml"):
-        content = ctx.file(repo, path)
-        if content is not None:
-            doc = parse_yaml_mapping(content)
-            if doc is None:
-                message = "ci.yml is not valid YAML"
-                raise InvalidWorkflowYamlError(message)
-            return doc
-    message = "no ci.yml workflow"
-    raise CiWorkflowError(message)
+def load_ci_workflow(source: Repository) -> dict[str | bool, Any]:
+    content = find_ci_workflow(source)
+    if content is None:
+        message = "no ci.yml workflow"
+        raise CiWorkflowError(message)
+    doc = parse_yaml_mapping(content)
+    if doc is None:
+        message = "ci.yml is not valid YAML"
+        raise InvalidWorkflowYamlError(message)
+    return doc
 
 
 def _is_required(step: dict[str, Any]) -> bool:
@@ -106,8 +96,8 @@ def parse_step_command(step: dict[str, Any]) -> tuple[str, ...]:
     return parse_single_command(script) if _is_required(step) and isinstance(script, str) else ()
 
 
-def list_ci_checks(repo: Repo, ctx: Context) -> list[tuple[str, ...]]:
-    job = find_ci_job(load_ci_workflow(repo, ctx))
+def list_ci_checks(source: Repository) -> list[tuple[str, ...]]:
+    job = find_ci_job(load_ci_workflow(source))
     if job is None:
         message = "ci.yml must define a ci job to match pre-commit"
         raise CiWorkflowError(message)

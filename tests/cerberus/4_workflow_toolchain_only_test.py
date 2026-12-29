@@ -5,11 +5,12 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
-from cerberus import models
+from cerberus import Repository, models, run_bite
 from expected_findings import fail, ok, skip
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from seam_fixtures import RunCheckWithWorkflows
 
@@ -150,6 +151,32 @@ def test_4_3_1_skips_repos_with_no_workflow_files_to_scan(run_workflow_tooling: 
     result = run_workflow_tooling({})
 
     assert result.findings == [skip("no workflow files to scan")]
+
+
+def test_4_3_2_checks_only_yaml_files_directly_in_the_workflows_directory(
+    run_workflow_tooling: RunWorkflowTooling,
+) -> None:
+    workflow = "jobs:\n  build:\n    steps:\n      - run: npm install -g tool\n"
+    result = run_workflow_tooling(
+        dict.fromkeys(("build.yml", "release.yaml", "notes.md", "examples/build.yml"), workflow)
+    )
+
+    assert result.findings == [
+        fail("build.yml: installs a tool with `npm install -g`"),
+        fail("release.yaml: installs a tool with `npm install -g`"),
+    ]
+
+
+def test_4_3_3_rechecks_new_and_edited_workflows_in_the_same_checkout(tmp_path: Path) -> None:
+    (tmp_path / ".github/workflows").mkdir(parents=True)
+    checkout = Repository(tmp_path)
+    assert run_bite(CHECK_ID, checkout).status is models.Status.SKIP
+
+    checkout.write_file(".github/workflows/ci.yml", _CLEAN_WORKFLOW)
+    assert run_bite(CHECK_ID, checkout).status is models.Status.PASS
+
+    checkout.write_file(".github/workflows/ci.yml", "jobs:\n  ci:\n    steps:\n      - run: pip install tool\n")
+    assert run_bite(CHECK_ID, checkout).findings == [fail("ci.yml: installs a tool with `pip install`")]
 
 
 def test_4_4_1_errors_when_a_workflow_file_is_not_valid_yaml(run_workflow_tooling: RunWorkflowTooling) -> None:

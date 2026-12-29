@@ -5,13 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from cerberus.shared.source_files import Repository
+from cerberus.shared.repository.source_files import Repository
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from cerberus.models import Repo
-    from cerberus.shared.config import Config
+    from cerberus.shared.cerberus_config.config import Config
 
 
 @dataclass
@@ -36,9 +36,6 @@ class Context:
 
     def write_file(self, _repo: Repo, path: str, content: str) -> None:
         self.source.write_file(path, content)
-
-    def workflows(self, _repo: Repo) -> dict[str, str]:
-        return self.source.workflows()
 
 
 def local_context(

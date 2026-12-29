@@ -121,22 +121,6 @@ def test_17_3_4_lists_only_current_files_after_an_unstaged_move(git_checkout: Pa
     assert Repository(git_checkout).list_paths() == ["renamed.txt"]
 
 
-def test_17_4_1_lists_yaml_workflow_files_under_github_workflows_by_name(tmp_path: Path) -> None:
-    workflows_dir = tmp_path / ".github" / "workflows"
-    workflows_dir.mkdir(parents=True)
-    (workflows_dir / "ci.yml").write_text("name: ci\n")
-    (workflows_dir / "release.yaml").write_text("name: release\n")
-    (workflows_dir / "README.md").write_text("not a workflow")
-
-    workflows = Repository(tmp_path).workflows()
-
-    assert workflows == {"ci.yml": "name: ci\n", "release.yaml": "name: release\n"}
-
-
-def test_17_4_2_returns_no_workflows_when_there_is_no_workflows_directory(tmp_path: Path) -> None:
-    assert Repository(tmp_path).workflows() == {}
-
-
 @requires_git
 def test_17_6_1_errors_when_git_history_cannot_be_read_outside_a_repo(
     tmp_path: Path,

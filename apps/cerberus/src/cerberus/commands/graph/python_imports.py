@@ -6,7 +6,7 @@ import posixpath
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from cerberus.shared.syntax.source_parser import PyImportRef
+    from cerberus.shared.syntax_parsers.source_parser import PyImportRef
 
 _INIT_PY = "__init__.py"
 

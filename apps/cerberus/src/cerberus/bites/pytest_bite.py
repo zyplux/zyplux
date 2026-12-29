@@ -5,12 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from cerberus.models import CheckResult, Repo, Scope
-from cerberus.shared.python_tool_config import PYPROJECT, load_pyproject
-from cerberus.shared.source_languages import has_source
-from cerberus.shared.syntax.toml_tables import parse_toml
+from cerberus.shared.external_tools.python_tool_config import PYPROJECT, load_pyproject
+from cerberus.shared.source_classification.source_languages import has_source
+from cerberus.shared.syntax_parsers.toml_tables import parse_toml
 
 if TYPE_CHECKING:
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "pytest"
 SUMMARY = "pytest enforces a coverage floor of at least 90% via [tool.coverage.report] fail_under"

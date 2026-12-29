@@ -43,15 +43,16 @@ from cerberus.bites import (
     workflow_toolchain_only_bite,
     zyplux_deps_latest_bite,
 )
-from cerberus.shared import config, context
-from cerberus.shared.source_files import Repository
+from cerberus.shared.cerberus_config import config
+from cerberus.shared.repository import context
+from cerberus.shared.repository.source_files import Repository
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from cerberus.models import CheckResult, Repo, Scope
-    from cerberus.shared.context import Context
-    from cerberus.shared.source_languages import Language
+    from cerberus.shared.repository.context import Context
+    from cerberus.shared.source_classification.source_languages import Language
 
 
 @dataclass(frozen=True)

@@ -6,13 +6,13 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any
 
 from cerberus.models import CheckResult, Repo, Scope
-from cerberus.shared import python_tool_config
-from cerberus.shared.source_languages import SOURCE_SUFFIXES, has_source
-from cerberus.shared.syntax.toml_tables import parse_toml
+from cerberus.shared.external_tools import python_tool_config
+from cerberus.shared.source_classification.source_languages import SOURCE_SUFFIXES, has_source
+from cerberus.shared.syntax_parsers.toml_tables import parse_toml
 
 if TYPE_CHECKING:
-    from cerberus.shared.context import Context
-    from cerberus.shared.source_oracle import SourceOracle
+    from cerberus.shared.repository.context import Context
+    from cerberus.shared.source_classification.source_oracle import SourceOracle
 
 ID = "pyrefly"
 SUMMARY = "all code, tests included, type-checks under strict pyrefly with no relaxations"

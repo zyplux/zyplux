@@ -12,7 +12,8 @@ from cerberus.bites import registry
 from cerberus.commands.lint.bite_execution import time_check
 from cerberus.commands.presentation.lint_report import render_lint
 from cerberus.models import Status
-from cerberus.shared import config, context
+from cerberus.shared.cerberus_config import config
+from cerberus.shared.repository import context
 
 ConfigOpt = Annotated[
     Path | None, typer.Option("--config", help="Overlay file applied in place of the repo root cerberus.toml.")

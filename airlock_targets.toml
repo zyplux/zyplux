@@ -40,7 +40,7 @@ depends_on = ["util"]
 
 [cerberus]
 manifest = "apps/cerberus/pyproject.toml"
-hash = "sha256:v3:060fc2791b7fb77d2f3b58d810f4c3c90a90a49270dbd65775cfe38c2b19db11"
+hash = "sha256:v3:2bc26a9ccb2b9e94975ff4ab6a1f680e68d471f525bcd32ea957f05dfa809d71"
 depends_on = ["airlock"]
 
 [totchef]

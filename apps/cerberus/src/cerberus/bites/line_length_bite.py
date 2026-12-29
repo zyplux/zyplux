@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "line_length"
 SUMMARY = "ruff line-length and prettier printWidth are both 120"

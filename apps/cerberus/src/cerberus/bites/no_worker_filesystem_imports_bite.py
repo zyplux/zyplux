@@ -9,11 +9,11 @@ from typing import TYPE_CHECKING
 
 from cerberus.bites.parsers.tsconfig_paths import load_paths
 from cerberus.models import CheckResult, Scope
-from cerberus.shared.syntax.source_parser import parse_typescript
-from cerberus.shared.syntax.tree_sitter_nodes import get_node_text, walk_nodes
-from cerberus.shared.syntax.typescript_syntax import parse_jsonc, string_literal
-from cerberus.shared.workspaces.npm_packages import list_packages
-from cerberus.shared.workspaces.typescript_imports import resolve
+from cerberus.shared.syntax_parsers.source_parser import parse_typescript
+from cerberus.shared.syntax_parsers.tree_sitter_nodes import get_node_text, walk_nodes
+from cerberus.shared.syntax_parsers.typescript_syntax import parse_jsonc, string_literal
+from cerberus.shared.workspace_packages.npm_packages import list_packages
+from cerberus.shared.workspace_packages.typescript_imports import resolve
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from tree_sitter import Node
 
     from cerberus.models import Repo
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "no_worker_filesystem_imports"
 SUMMARY = "First-party runtime code reachable from Wrangler Worker entries avoids filesystem builtins"

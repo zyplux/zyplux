@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-from cerberus.shared.syntax.source_parser import parse_typescript
-from cerberus.shared.syntax.tree_sitter_nodes import get_node_text, walk_nodes
+from cerberus.shared.syntax_parsers.source_parser import parse_typescript
+from cerberus.shared.syntax_parsers.tree_sitter_nodes import get_node_text, walk_nodes
 
 if TYPE_CHECKING:
     from tree_sitter import Node

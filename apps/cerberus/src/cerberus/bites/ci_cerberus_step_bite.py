@@ -7,11 +7,12 @@ from typing import TYPE_CHECKING
 import yaml
 
 from cerberus.models import CheckResult, Repo, Scope
-from cerberus.shared import workflow_steps
-from cerberus.shared.syntax.shell_commands import is_full_cerberus_command, list_shell_commands
+from cerberus.shared.github_actions import workflow_steps
+from cerberus.shared.github_actions.workflow_files import load_workflow_files
+from cerberus.shared.syntax_parsers.shell_commands import is_full_cerberus_command, list_shell_commands
 
 if TYPE_CHECKING:
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "ci_cerberus_step"
 SUMMARY = "a CI workflow runs cerberus to self-verify org invariants"
@@ -28,11 +29,11 @@ def _runs_cerberus(doc: object) -> bool:
 
 def run(repo: Repo, ctx: Context) -> CheckResult:
     res = CheckResult(ID, repo.name)
-    for name, content in ctx.workflows(repo).items():
+    for path, content in load_workflow_files(ctx.source).items():
         try:
             doc = yaml.safe_load(content)
         except yaml.YAMLError as err:
-            res.error(f"{name} is not valid YAML: {err}")
+            res.error(f"{path.name} is not valid YAML: {err}")
             continue
         if _runs_cerberus(doc):
             res.ok("CI runs cerberus")

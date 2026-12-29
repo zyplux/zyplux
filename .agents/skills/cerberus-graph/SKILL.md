@@ -41,7 +41,7 @@ cerberus graph-explain "<node>" [--graph PATH]
 ```
 
 `<node>` can be an exact node id (`apps_cerberus_src_cerberus_core_context`), or a
-source path/label (`apps/cerberus/src/cerberus/shared/context.py`, `Context`,
+source path/label (`apps/cerberus/src/cerberus/shared/repository/context.py`, `Context`,
 `top_level_func`) — matched by substring/token score when it isn't an exact
 id. Prints the node's id, source location, community, degree, and every
 neighbor with its relation (`imports`/`contains`) and confidence.

@@ -8,13 +8,14 @@ from typing import TYPE_CHECKING
 import yaml
 
 from cerberus.models import CheckResult, Repo, Scope
-from cerberus.shared import workflow_steps
-from cerberus.shared.syntax.shell_commands import strip_comment_lines
-from cerberus.shared.syntax.source_parser import extract
-from cerberus.shared.workspaces.npm_packages import parse_test_script
+from cerberus.shared.github_actions import workflow_steps
+from cerberus.shared.github_actions.workflow_files import load_workflow_files
+from cerberus.shared.syntax_parsers.shell_commands import strip_comment_lines
+from cerberus.shared.syntax_parsers.source_parser import extract
+from cerberus.shared.workspace_packages.npm_packages import parse_test_script
 
 if TYPE_CHECKING:
-    from cerberus.shared.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "vitest"
 SUMMARY = "TypeScript tests use Vitest instead of Bun's built-in test runner"
@@ -60,14 +61,14 @@ def _check_justfile(repo: Repo, ctx: Context, res: CheckResult) -> None:
         res.fail("justfile runs bun's test runner; use `vitest run`")
 
 
-def _check_workflows(repo: Repo, ctx: Context, res: CheckResult) -> None:
-    for name, content in sorted(ctx.workflows(repo).items()):
+def _check_workflows(ctx: Context, res: CheckResult) -> None:
+    for path, content in load_workflow_files(ctx.source).items():
         try:
             doc = yaml.safe_load(content)
         except yaml.YAMLError:
             continue
         if any(_invokes_bun_test_runner(command) for command in workflow_steps.run_commands(doc)):
-            res.fail(f"{name} runs bun's test runner; use `vitest run`")
+            res.fail(f"{path.name} runs bun's test runner; use `vitest run`")
 
 
 def run(repo: Repo, ctx: Context) -> CheckResult:
@@ -82,7 +83,7 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
     if has_manifest:
         _check_sources(repo, ctx, res)
         _check_justfile(repo, ctx, res)
-        _check_workflows(repo, ctx, res)
+        _check_workflows(ctx, res)
 
     if not res.problems:
         verdicts = []

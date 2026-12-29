@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from cerberus.shared import subprocess_runner
+from cerberus.shared.external_tools import subprocess_runner
 
 
 class JustfileError(RuntimeError):

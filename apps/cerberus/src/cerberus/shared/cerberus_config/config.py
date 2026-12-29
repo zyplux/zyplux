@@ -7,13 +7,13 @@ from dataclasses import dataclass
 from importlib import resources
 from typing import TYPE_CHECKING, Any
 
-from cerberus.shared.config_schema import CONFIG_SCHEMA
-from cerberus.shared.source_oracle import SourceKind, SourceOracle, SourceType
+from cerberus.shared.cerberus_config.config_schema import CONFIG_SCHEMA
+from cerberus.shared.source_classification.source_oracle import SourceKind, SourceOracle, SourceType
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from cerberus.shared.config_schema import CrapCoverage, PublishedVersionSource
+    from cerberus.shared.cerberus_config.config_schema import CrapCoverage, PublishedVersionSource
 
 
 @dataclass(frozen=True)

@@ -48,6 +48,14 @@ def test_3_1_4_passes_when_the_workflow_lives_at_the_yaml_extension(run_check_wi
     assert result.findings == [ok("ci workflow present and wired")]
 
 
+def test_3_1_5_an_empty_ci_yml_cannot_be_masked_by_ci_yaml(run_check_with_files: RunCheckWithFiles) -> None:
+    result = run_check_with_files(
+        CHECK_ID,
+        {".github/workflows/ci.yml": "", ".github/workflows/ci.yaml": "on: pull_request\njobs:\n  ci: {}\n"},
+    )
+    assert result.findings == [error("ci.yml did not parse to a mapping")]
+
+
 @pytest.mark.parametrize("job", ["build: {name: build}", "build: invalid", "ci: null"])
 def test_3_2_1_fails_without_a_job_named_ci(run_ci_workflow: RunCiWorkflow, job: str) -> None:
     result = run_ci_workflow(f"on: [pull_request, push]\njobs:\n  {job}\n")

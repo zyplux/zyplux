@@ -6,7 +6,7 @@ import json
 import posixpath
 from typing import TYPE_CHECKING, Any
 
-from cerberus.shared.workspaces.npm_packages import PackageInfo
+from cerberus.shared.workspace_packages.npm_packages import PackageInfo
 
 if TYPE_CHECKING:
     from collections.abc import Callable

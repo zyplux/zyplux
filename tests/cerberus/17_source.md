@@ -26,12 +26,6 @@ Local checks include new story files before they enter Git's index, while standa
 
 ### 17.3.4 lists only current files after an unstaged move
 
-## 17.4 listing ci workflow files
-
-### 17.4.1 lists yaml workflow files under github workflows by name
-
-### 17.4.2 returns no workflows when there is no workflows directory
-
 ## 17.6 surfacing unavailable git history
 
 ### 17.6.1 errors when git history cannot be read outside a repo
