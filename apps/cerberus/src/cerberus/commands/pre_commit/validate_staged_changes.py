@@ -98,7 +98,8 @@ def _generate_workspace_graph(
     sources = snapshot.parent / "source-snapshot.json"
     files = [name for name in tracked if (snapshot / name).is_file(follow_symlinks=False)]
     sources.write_text(oracle.serialize_classifications(files), encoding="utf-8")
-    _run_check(("pnpm", "exec", "cz", "workspace-graph", str(snapshot), "--source-snapshot", str(sources)), root, env)
+    cz = root / "node_modules/.bin/cz"
+    _run_check((str(cz), "workspace-graph", "--source-snapshot", str(sources)), snapshot, env)
     return graph.read_text(encoding="utf-8")
 
 

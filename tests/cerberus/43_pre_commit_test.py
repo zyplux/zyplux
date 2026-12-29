@@ -300,17 +300,22 @@ def test_43_3_5_stage_the_graph_and_statistics_together(staged_repo: Path, *, fa
     subprocess.run(["git", "add", settings, graph], check=True)
     settings.write_text("")
     (staged_repo / "package.json").write_text("unstaged")
+    (staged_repo / "pnpm-workspace.yaml").write_text("invalid: [")
     (staged_repo / "later.py").touch()
-    (staged_repo / "bin/pnpm").write_text(
+    cz = staged_repo / "node_modules/.bin/cz"
+    cz.parent.mkdir(parents=True)
+    cz.write_text(
         "#!/bin/sh\nset -eu\n"
-        'test "$1 $2 $3 $5" = "exec cz workspace-graph --source-snapshot"\n'
-        'cp "$6" sources.json\n'
-        'cp "$4/package.json" "$4/WORKSPACE_GRAPH.md"\n'
+        'test "$1 $2" = "workspace-graph --source-snapshot"\n'
+        'cp "$3" "$CHECK_LOG.sources"\n'
+        "grep -q lefthook pnpm-workspace.yaml\n"
+        "cp package.json WORKSPACE_GRAPH.md\n"
         f"exit {int(fail)}\n"
     )
+    cz.chmod(0o755)
     result = CliRunner().invoke(app, ["pre-commit"])
     assert result.exit_code == int(fail), result.output
-    sources = json.loads((staged_repo / "sources.json").read_text())
+    sources = json.loads((staged_repo / "checks.log.sources").read_text())
     assert "package.json" in sources
     assert "later.py" not in sources
     expected = "Previous graph\n" if fail else _INSTALLATION["package.json"]

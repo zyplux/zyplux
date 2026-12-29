@@ -52,4 +52,4 @@
 
 **Feature.** The dependency graph and size report must describe the same commit. A failed graph update must leave both reports untouched.
 
-**Test.** Stage the reporting settings and a previous graph, then change the settings and package manifest locally. Have the graph tool copy the manifest it sees into its output. Check that it receives only staged sources, the graph contains the staged manifest and the statistics match the resulting Git index. Repeat with a failure after the tool writes its output and verify the previous graph survives and no statistics are written.
+**Test.** Stage the reporting settings and a previous graph, then change the settings and break the package and workspace manifests locally. Have the installed graph tool copy the package manifest from its working directory into the graph. Check that it receives only staged sources, the graph contains the staged manifest and the statistics match the resulting Git index. Repeat with a failure after the tool writes its output and verify the previous graph survives and no statistics are written.
