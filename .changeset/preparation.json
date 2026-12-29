@@ -16,6 +16,7 @@
     ".changeset/funny-rabbits-brush.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun individual bites through the Python API and check test helpers and type-only imports against public package interfaces.\n",
     ".changeset/happy-roses-shout.md": "---\n\"zyplux-airlock\": patch\n---\n\nReport release errors consistently from the Typer app and allow callers to control polling delays per invocation.\n",
     ".changeset/modern-pots-jam.md": "---\n\"zyplux-clipy\": major\n---\n\nMove repository metrics to Cerberus. Install zyplux-cerberus 0.31.0 or later and replace `clipy stats` with `cerberus stats`. The `ctop` and `justpty` commands are unchanged.\n",
+    ".changeset/refresh-analysis-tools.md": "---\n\"zyplux-cerberus\": patch\n---\n\nUpdate Fallow to 4.1.0 and jscpd to 5.5.0.\n",
     ".changeset/silent-camels-collect.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.\n",
     ".changeset/silent-rabbits-listen.md": "---\n\"zyplux-setup-pm\": patch\n---\n\nExpose the setup planner as a public Python module.\n",
     ".changeset/soft-boxes-speak.md": "---\n\"totchef\": patch\n---\n\nRefresh cook discovery on every listing and expose recipe types to Python callers.\n",
@@ -44,6 +45,7 @@
             "dry-jeans-dream",
             "eager-rabbits-reply",
             "funny-rabbits-brush",
+            "refresh-analysis-tools",
             "silent-camels-collect"
           ]
         },
@@ -119,7 +121,7 @@
     "apps/cerberus/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.31.0": "## 0.31.0\n\n### Minor Changes\n\n- Set `pre_commit.stage_stats = true` to generate statistics from the validation checkout and stage the report after checks pass.\n\n- Run staged checks through cerberus pre-commit and derive full validation directly from CI.\n\n- Set `pre_commit.stage_workspace_graph = true` to generate and stage `WORKSPACE_GRAPH.md` on successful validation. Requires @zyplux/cz 1.3.0 or later.\n\n- Run individual bites through the Python API and check test helpers and type-only imports against public package interfaces.\n\n- Run `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.\n\n"
+        "## 0.31.0": "## 0.31.0\n\n### Minor Changes\n\n- Set `pre_commit.stage_stats = true` to generate statistics from the validation checkout and stage the report after checks pass.\n\n- Run staged checks through cerberus pre-commit and derive full validation directly from CI.\n\n- Set `pre_commit.stage_workspace_graph = true` to generate and stage `WORKSPACE_GRAPH.md` on successful validation. Requires @zyplux/cz 1.3.0 or later.\n\n- Run individual bites through the Python API and check test helpers and type-only imports against public package interfaces.\n\n- Run `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.\n\n### Patch Changes\n\n- Update Fallow to 4.1.0 and jscpd to 5.5.0.\n\n"
       },
       "created": false
     },

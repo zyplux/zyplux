@@ -331,6 +331,7 @@ zyplux-cerberus@0.31.0:
     - dry-jeans-dream
     - eager-rabbits-reply
     - funny-rabbits-brush
+    - refresh-analysis-tools
     - silent-camels-collect
 zyplux-clipy@0.1.0:
   dir: apps/clipy

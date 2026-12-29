@@ -14,6 +14,10 @@
 
 - Run `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.
 
+### Patch Changes
+
+- Update Fallow to 4.1.0 and jscpd to 5.5.0.
+
 ## 0.30.0
 
 ### Minor Changes
