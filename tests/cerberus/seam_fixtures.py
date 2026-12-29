@@ -1,25 +1,4 @@
-"""Trusted seam boundary for cerberus's own story tests.
-
-`cerberus.story_tests.python_test_imports` forbids a story test file from importing
-`cerberus` internals beyond the root package's public surface
-and, for cli apps, `cerberus.cli`'s public surface — see that module's
-docstring for the exact rule. Only Python story test files are scanned, and
-their `if TYPE_CHECKING:` imports are exempt (mirroring how the TS seam check
-trusts an alias target's own imports), so this module — re-exported by
-`conftest.py`, the same layout as `tests/totchef` — is the one
-sanctioned place a story test's internal-access needs get satisfied. Story
-tests import this module's type aliases and double classes only under
-`TYPE_CHECKING`, for annotations.
-
-Every fixture below hands back either a ready-made value (a `Repo`, a built
-`Context`, a `CheckResult` from actually running a check), a factory for one
-(`ok`/`fail`/`skip`/`error` build a `Finding` of that status), or an internal
-class/enum itself (`Status`, `Scope`) as a fixture return value — never as
-something a story test would need a runtime `import` statement to reach.
-Checks are always selected by their id STRING (`bite_registry.BY_ID[check_id]`), so
-a story test never names — and therefore never imports — the check submodule
-it exercises.
-"""
+"""Run registered bites on test repositories and substitute external dependencies."""
 
 from __future__ import annotations
 
@@ -34,38 +13,37 @@ import httpx
 import pytest
 from airlock import proc as airlock_proc
 from airlock import registries
-from cerberus import bite_registry, config, context
-from cerberus.graph import search as _graph_search
-from cerberus.model import CheckResult, Finding, Repo, Scope, Status
-from cerberus.repository.source_files import GitHistoryUnavailableError, LocalSource
-from cerberus.toolchain import pnpm_policy, subprocess_runner
+from cerberus import models
+from cerberus.bites import bite_registry
+from cerberus.commands.graph import search as _graph_search
+from cerberus.core import config, context, pnpm_policy, subprocess_runner
+from cerberus.core.source_files import GitHistoryUnavailableError, LocalSource
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from types import ModuleType
 
-    from cerberus.context import Context
+    from cerberus.core.context import Context
 
-type RunCheck = Callable[[str, Repo, Context], CheckResult]
+type RunCheck = Callable[[str, models.Repo, Context], models.CheckResult]
 
 
 class RunCheckWithFiles(Protocol):
     """Run a check by id against virtual file content, optionally under a repo cerberus.toml overlay."""
 
-    def __call__(self, check_id: str, files: dict[str, str], config_toml: str | None = None) -> CheckResult: ...
+    def __call__(self, check_id: str, files: dict[str, str], config_toml: str | None = None) -> models.CheckResult: ...
 
 
-type RunCheckWithWorkflows = Callable[[str, dict[str, str]], CheckResult]
-type RunCheckOnDisk = Callable[..., CheckResult]
+type RunCheckWithWorkflows = Callable[[str, dict[str, str]], models.CheckResult]
+type RunCheckOnDisk = Callable[..., models.CheckResult]
 type MakeContext = Callable[..., Context]
-type RegisterFakeCheck = Callable[[str, Callable[[Repo, Context], CheckResult]], None]
-type MakeFinding = Callable[[str], Finding]
+type RegisterFakeCheck = Callable[[str, Callable[[models.Repo, Context], models.CheckResult]], None]
 type NpmToolSpec = Callable[[str], str]
 
 
 @pytest.fixture
-def repo() -> Repo:
-    return Repo("demo")
+def repo() -> models.Repo:
+    return models.Repo("demo")
 
 
 @pytest.fixture
@@ -83,7 +61,7 @@ def make_context() -> MakeContext:
 
 @pytest.fixture
 def run_check() -> RunCheck:
-    def _run(check_id: str, repo: Repo, ctx: Context) -> CheckResult:
+    def _run(check_id: str, repo: models.Repo, ctx: Context) -> models.CheckResult:
         return bite_registry.BY_ID[check_id].run(repo, ctx)
 
     return _run
@@ -91,7 +69,7 @@ def run_check() -> RunCheck:
 
 @pytest.fixture
 def run_check_with_files(
-    repo: Repo, ctx: Context, run_check: RunCheck, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    repo: models.Repo, ctx: Context, run_check: RunCheck, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> RunCheckWithFiles:
     """Run a check by id against virtual file content, keyed by repo-relative path.
 
@@ -103,11 +81,11 @@ def run_check_with_files(
     defaults, for checks whose verdict a repo may tune.
     """
 
-    def _run(check_id: str, files: dict[str, str], config_toml: str | None = None) -> CheckResult:
-        def list_paths(_repo: Repo) -> list[str]:
+    def _run(check_id: str, files: dict[str, str], config_toml: str | None = None) -> models.CheckResult:
+        def list_paths(_repo: models.Repo) -> list[str]:
             return sorted(files)
 
-        def read_file(_repo: Repo, path: str) -> str | None:
+        def read_file(_repo: models.Repo, path: str) -> str | None:
             return files.get(path)
 
         monkeypatch.setattr(ctx, "paths", list_paths)
@@ -123,12 +101,12 @@ def run_check_with_files(
 
 @pytest.fixture
 def run_check_with_workflows(
-    repo: Repo, ctx: Context, run_check: RunCheck, monkeypatch: pytest.MonkeyPatch
+    repo: models.Repo, ctx: Context, run_check: RunCheck, monkeypatch: pytest.MonkeyPatch
 ) -> RunCheckWithWorkflows:
     """Run a check by id against virtual workflow content, keyed by workflow file name."""
 
-    def _run(check_id: str, workflows: dict[str, str]) -> CheckResult:
-        def read_workflows(_repo: Repo) -> dict[str, str]:
+    def _run(check_id: str, workflows: dict[str, str]) -> models.CheckResult:
+        def read_workflows(_repo: models.Repo) -> dict[str, str]:
             return workflows
 
         monkeypatch.setattr(ctx, "workflows", read_workflows)
@@ -146,12 +124,13 @@ def run_check_on_disk(tmp_path: Path, make_context: MakeContext, run_check: RunC
     read the result back off disk.
     """
 
-    def _run(check_id: str, files: dict[str, str], *, fix: bool = False) -> CheckResult:
+    def _run(check_id: str, files: dict[str, str], *, fix: bool = False, verbose: bool = False) -> models.CheckResult:
         for path, content in files.items():
             target = tmp_path / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content)
-        disk_ctx = make_context(tmp_path, fix=fix)
+        config_path = tmp_path / "cerberus.toml" if "cerberus.toml" in files else None
+        disk_ctx = make_context(tmp_path, fix=fix, verbose=verbose, config_path=config_path)
         return run_check(check_id, disk_ctx.repos()[0], disk_ctx)
 
     return _run
@@ -161,47 +140,12 @@ def run_check_on_disk(tmp_path: Path, make_context: MakeContext, run_check: RunC
 def register_fake_check(monkeypatch: pytest.MonkeyPatch) -> RegisterFakeCheck:
     """Swap a registered check's `run` callable for a fake, keeping its id/summary/scope."""
 
-    def _register(check_id: str, run: Callable[[Repo, Context], CheckResult]) -> None:
+    def _register(check_id: str, run: Callable[[models.Repo, Context], models.CheckResult]) -> None:
         original = bite_registry.BY_ID[check_id]
         fake = bite_registry.Check(original.id, original.summary, original.scope, run)
         monkeypatch.setitem(bite_registry.BY_ID, check_id, fake)
 
     return _register
-
-
-@pytest.fixture
-def ok() -> MakeFinding:
-    return partial(Finding, Status.PASS)
-
-
-@pytest.fixture
-def fail() -> MakeFinding:
-    return partial(Finding, Status.FAIL)
-
-
-@pytest.fixture
-def skip() -> MakeFinding:
-    return partial(Finding, Status.SKIP)
-
-
-@pytest.fixture
-def error() -> MakeFinding:
-    return partial(Finding, Status.ERROR)
-
-
-@pytest.fixture
-def status() -> type[Status]:
-    return Status
-
-
-@pytest.fixture
-def check_result() -> type[CheckResult]:
-    return CheckResult
-
-
-@pytest.fixture
-def scope() -> type[Scope]:
-    return Scope
 
 
 @pytest.fixture
@@ -261,7 +205,7 @@ def _strip_pin(spec: str) -> str:
 
 @dataclass
 class FakeProc:
-    """An in-memory double for `cerberus.toolchain.subprocess_runner`'s single subprocess boundary.
+    """An in-memory double for `cerberus.core.subprocess_runner`'s single subprocess boundary.
 
     Outcomes are served per tool — the program a `pnpx <tool> ...` invocation
     launches, or `argv[0]` itself for direct invocations; a version-pinned

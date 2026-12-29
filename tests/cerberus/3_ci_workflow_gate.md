@@ -14,6 +14,8 @@
 
 ### 3.2.1 fails without a job named ci
 
+The required status check needs a job definition. An unrelated job, a malformed entry and an empty `ci` entry must all produce the missing-job finding.
+
 ### 3.2.2 passes when a job id is named ci
 
 ### 3.2.3 passes when a job name field is ci

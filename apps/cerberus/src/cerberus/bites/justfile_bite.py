@@ -8,8 +8,9 @@ from importlib import resources
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
-from cerberus.model import CheckResult, Repo, Scope
-from cerberus.syntax.shell_commands import (
+from cerberus.core import justfile_parser
+from cerberus.core.source_languages import can_run_command, has_source
+from cerberus.core.syntax.shell_commands import (
     expand_pnpm_command,
     is_full_cerberus_command,
     list_required_commands,
@@ -17,14 +18,13 @@ from cerberus.syntax.shell_commands import (
     matches_tool_command,
     read_pnpm_scripts,
 )
-from cerberus.toolchain import justfile_parser
-from cerberus.toolchain.source_languages import can_run_command, has_source
+from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from cerberus.config import Config
-    from cerberus.context import Context
+    from cerberus.core.config import Config
+    from cerberus.core.context import Context
 
 ID = "justfile"
 SUMMARY = (

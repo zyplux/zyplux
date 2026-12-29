@@ -4,13 +4,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from cerberus.model import CheckResult, Repo, Scope
-from cerberus.syntax.shell_commands import expand_pnpm_command, matches_tool_command, read_pnpm_scripts
-from cerberus.toolchain.ci_workflow import find_ci_job, list_validation_steps, load_ci_workflow, parse_step_command
-from cerberus.toolchain.source_languages import can_run_command
+from cerberus.core.ci_workflow import (
+    CiWorkflowError,
+    InvalidWorkflowYamlError,
+    find_ci_job,
+    list_validation_steps,
+    load_ci_workflow,
+    parse_step_command,
+)
+from cerberus.core.source_languages import can_run_command
+from cerberus.core.syntax.shell_commands import expand_pnpm_command, matches_tool_command, read_pnpm_scripts
+from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
+    from cerberus.core.context import Context
 
 ID = "ci_check_sequence"
 SUMMARY = "ci.yml skips draft PRs and uses shared setup before the canonical check sequence"
@@ -77,6 +84,15 @@ def _verify_sequence(res: CheckResult, label: str, required: tuple[str, ...], co
         res.fail(f"{label} ci steps run out of canonical order; expected {list(required)}")
 
 
+def _find_guarded_job(doc: dict[str | bool, Any], res: CheckResult) -> dict[str, Any] | None:
+    job = find_ci_job(doc)
+    if job is None or not _has_draft_guard(job) or job.get("continue-on-error", False) is not False or job.get("needs"):
+        res.fail(f"ci.yml must guard ci with `{_DRAFT_GUARD}`, without prerequisites or continue-on-error")
+        return None
+    _validate_draft_events(doc, job, res)
+    return None if res.problems else job
+
+
 def run(repo: Repo, ctx: Context) -> CheckResult:
     res = CheckResult(ID, repo.name)
     has_ts = ctx.file(repo, "package.json") is not None
@@ -85,19 +101,17 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
         res.skip("no package.json or pyproject.toml")
         return res
 
-    doc = load_ci_workflow(repo, ctx, res)
-    if doc is None:
+    try:
+        doc = load_ci_workflow(repo, ctx)
+        job = _find_guarded_job(doc, res)
+        if job is None:
+            return res
+        steps = list_validation_steps(job)
+    except InvalidWorkflowYamlError as exc:
+        res.error(str(exc))
         return res
-
-    job = find_ci_job(doc)
-    if job is None or not _has_draft_guard(job) or job.get("continue-on-error", False) is not False or job.get("needs"):
-        res.fail(f"ci.yml must guard ci with `{_DRAFT_GUARD}`, without prerequisites or continue-on-error")
-    else:
-        _validate_draft_events(doc, job, res)
-    if job is None or res.problems:
-        return res
-    steps = list_validation_steps(job, res)
-    if res.problems:
+    except CiWorkflowError as exc:
+        res.fail(str(exc))
         return res
 
     cfg = ctx.config

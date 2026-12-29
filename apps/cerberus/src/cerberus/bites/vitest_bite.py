@@ -7,14 +7,14 @@ from typing import TYPE_CHECKING
 
 import yaml
 
-from cerberus.graph.parse import extract
-from cerberus.model import CheckResult, Repo, Scope
-from cerberus.syntax.shell_commands import strip_comment_lines
-from cerberus.toolchain import workflow_steps
-from cerberus.workspaces.npm_packages import parse_test_script
+from cerberus.core import workflow_steps
+from cerberus.core.syntax.shell_commands import strip_comment_lines
+from cerberus.core.syntax.source_parser import extract
+from cerberus.core.workspaces.npm_packages import parse_test_script
+from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
+    from cerberus.core.context import Context
 
 ID = "vitest"
 SUMMARY = "TypeScript tests use Vitest instead of Bun's built-in test runner"

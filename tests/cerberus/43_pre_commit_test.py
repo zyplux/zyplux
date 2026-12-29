@@ -202,3 +202,28 @@ def test_43_3_2_fast_checks_only_run_for_staged_file_types(staged_repo: Path, *,
         "uv run --no-sync rumdl check --no-cache -- example file.md",
         "uv run --no-sync rumdl fmt --check -- example file.md",
     ]
+
+
+@pytest.mark.parametrize(
+    ("workflow", "reason"),
+    [
+        ("jobs: [", "ci.yml is not valid YAML"),
+        (
+            _CI_SETUP + "      - run: example-tool first\n      - run: example-tool second || true\n",
+            "one unconditional command",
+        ),
+    ],
+)
+def test_43_3_3_invalid_staged_ci_blocks_the_commit_before_checks_start(
+    staged_repo: Path, workflow: str, reason: str
+) -> None:
+    (staged_repo / "cerberus.toml").write_text("pre_commit.matches_ci = true")
+    path = staged_repo / ".github/workflows/ci.yml"
+    path.parent.mkdir(parents=True)
+    path.write_text(workflow)
+    subprocess.run(["git", "add", ".github", "cerberus.toml"], check=True)
+    path.write_text(_CONFIG_CI)
+    result = CliRunner().invoke(app, ["pre-commit"])
+    assert result.exit_code == 1
+    assert reason in result.output
+    assert not (staged_repo / "checks.log").exists()

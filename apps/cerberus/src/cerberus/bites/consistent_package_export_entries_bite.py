@@ -5,18 +5,19 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
-from cerberus.graph.parse import parse_typescript
-from cerberus.model import Scope
-from cerberus.syntax.tree_sitter_nodes import get_node_text, walk_nodes
-from cerberus.syntax.typescript_syntax import string_literal
-from cerberus.workspaces.npm_package_exports import build_export_map, list_source_targets, run_package_policy
+from cerberus.bites.workspace_checks import run_package_policy
+from cerberus.core.syntax.source_parser import parse_typescript
+from cerberus.core.syntax.tree_sitter_nodes import get_node_text, walk_nodes
+from cerberus.core.syntax.typescript_syntax import string_literal
+from cerberus.core.workspaces.npm_package_exports import build_export_map, list_source_targets
+from cerberus.models import Scope
 
 if TYPE_CHECKING:
     from tree_sitter import Node
 
-    from cerberus.context import Context
-    from cerberus.graph.resolve_ts import PackageInfo
-    from cerberus.model import CheckResult, Repo
+    from cerberus.core.context import Context
+    from cerberus.core.workspaces.npm_packages import PackageInfo
+    from cerberus.models import CheckResult, Repo
 
 ID = "consistent_package_export_entries"
 SUMMARY = "Workspace exports use index roots or named modules, with matching published entries"

@@ -12,12 +12,12 @@ import yaml
 from airlock import registries
 from airlock.errors import RELEASE_ERRORS
 
-from cerberus.model import CheckResult, Repo, Scope
+from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
 
-    from cerberus.context import Context
+    from cerberus.core.context import Context
 
 ID = "zyplux_deps_latest"
 SUMMARY = "every @zyplux/* npm package, zyplux-* PyPI distribution, and ghcr.io/zyplux image is at latest release"

@@ -8,18 +8,18 @@ from typing import TYPE_CHECKING
 from airlock import registries
 from airlock.errors import RELEASE_ERRORS
 
-from cerberus.model import CheckResult, Scope
-from cerberus.toolchain import pnpm_policy
+from cerberus.core import pnpm_policy
+from cerberus.models import CheckResult, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
-    from cerberus.model import Repo
+    from cerberus.core.context import Context
+    from cerberus.models import Repo
 
 ID = "tool_pins_latest"
 SUMMARY = "the npm tool versions pinned in cerberus source are the newest quarantine-eligible releases"
 SCOPE = Scope.CONTENT
 
-_PIN_SOURCE_SUFFIX = "src/cerberus/toolchain/pnpm_policy.py"
+_PIN_SOURCE_SUFFIX = "src/cerberus/core/pnpm_policy.py"
 
 
 def run(repo: Repo, ctx: Context) -> CheckResult:

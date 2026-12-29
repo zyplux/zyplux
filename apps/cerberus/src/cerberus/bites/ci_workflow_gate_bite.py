@@ -6,10 +6,11 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from cerberus.model import CheckResult, Repo, Scope
+from cerberus.core.ci_workflow import find_ci_job
+from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
+    from cerberus.core.context import Context
 
 ID = "ci_workflow_gate"
 SUMMARY = "ci.yml exists, exposes a `ci` check, runs on PRs"
@@ -30,13 +31,6 @@ def _triggers(workflow: YamlMapping) -> set[str]:
     return set()
 
 
-def _exposes_ci_job(workflow: YamlMapping) -> bool:
-    jobs = workflow.get("jobs", {})
-    if not isinstance(jobs, dict):
-        return False
-    return any(job_id == "ci" or (j or {}).get("name") == "ci" for job_id, j in jobs.items())
-
-
 def run(repo: Repo, ctx: Context) -> CheckResult:
     res = CheckResult(ID, repo.name)
     content = ctx.file(repo, ".github/workflows/ci.yml") or ctx.file(repo, ".github/workflows/ci.yaml")
@@ -53,7 +47,7 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
         res.error("ci.yml did not parse to a mapping")
         return res
 
-    if not _exposes_ci_job(workflow):
+    if find_ci_job(workflow) is None:
         res.fail("no job named `ci` (the required status-check context)")
 
     triggers = _triggers(workflow)

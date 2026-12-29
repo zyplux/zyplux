@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from cerberus import __version__
+from cerberus import __version__, models
 from cerberus.cli import app
 from rich.text import Text
 from typer.testing import CliRunner
@@ -18,8 +18,7 @@ from typer.testing import CliRunner
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from cerberus.context import Context
-    from cerberus.model import CheckResult, Repo
+    from cerberus.core.context import Context
     from seam_fixtures import RegisterFakeCheck
     from typer.testing import Result
 
@@ -119,10 +118,10 @@ def test_16_1_3_prints_each_active_bites_id_outcome_and_elapsed_time(
 
 
 def test_16_1_4_appends_a_bites_measured_detail_to_its_line(
-    invoke_lint: Callable[..., Result], register_fake_check: RegisterFakeCheck, check_result: type[CheckResult]
+    invoke_lint: Callable[..., Result], register_fake_check: RegisterFakeCheck
 ) -> None:
-    def measured(repo: Repo, _ctx: Context) -> CheckResult:
-        result = check_result("codeowners_coverage", repo.name)
+    def measured(repo: models.Repo, _ctx: Context) -> models.CheckResult:
+        result = models.CheckResult("codeowners_coverage", repo.name)
         result.detail = "ts: 1167 (2.20%); py: 1623 (1.30%)"
         return result
 
@@ -311,7 +310,7 @@ def test_16_9_1_rejects_unknown_repository_options(invoke_lint: Callable[..., Re
 def test_16_10_1_reports_a_crashing_check_as_an_error_instead_of_aborting_the_run(
     invoke_lint: Callable[..., Result], register_fake_check: RegisterFakeCheck
 ) -> None:
-    def explode(_repo: Repo, _ctx: Context) -> CheckResult:
+    def explode(_repo: models.Repo, _ctx: Context) -> models.CheckResult:
         msg = "boom"
         raise RuntimeError(msg)
 
@@ -324,10 +323,10 @@ def test_16_10_1_reports_a_crashing_check_as_an_error_instead_of_aborting_the_ru
 
 
 def test_16_11_1_renders_a_skipped_bite_with_its_skip_glyph_and_reason(
-    invoke_lint: Callable[..., Result], register_fake_check: RegisterFakeCheck, check_result: type[CheckResult]
+    invoke_lint: Callable[..., Result], register_fake_check: RegisterFakeCheck
 ) -> None:
-    def skipping(repo: Repo, _ctx: Context) -> CheckResult:
-        result = check_result("codeowners_coverage", repo.name)
+    def skipping(repo: models.Repo, _ctx: Context) -> models.CheckResult:
+        result = models.CheckResult("codeowners_coverage", repo.name)
         result.skip("no airlock_targets.toml — repo publishes nothing")
         return result
 
@@ -343,9 +342,9 @@ def test_16_11_1_renders_a_skipped_bite_with_its_skip_glyph_and_reason(
 _REPO_OVERRIDE_TOML = "[jscpd]\nthreshold = 7\n"
 
 
-def _register_config_probe(register_fake_check: RegisterFakeCheck, check_result: type[CheckResult]) -> None:
-    def probe(repo: Repo, ctx: Context) -> CheckResult:
-        result = check_result("codeowners_coverage", repo.name)
+def _register_config_probe(register_fake_check: RegisterFakeCheck) -> None:
+    def probe(repo: models.Repo, ctx: Context) -> models.CheckResult:
+        result = models.CheckResult("codeowners_coverage", repo.name)
         result.detail = f"threshold {ctx.config.jscpd_threshold:g} marker `{ctx.config.default_recipe_marker}`"
         return result
 
@@ -356,9 +355,8 @@ def test_16_12_1_overlays_a_repo_root_cerberus_toml_onto_the_bundled_defaults(
     conforming_repo: Path,
     invoke_lint: Callable[..., Result],
     register_fake_check: RegisterFakeCheck,
-    check_result: type[CheckResult],
 ) -> None:
-    _register_config_probe(register_fake_check, check_result)
+    _register_config_probe(register_fake_check)
     (conforming_repo / "cerberus.toml").write_text(_REPO_OVERRIDE_TOML)
 
     result = invoke_lint("--check", "codeowners_coverage")
@@ -371,9 +369,8 @@ def test_16_12_2_applies_an_explicit_config_file_in_place_of_the_repos_own_overl
     conforming_repo: Path,
     invoke_lint: Callable[..., Result],
     register_fake_check: RegisterFakeCheck,
-    check_result: type[CheckResult],
 ) -> None:
-    _register_config_probe(register_fake_check, check_result)
+    _register_config_probe(register_fake_check)
     (conforming_repo / "cerberus.toml").write_text(_REPO_OVERRIDE_TOML)
     explicit = conforming_repo / "explicit.toml"
     explicit.write_text('[justfile]\ndefault_recipe_marker = "just --menu"\n')
@@ -385,10 +382,10 @@ def test_16_12_2_applies_an_explicit_config_file_in_place_of_the_repos_own_overl
 
 
 def test_16_13_1_prints_a_bites_verbose_lines_only_when_run_with_verbose(
-    invoke_lint: Callable[..., Result], register_fake_check: RegisterFakeCheck, check_result: type[CheckResult]
+    invoke_lint: Callable[..., Result], register_fake_check: RegisterFakeCheck
 ) -> None:
-    def measured_clones(repo: Repo, _ctx: Context) -> CheckResult:
-        result = check_result("codeowners_coverage", repo.name)
+    def measured_clones(repo: models.Repo, _ctx: Context) -> models.CheckResult:
+        result = models.CheckResult("codeowners_coverage", repo.name)
         result.ok("duplication is under the threshold in every language")
         result.verbose_lines = ["    src/a.ts [4:1 - 24:9] duplicates src/b.ts [40:1 - 60:9]"]
         return result

@@ -35,3 +35,9 @@
 **Feature.** A documentation edit should run only relevant formatters, even when the developer has other work in progress.
 
 **Test.** Stage a Markdown file with a space in its name, edit it again and leave a Python file unstaged. Verify rumdl checks the staged Markdown and Prettier runs only in the variant with TypeScript source.
+
+### 43.3.3 Invalid staged CI blocks the commit before checks start
+
+**Feature.** A developer should be told why the staged workflow cannot run before the hook installs dependencies or executes any checks.
+
+**Test.** Stage malformed YAML or a valid first command followed by an unsupported shell expression. Fix only the working copy. Verify the hook reports the staged problem, exits with failure and runs no install or validation commands.

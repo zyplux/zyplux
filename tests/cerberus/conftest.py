@@ -1,12 +1,9 @@
-"""Registers `seam_fixtures` (the trusted seam to cerberus internals) with pytest."""
+"""Register shared fixtures for Cerberus tests."""
 
 from release_fixture import release
 from seam_fixtures import (
     bite_module_names,
-    check_result,
     ctx,
-    error,
-    fail,
     fake_proc,
     fake_registry,
     git_history_unavailable_error,
@@ -17,7 +14,6 @@ from seam_fixtures import (
     no_git,
     npm_tool_pins,
     npm_tool_spec,
-    ok,
     register_fake_check,
     repo,
     rumdl_canonical,
@@ -25,17 +21,11 @@ from seam_fixtures import (
     run_check_on_disk,
     run_check_with_files,
     run_check_with_workflows,
-    scope,
-    skip,
-    status,
 )
 
 __all__ = [
     "bite_module_names",
-    "check_result",
     "ctx",
-    "error",
-    "fail",
     "fake_proc",
     "fake_registry",
     "git_history_unavailable_error",
@@ -46,7 +36,6 @@ __all__ = [
     "no_git",
     "npm_tool_pins",
     "npm_tool_spec",
-    "ok",
     "register_fake_check",
     "release",
     "repo",
@@ -55,7 +44,4 @@ __all__ = [
     "run_check_on_disk",
     "run_check_with_files",
     "run_check_with_workflows",
-    "scope",
-    "skip",
-    "status",
 ]

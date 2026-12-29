@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from cerberus.model import CheckResult, Repo, Scope
-from cerberus.story_tests import python_story_docs
+from cerberus.bites.story_tests import python_story_docs
+from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
+    from cerberus.core.context import Context
 
 ID = "story_tests_lockstep_py"
 SUMMARY = "every Python story criterion has a matching, title-matched pytest test"

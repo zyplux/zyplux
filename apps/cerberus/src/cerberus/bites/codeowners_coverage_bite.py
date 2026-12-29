@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from cerberus.model import CheckResult, Repo, Scope
+from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
+    from cerberus.core.context import Context
 
 ID = "codeowners_coverage"
 SUMMARY = "CODEOWNERS present and covers /.github/"

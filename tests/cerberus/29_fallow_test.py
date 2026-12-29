@@ -6,14 +6,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from cerberus import models
+from expected_findings import error, fail, ok, skip
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from cerberus.model import CheckResult, Repo, Status
-    from seam_fixtures import FakeProc, MakeContext, MakeFinding, NpmToolSpec, RunCheck, RunCheckWithFiles
+    from seam_fixtures import FakeProc, NpmToolSpec, RunCheckOnDisk, RunCheckWithFiles
 
-type RunFallow = Callable[..., CheckResult]
+type RunFallow = Callable[..., models.CheckResult]
 
 CHECK_ID = "fallow"
 
@@ -82,18 +83,18 @@ def _serve_clean(fake_proc: FakeProc) -> None:
     fake_proc.serve_report_file("fallow health", _CLEAN_HEALTH)
 
 
-def _argv(spec: str, analysis: str, repo_root: Path) -> list[str]:
+def _argv(spec: str, analysis: str, tmp_path: Path) -> list[str]:
     return [
         "pnpx",
         spec,
         analysis,
         *_SHARED_FLAGS,
         "--root",
-        str(repo_root.resolve()),
+        str(tmp_path.resolve()),
         "--config",
         f"{_SHIELD_DIR_PLACEHOLDER}/fallow.json",
         *(
-            ["--coverage", str(repo_root / "coverage/coverage-final.json"), "--crap-coverage", "measured"]
+            ["--coverage", str(tmp_path / "coverage/coverage-final.json"), "--crap-coverage", "measured"]
             if analysis == "health"
             else []
         ),
@@ -117,29 +118,17 @@ def _mask_shield_dir(calls: list[tuple[list[str], Path | None]]) -> list[tuple[l
 
 
 @pytest.fixture
-def repo_root(tmp_path: Path) -> Path:
-    root = tmp_path / "repo"
-    root.mkdir()
-    return root
-
-
-@pytest.fixture
-def run_fallow(repo: Repo, run_check: RunCheck, make_context: MakeContext, repo_root: Path) -> RunFallow:
-    def _run(files: dict[str, str], *, verbose: bool = False, has_coverage: bool = True) -> CheckResult:
+def run_fallow(run_check_on_disk: RunCheckOnDisk) -> RunFallow:
+    def _run(files: dict[str, str], *, verbose: bool = False, has_coverage: bool = True) -> models.CheckResult:
         if has_coverage:
             files = {"coverage/coverage-final.json": "{}", **files}
-        for path, content in files.items():
-            target = repo_root / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content)
-        config_path = repo_root / "cerberus.toml" if "cerberus.toml" in files else None
-        return run_check(CHECK_ID, repo, make_context(repo_root, verbose=verbose, config_path=config_path))
+        return run_check_on_disk(CHECK_ID, files, verbose=verbose)
 
     return _run
 
 
 def test_29_1_1_skips_repos_with_no_package_json_without_running_fallow(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, skip: MakeFinding
+    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc
 ) -> None:
     result = run_check_with_files(CHECK_ID, {})
     assert result.findings == [skip("no package.json")]
@@ -147,7 +136,7 @@ def test_29_1_1_skips_repos_with_no_package_json_without_running_fallow(
 
 
 def test_29_2_1_passes_when_both_fallow_analyses_exit_clean(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, ok: MakeFinding
+    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc
 ) -> None:
     _serve_clean(fake_proc)
     result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
@@ -155,18 +144,18 @@ def test_29_2_1_passes_when_both_fallow_analyses_exit_clean(
 
 
 def test_29_2_2_runs_fallow_dead_code_and_health_non_interactively_from_a_shielded_cwd_against_the_repo_root(
-    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path, npm_tool_spec: NpmToolSpec
+    run_fallow: RunFallow, fake_proc: FakeProc, tmp_path: Path, npm_tool_spec: NpmToolSpec
 ) -> None:
     _serve_clean(fake_proc)
     run_fallow({"package.json": _PACKAGE_JSON})
     assert _mask_shield_dir(fake_proc.calls) == [
-        (_argv(npm_tool_spec("fallow"), "dead-code", repo_root), Path(_SHIELD_DIR_PLACEHOLDER)),
-        (_argv(npm_tool_spec("fallow"), "health", repo_root), Path(_SHIELD_DIR_PLACEHOLDER)),
+        (_argv(npm_tool_spec("fallow"), "dead-code", tmp_path), Path(_SHIELD_DIR_PLACEHOLDER)),
+        (_argv(npm_tool_spec("fallow"), "health", tmp_path), Path(_SHIELD_DIR_PLACEHOLDER)),
     ]
 
 
 def test_29_2_3_fails_with_the_issue_count_when_fallow_dead_code_reports_issues(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, npm_tool_spec: NpmToolSpec, fail: MakeFinding
+    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, npm_tool_spec: NpmToolSpec
 ) -> None:
     fake_proc.serve("fallow dead-code", returncode=1)
     fake_proc.serve_report_file("fallow dead-code", json.dumps({"total_findings": 3}))
@@ -178,16 +167,14 @@ def test_29_2_3_fails_with_the_issue_count_when_fallow_dead_code_reports_issues(
     ]
 
 
-def test_29_2_4_errors_when_pnpx_is_not_on_path(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, error: MakeFinding
-) -> None:
+def test_29_2_4_errors_when_pnpx_is_not_on_path(run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc) -> None:
     fake_proc.serve_missing("pnpx")
     result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
     assert result.findings == [error("`pnpx` not found on PATH")]
 
 
 def test_29_3_1_fails_listing_each_function_fallow_health_flags_above_its_thresholds(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, fail: MakeFinding
+    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc
 ) -> None:
     fake_proc.serve("fallow dead-code")
     fake_proc.serve_report_file("fallow dead-code", _CLEAN_DEAD_CODE)
@@ -204,7 +191,7 @@ def test_29_3_1_fails_listing_each_function_fallow_health_flags_above_its_thresh
 
 
 def test_29_3_2_fails_listing_only_the_metrics_fallow_reported_when_coverage_data_is_absent(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, fail: MakeFinding
+    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc
 ) -> None:
     health_without_crap = json.dumps({
         "findings": [
@@ -241,7 +228,7 @@ def test_29_3_2_fails_listing_only_the_metrics_fallow_reported_when_coverage_dat
 
 
 def test_29_3_3_falls_back_to_the_rerun_hint_only_when_fallow_crashes_without_writing_a_report(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, npm_tool_spec: NpmToolSpec, fail: MakeFinding
+    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, npm_tool_spec: NpmToolSpec
 ) -> None:
     fake_proc.serve("fallow dead-code")
     fake_proc.serve_report_file("fallow dead-code", _CLEAN_DEAD_CODE)
@@ -272,13 +259,13 @@ def test_29_4_2_leaves_the_detail_unset_on_failure_so_the_status_line_appears_on
 
 
 def test_29_5_1_shields_fallow_behind_a_cerberus_owned_config_ignoring_workspace_dirs_without_a_package_json(
-    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path
+    run_fallow: RunFallow, fake_proc: FakeProc, tmp_path: Path
 ) -> None:
     _serve_clean(fake_proc)
-    (repo_root / "apps" / "py").mkdir(parents=True)
-    (repo_root / "apps" / "web").mkdir(parents=True)
-    (repo_root / "apps" / "web" / "package.json").write_text('{"name": "web"}')
-    (repo_root / "tests" / "py").mkdir(parents=True)
+    (tmp_path / "apps" / "py").mkdir(parents=True)
+    (tmp_path / "apps" / "web").mkdir(parents=True)
+    (tmp_path / "apps" / "web" / "package.json").write_text('{"name": "web"}')
+    (tmp_path / "tests" / "py").mkdir(parents=True)
 
     run_fallow({
         "package.json": json.dumps({"name": "demo"}),
@@ -291,15 +278,15 @@ def test_29_5_1_shields_fallow_behind_a_cerberus_owned_config_ignoring_workspace
         "rules": {"high-crap-score": "error"},
     }
     assert [json.loads(snapshot) for snapshot in fake_proc.config_snapshots] == [expected_config, expected_config]
-    assert all(not cwd.is_relative_to(repo_root) for _, cwd in fake_proc.calls if cwd is not None)
+    assert all(not cwd.is_relative_to(tmp_path) for _, cwd in fake_proc.calls if cwd is not None)
 
 
 def test_29_5_2_leaves_out_workspace_dirs_the_manifest_excludes(
-    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path
+    run_fallow: RunFallow, fake_proc: FakeProc, tmp_path: Path
 ) -> None:
     _serve_clean(fake_proc)
-    (repo_root / "apps" / "py").mkdir(parents=True)
-    (repo_root / "apps" / "scratch").mkdir(parents=True)
+    (tmp_path / "apps" / "py").mkdir(parents=True)
+    (tmp_path / "apps" / "scratch").mkdir(parents=True)
 
     run_fallow({
         "package.json": json.dumps({"name": "demo"}),
@@ -311,10 +298,10 @@ def test_29_5_2_leaves_out_workspace_dirs_the_manifest_excludes(
 
 
 def test_29_5_3_errors_when_the_pnpm_workspace_manifest_is_not_valid_yaml_instead_of_crashing(
-    run_fallow: RunFallow, fake_proc: FakeProc, status: type[Status]
+    run_fallow: RunFallow, fake_proc: FakeProc
 ) -> None:
     result = run_fallow({"package.json": _PACKAGE_JSON, "pnpm-workspace.yaml": "packages: ["})
-    assert result.findings[0].status == status.ERROR
+    assert result.findings[0].status == models.Status.ERROR
     assert result.findings[0].message.startswith("pnpm-workspace.yaml is not valid YAML:")
     assert fake_proc.calls == []
 
@@ -343,7 +330,9 @@ def test_29_5_4_switches_off_fallows_default_duplicate_ignores_so_test_files_cou
     )
 
 
-def _run_dead_code(run_fallow: RunFallow, fake_proc: FakeProc, report_json: str, *, verbose: bool) -> CheckResult:
+def _run_dead_code(
+    run_fallow: RunFallow, fake_proc: FakeProc, report_json: str, *, verbose: bool
+) -> models.CheckResult:
     fake_proc.serve("fallow dead-code", returncode=1)
     fake_proc.serve_report_file("fallow dead-code", report_json)
     fake_proc.serve("fallow health")
@@ -351,12 +340,12 @@ def _run_dead_code(run_fallow: RunFallow, fake_proc: FakeProc, report_json: str,
     return run_fallow({"package.json": _PACKAGE_JSON}, verbose=verbose)
 
 
-def _run_dead_code_with_issues(run_fallow: RunFallow, fake_proc: FakeProc, *, verbose: bool) -> CheckResult:
+def _run_dead_code_with_issues(run_fallow: RunFallow, fake_proc: FakeProc, *, verbose: bool) -> models.CheckResult:
     return _run_dead_code(run_fallow, fake_proc, _DEAD_CODE_WITH_ISSUES, verbose=verbose)
 
 
 def test_29_6_1_fails_itemizing_each_dead_code_issue_with_its_category_and_location_in_verbose_mode(
-    run_fallow: RunFallow, fake_proc: FakeProc, fail: MakeFinding
+    run_fallow: RunFallow, fake_proc: FakeProc
 ) -> None:
     result = _run_dead_code_with_issues(run_fallow, fake_proc, verbose=True)
     assert result.findings == [
@@ -369,7 +358,7 @@ def test_29_6_1_fails_itemizing_each_dead_code_issue_with_its_category_and_locat
 
 
 def test_29_6_2_keeps_the_count_and_rerun_hint_failure_without_verbose(
-    run_fallow: RunFallow, fake_proc: FakeProc, npm_tool_spec: NpmToolSpec, fail: MakeFinding
+    run_fallow: RunFallow, fake_proc: FakeProc, npm_tool_spec: NpmToolSpec
 ) -> None:
     result = _run_dead_code_with_issues(run_fallow, fake_proc, verbose=False)
     assert result.findings == [
@@ -401,7 +390,7 @@ _DEAD_CODE_WITH_DEPENDENCY_AND_ENVELOPE_NOISE = json.dumps({
 
 
 def test_29_6_3_itemizes_a_dependency_by_its_real_field_name_and_ignores_envelope_metadata(
-    run_fallow: RunFallow, fake_proc: FakeProc, fail: MakeFinding
+    run_fallow: RunFallow, fake_proc: FakeProc
 ) -> None:
     fake_proc.serve("fallow dead-code", returncode=1)
     fake_proc.serve_report_file("fallow dead-code", _DEAD_CODE_WITH_DEPENDENCY_AND_ENVELOPE_NOISE)
@@ -474,7 +463,9 @@ def _dead_code_report(issue_count: int) -> dict[str, object]:
     }
 
 
-def _run_health_over_threshold(run_fallow: RunFallow, fake_proc: FakeProc, report: dict[str, object]) -> CheckResult:
+def _run_health_over_threshold(
+    run_fallow: RunFallow, fake_proc: FakeProc, report: dict[str, object]
+) -> models.CheckResult:
     fake_proc.serve("fallow dead-code")
     fake_proc.serve_report_file("fallow dead-code", _CLEAN_DEAD_CODE)
     fake_proc.serve("fallow health", returncode=1)
@@ -483,55 +474,54 @@ def _run_health_over_threshold(run_fallow: RunFallow, fake_proc: FakeProc, repor
 
 
 def test_29_8_1_itemizes_complexity_offenders_inline_up_to_the_cap(
-    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path
+    run_fallow: RunFallow, fake_proc: FakeProc, tmp_path: Path
 ) -> None:
     result = _run_health_over_threshold(run_fallow, fake_proc, _health_report(_MAX_INLINE_FINDINGS))
     (finding,) = result.findings
     assert finding.message.count("\n") == _MAX_INLINE_FINDINGS
     assert ".reports" not in finding.message
-    assert not (repo_root / ".reports").exists()
+    assert not (tmp_path / ".reports").exists()
 
 
 def test_29_8_2_persists_the_full_health_report_and_points_to_it_once_offenders_exceed_the_cap(
-    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path, fail: MakeFinding
+    run_fallow: RunFallow, fake_proc: FakeProc, tmp_path: Path
 ) -> None:
     offender_count = _MAX_INLINE_FINDINGS + 1
     report = _health_report(offender_count)
     result = _run_health_over_threshold(run_fallow, fake_proc, report)
     header = f"✗ {offender_count} above threshold · 941 analyzed · maintainability 92.1 (good)"
     assert result.findings == [fail(f"{header}; see .reports/fallow-health.json")]
-    persisted = repo_root / ".reports" / "fallow-health.json"
+    persisted = tmp_path / ".reports" / "fallow-health.json"
     assert json.loads(persisted.read_text()) == report
 
 
 def test_29_8_3_itemizes_dead_code_issues_inline_up_to_the_cap_in_verbose_mode(
-    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path
+    run_fallow: RunFallow, fake_proc: FakeProc, tmp_path: Path
 ) -> None:
     report = _dead_code_report(_MAX_INLINE_FINDINGS)
     result = _run_dead_code(run_fallow, fake_proc, json.dumps(report), verbose=True)
     (finding,) = result.findings
     assert finding.message.count("\n") == _MAX_INLINE_FINDINGS
     assert ".reports" not in finding.message
-    assert not (repo_root / ".reports").exists()
+    assert not (tmp_path / ".reports").exists()
 
 
 def test_29_8_4_persists_the_full_dead_code_report_and_points_to_it_once_issues_exceed_the_cap_in_verbose_mode(
-    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path, fail: MakeFinding
+    run_fallow: RunFallow, fake_proc: FakeProc, tmp_path: Path
 ) -> None:
     issue_count = _MAX_INLINE_FINDINGS + 1
     report = _dead_code_report(issue_count)
     result = _run_dead_code(run_fallow, fake_proc, json.dumps(report), verbose=True)
     assert result.findings == [fail(f"fallow found {issue_count} dead-code issues; see .reports/fallow-dead-code.json")]
-    persisted = repo_root / ".reports" / "fallow-dead-code.json"
+    persisted = tmp_path / ".reports" / "fallow-dead-code.json"
     assert json.loads(persisted.read_text()) == report
 
 
 def test_29_8_5_never_persists_a_dead_code_report_without_verbose_even_past_the_cap(
     run_fallow: RunFallow,
     fake_proc: FakeProc,
-    repo_root: Path,
+    tmp_path: Path,
     npm_tool_spec: NpmToolSpec,
-    fail: MakeFinding,
 ) -> None:
     issue_count = _MAX_INLINE_FINDINGS + 1
     report_json = json.dumps(_dead_code_report(issue_count))
@@ -542,12 +532,12 @@ def test_29_8_5_never_persists_a_dead_code_report_without_verbose_even_past_the_
             f" run `pnpx {npm_tool_spec('fallow')} dead-code` locally for details"
         )
     ]
-    assert not (repo_root / ".reports").exists()
+    assert not (tmp_path / ".reports").exists()
 
 
 @pytest.mark.parametrize("mode", ["estimate", "measured"])
 def test_29_9_1_applies_the_repository_crap_coverage_mode_only_to_health_checks(
-    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path, mode: str
+    run_fallow: RunFallow, fake_proc: FakeProc, tmp_path: Path, mode: str
 ) -> None:
     _serve_clean(fake_proc)
     run_fallow({"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\nhealth.crapCoverage = "{mode}"\n'})
@@ -555,19 +545,19 @@ def test_29_9_1_applies_the_repository_crap_coverage_mode_only_to_health_checks(
     assert "--coverage" not in dead_code
     assert "--crap-coverage" not in dead_code
     assert health[health.index("--crap-coverage") + 1] == mode
-    assert health[health.index("--coverage") + 1] == str(repo_root / "coverage/coverage-final.json")
+    assert health[health.index("--coverage") + 1] == str(tmp_path / "coverage/coverage-final.json")
 
 
 @pytest.mark.parametrize("report", ["coverage/coverage-final.json", "reports/istanbul.json"])
 def test_29_9_2_rejects_missing_coverage_without_falling_back_to_other_inputs(
-    run_fallow: RunFallow, fake_proc: FakeProc, report: str, monkeypatch: pytest.MonkeyPatch, status: type[Status]
+    run_fallow: RunFallow, fake_proc: FakeProc, report: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("FALLOW_COVERAGE", "/outside/coverage.json")
     result = run_fallow(
         {"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\nhealth.coverage = "{report}"\n'},
         has_coverage=report != "coverage/coverage-final.json",
     )
-    assert result.status is status.FAIL
+    assert result.status is models.Status.FAIL
     assert "must name an existing repository file" in result.findings[0].message
     assert fake_proc.calls == []
 
@@ -584,9 +574,7 @@ def test_29_9_3_disables_crap_without_requiring_coverage(run_fallow: RunFallow, 
     assert all(json.loads(snapshot)["rules"] == {"high-crap-score": "off"} for snapshot in fake_proc.config_snapshots)
 
 
-def test_29_9_4_keeps_source_complexity_failures_when_crap_is_off(
-    run_fallow: RunFallow, fake_proc: FakeProc, status: type[Status]
-) -> None:
+def test_29_9_4_keeps_source_complexity_failures_when_crap_is_off(run_fallow: RunFallow, fake_proc: FakeProc) -> None:
     _serve_clean(fake_proc)
     fake_proc.serve("fallow health", returncode=1)
     fake_proc.serve_report_file(
@@ -600,7 +588,7 @@ def test_29_9_4_keeps_source_complexity_failures_when_crap_is_off(
         {"package.json": _PACKAGE_JSON, "cerberus.toml": '[fallow.rules]\nhigh-crap-score = "off"\n'},
         has_coverage=False,
     )
-    assert result.status is status.FAIL
+    assert result.status is models.Status.FAIL
     assert "cyclomatic 25/20" in result.findings[0].message
     assert "CRAP" not in result.findings[0].message
 
@@ -631,26 +619,24 @@ def test_29_10_1_registers_explicit_runtime_entry_points_in_both_analyses(
 
 @pytest.mark.parametrize("entry", ["src/missing.ts", "../outside.ts"])
 def test_29_10_2_rejects_missing_or_external_runtime_entry_points(
-    run_fallow: RunFallow, fake_proc: FakeProc, entry: str, status: type[Status]
+    run_fallow: RunFallow, fake_proc: FakeProc, entry: str
 ) -> None:
     result = run_fallow({"package.json": _PACKAGE_JSON, "cerberus.toml": f'[fallow]\nentry = ["{entry}"]\n'})
-    assert result.status is status.FAIL
+    assert result.status is models.Status.FAIL
     assert fake_proc.calls == []
 
 
-def test_29_10_3_rejects_a_coverage_report_outside_the_repository(
-    run_fallow: RunFallow, fake_proc: FakeProc, status: type[Status]
-) -> None:
+def test_29_10_3_rejects_a_coverage_report_outside_the_repository(run_fallow: RunFallow, fake_proc: FakeProc) -> None:
     result = run_fallow({
         "package.json": _PACKAGE_JSON,
         "cerberus.toml": '[fallow]\nhealth.coverage = "../coverage.json"\n',
     })
-    assert result.status is status.FAIL
+    assert result.status is models.Status.FAIL
     assert fake_proc.calls == []
 
 
 def test_29_10_4_supports_a_repository_specific_coverage_report_path(
-    run_fallow: RunFallow, fake_proc: FakeProc, repo_root: Path
+    run_fallow: RunFallow, fake_proc: FakeProc, tmp_path: Path
 ) -> None:
     _serve_clean(fake_proc)
     run_fallow({
@@ -659,4 +645,4 @@ def test_29_10_4_supports_a_repository_specific_coverage_report_path(
         "cerberus.toml": '[fallow]\nhealth.coverage = "reports/istanbul.json"\n',
     })
     health = fake_proc.calls[1][0]
-    assert health[health.index("--coverage") + 1] == str(repo_root / "reports/istanbul.json")
+    assert health[health.index("--coverage") + 1] == str(tmp_path / "reports/istanbul.json")

@@ -6,15 +6,16 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
+from expected_findings import error, fail, ok, skip
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from cerberus.model import CheckResult
-    from seam_fixtures import MakeFinding
+    from cerberus import models
 
-type RunCheckWithFiles = Callable[[str, Mapping[str, str | None]], CheckResult]
-type RunVitestCoverage = Callable[[Mapping[str, str | None]], CheckResult]
+
+type RunCheckWithFiles = Callable[[str, Mapping[str, str | None]], models.CheckResult]
+type RunVitestCoverage = Callable[[Mapping[str, str | None]], models.CheckResult]
 
 CHECK_ID = "vitest_coverage"
 
@@ -55,7 +56,7 @@ def run_vitest_coverage(run_check_with_files: RunCheckWithFiles) -> RunVitestCov
 
 
 def test_19_1_1_ignores_a_nested_vitest_config_that_is_not_at_the_repo_root(
-    run_vitest_coverage: RunVitestCoverage, skip: MakeFinding
+    run_vitest_coverage: RunVitestCoverage,
 ) -> None:
     files = {"packages/a/vitest.config.ts": "export default defineProject({ test: {} });\n"}
 
@@ -64,17 +65,13 @@ def test_19_1_1_ignores_a_nested_vitest_config_that_is_not_at_the_repo_root(
     assert result.findings == [skip(_SKIP_MESSAGE)]
 
 
-def test_19_2_1_errors_when_the_root_vitest_config_cannot_be_read(
-    run_vitest_coverage: RunVitestCoverage, error: MakeFinding
-) -> None:
+def test_19_2_1_errors_when_the_root_vitest_config_cannot_be_read(run_vitest_coverage: RunVitestCoverage) -> None:
     result = run_vitest_coverage({"vitest.config.ts": None})
 
     assert result.findings == [error("could not read vitest.config.ts")]
 
 
-def test_19_2_2_fails_when_the_coverage_block_is_unterminated(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding
-) -> None:
+def test_19_2_2_fails_when_the_coverage_block_is_unterminated(run_vitest_coverage: RunVitestCoverage) -> None:
     files = {"vitest.config.ts": "export default defineConfig({ test: { coverage: { thresholds: {\n"}
 
     result = run_vitest_coverage(files)
@@ -82,9 +79,7 @@ def test_19_2_2_fails_when_the_coverage_block_is_unterminated(
     assert result.findings == [fail("vitest.config.ts: invalid TypeScript coverage configuration")]
 
 
-def test_19_3_1_fails_when_the_config_has_no_coverage_block(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding
-) -> None:
+def test_19_3_1_fails_when_the_config_has_no_coverage_block(run_vitest_coverage: RunVitestCoverage) -> None:
     files = {"vitest.config.ts": "export default defineConfig({ test: {} });\n"}
 
     result = run_vitest_coverage(files)
@@ -92,9 +87,7 @@ def test_19_3_1_fails_when_the_config_has_no_coverage_block(
     assert result.findings == [fail(_NO_COVERAGE_MESSAGE)]
 
 
-def test_19_3_2_fails_when_the_coverage_block_has_no_thresholds(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding
-) -> None:
+def test_19_3_2_fails_when_the_coverage_block_has_no_thresholds(run_vitest_coverage: RunVitestCoverage) -> None:
     files = {"vitest.config.ts": "export default defineConfig({ test: { coverage: { provider: 'istanbul' } } });\n"}
 
     result = run_vitest_coverage(files)
@@ -107,7 +100,7 @@ def test_19_3_2_fails_when_the_coverage_block_has_no_thresholds(
 
 
 def test_19_4_1_fails_and_names_the_metric_when_a_threshold_is_below_the_required_floor(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding
+    run_vitest_coverage: RunVitestCoverage,
 ) -> None:
     files = {"vitest.config.ts": _COMPLIANT_CONFIG.replace("branches: 90", "branches: 80")}
 
@@ -116,9 +109,7 @@ def test_19_4_1_fails_and_names_the_metric_when_a_threshold_is_below_the_require
     assert result.findings == [fail("vitest.config.ts coverage.thresholds.branches is 80.0, below the required 90")]
 
 
-def test_19_4_2_fails_when_a_threshold_metric_is_missing(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding
-) -> None:
+def test_19_4_2_fails_when_a_threshold_metric_is_missing(run_vitest_coverage: RunVitestCoverage) -> None:
     files = {"vitest.config.ts": _COMPLIANT_CONFIG.replace("branches: 90,\n", "")}
 
     result = run_vitest_coverage(files)
@@ -128,9 +119,7 @@ def test_19_4_2_fails_when_a_threshold_metric_is_missing(
     ]
 
 
-def test_19_4_3_rejects_functions_in_numeric_threshold_fields(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding
-) -> None:
+def test_19_4_3_rejects_functions_in_numeric_threshold_fields(run_vitest_coverage: RunVitestCoverage) -> None:
     source = _COMPLIANT_CONFIG.replace("branches: 90", "branches: () => 90")
     assert run_vitest_coverage({"vitest.config.ts": source}).findings == [
         fail("vitest.config.ts coverage.thresholds has no literal `branches`; must be set to at least 90")
@@ -138,7 +127,7 @@ def test_19_4_3_rejects_functions_in_numeric_threshold_fields(
 
 
 def test_19_5_1_passes_when_every_threshold_metric_meets_the_required_floor(
-    run_vitest_coverage: RunVitestCoverage, ok: MakeFinding
+    run_vitest_coverage: RunVitestCoverage,
 ) -> None:
     result = run_vitest_coverage({"vitest.config.ts": _COMPLIANT_CONFIG})
 
@@ -165,7 +154,7 @@ def test_19_5_1_passes_when_every_threshold_metric_meets_the_required_floor(
     ],
 )
 def test_19_5_2_resolves_local_constants_typed_objects_and_vitest_config_helpers(
-    run_vitest_coverage: RunVitestCoverage, ok: MakeFinding, config: str
+    run_vitest_coverage: RunVitestCoverage, config: str
 ) -> None:
     source = _VITEST_IMPORT + _TEST_SETUP + config
     assert run_vitest_coverage({"vitest.config.ts": source}).findings == [ok("Vitest coverage gate enforces >= 90%")]
@@ -190,15 +179,13 @@ def test_19_5_2_resolves_local_constants_typed_objects_and_vitest_config_helpers
     ],
 )
 def test_19_5_3_rejects_unresolved_cycles_mutable_configs_and_unknown_transformations(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding, config: str
+    run_vitest_coverage: RunVitestCoverage, config: str
 ) -> None:
     source = _VITEST_IMPORT + _TEST_SETUP + config
     assert run_vitest_coverage({"vitest.config.ts": source}).findings == [fail(_NO_COVERAGE_MESSAGE)]
 
 
-def test_19_5_4_ignores_coverage_in_unrelated_nested_objects(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding
-) -> None:
+def test_19_5_4_ignores_coverage_in_unrelated_nested_objects(run_vitest_coverage: RunVitestCoverage) -> None:
     source = _COMPLIANT_CONFIG.replace("test: {", "unrelated: { test: {").replace("});", "}});")
     assert run_vitest_coverage({"vitest.config.ts": source}).findings == [fail(_NO_COVERAGE_MESSAGE)]
 
@@ -211,9 +198,7 @@ def test_19_5_4_ignores_coverage_in_unrelated_nested_objects(
         "export default {test: {coverage: {...coverage, thresholds: {...thresholds, ...{lines: 80}}}}};",
     ],
 )
-def test_19_5_5_applies_literal_spreads_in_source_order(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding, config: str
-) -> None:
+def test_19_5_5_applies_literal_spreads_in_source_order(run_vitest_coverage: RunVitestCoverage, config: str) -> None:
     message = (
         "vitest.config.ts coverage.thresholds.lines is 80.0, below the required 90"
         if "lines: 80" in config
@@ -235,7 +220,7 @@ def test_19_5_5_applies_literal_spreads_in_source_order(
     ],
 )
 def test_19_5_6_trusts_config_helpers_only_from_vitest_or_vite(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding, ok: MakeFinding, helper: str, *, has_coverage: bool
+    run_vitest_coverage: RunVitestCoverage, helper: str, *, has_coverage: bool
 ) -> None:
     expected = ok("Vitest coverage gate enforces >= 90%") if has_coverage else fail(_NO_COVERAGE_MESSAGE)
     source = _TEST_SETUP + helper + "export default defineConfig({test});"
@@ -285,7 +270,7 @@ def test_19_5_6_trusts_config_helpers_only_from_vitest_or_vite(
     ],
 )
 def test_19_6_1_requires_coverage_collection_in_config_or_the_root_test_command(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding, ok: MakeFinding, script: str, *, has_coverage: bool
+    run_vitest_coverage: RunVitestCoverage, script: str, *, has_coverage: bool
 ) -> None:
     files = {
         "vitest.config.ts": _COMPLIANT_CONFIG.replace("enabled: true", "enabled: false"),
@@ -296,7 +281,7 @@ def test_19_6_1_requires_coverage_collection_in_config_or_the_root_test_command(
 
 
 def test_19_6_2_requires_explicit_collection_when_coverage_enabled_is_absent(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding
+    run_vitest_coverage: RunVitestCoverage,
 ) -> None:
     source = _COMPLIANT_CONFIG.replace("      enabled: true,\n", "")
     assert run_vitest_coverage({"vitest.config.ts": source}).findings == [fail(_NO_COLLECTION_MESSAGE)]
@@ -314,7 +299,7 @@ def test_19_6_2_requires_explicit_collection_when_coverage_enabled_is_absent(
     ],
 )
 def test_19_6_3_cli_coverage_flags_override_enabled_configuration(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding, flag: str, prefix: str
+    run_vitest_coverage: RunVitestCoverage, flag: str, prefix: str
 ) -> None:
     files = {
         "vitest.config.ts": _COMPLIANT_CONFIG,
@@ -328,7 +313,7 @@ def test_19_6_3_cli_coverage_flags_override_enabled_configuration(
 )
 @pytest.mark.parametrize("is_enabled", [False, True])
 def test_19_6_4_preserves_coverage_validation_when_the_test_manifest_is_malformed(
-    run_vitest_coverage: RunVitestCoverage, fail: MakeFinding, ok: MakeFinding, manifest: str, *, is_enabled: bool
+    run_vitest_coverage: RunVitestCoverage, manifest: str, *, is_enabled: bool
 ) -> None:
     files = {
         "vitest.config.ts": _COMPLIANT_CONFIG.replace("enabled: true", f"enabled: {str(is_enabled).lower()}"),

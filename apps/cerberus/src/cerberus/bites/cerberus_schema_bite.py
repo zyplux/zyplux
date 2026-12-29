@@ -7,11 +7,11 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
-from cerberus.config import parse_overlay
-from cerberus.model import CheckResult, Repo, Scope
+from cerberus.core.config import parse_overlay
+from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
+    from cerberus.core.context import Context
 
 ID = "cerberus_schema"
 SUMMARY = "repository configuration matches the Cerberus schema"

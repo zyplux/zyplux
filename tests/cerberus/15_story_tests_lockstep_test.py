@@ -4,11 +4,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
+from expected_findings import fail, ok, skip
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from seam_fixtures import MakeFinding, RunCheckOnDisk, RunCheckWithFiles
+    from seam_fixtures import RunCheckOnDisk, RunCheckWithFiles
 
 
 PY_CHECK_ID = "story_tests_lockstep_py"
@@ -54,37 +55,33 @@ def _linked(target: str) -> str:
     return DOC.replace("# 1. Configuring a widget\n", f"# 1. [Configuring a widget]({target})\n")
 
 
-def test_15_1_1_skips_a_repo_with_no_python_packages_at_all(
-    run_check_with_files: RunCheckWithFiles, skip: MakeFinding
-) -> None:
+def test_15_1_1_skips_a_repo_with_no_python_packages_at_all(run_check_with_files: RunCheckWithFiles) -> None:
     result = run_check_with_files(PY_CHECK_ID, {"README.md": "# demo\n"})
     assert result.findings == [skip("no Python packages")]
 
 
-def test_15_1_3_ignores_a_directory_outside_the_workspace_glob(
-    run_check_with_files: RunCheckWithFiles, skip: MakeFinding
-) -> None:
+def test_15_1_3_ignores_a_directory_outside_the_workspace_glob(run_check_with_files: RunCheckWithFiles) -> None:
     files = {"pyproject.toml": _PY_UV_WORKSPACE_APPS, "libs/other/pyproject.toml": _PY_SCRIPTS_PYPROJECT}
     result = run_check_with_files(PY_CHECK_ID, files)
     assert result.findings == [skip("no Python packages")]
 
 
 def test_15_2_1_fails_a_python_package_that_exposes_a_cli_script_but_has_no_story_tests(
-    run_check_with_files: RunCheckWithFiles, fail: MakeFinding
+    run_check_with_files: RunCheckWithFiles,
 ) -> None:
     result = run_check_with_files(PY_CHECK_ID, {"pyproject.toml": _PY_SCRIPTS_PYPROJECT})
     assert result.findings == [fail(NEEDS_STORY_TESTS_MESSAGE)]
 
 
 def test_15_2_3_skips_a_python_package_with_no_public_interface_and_no_tests(
-    run_check_with_files: RunCheckWithFiles, skip: MakeFinding
+    run_check_with_files: RunCheckWithFiles,
 ) -> None:
     result = run_check_with_files(PY_CHECK_ID, {"pyproject.toml": _PY_PLAIN_PYPROJECT})
     assert result.findings == [skip("no Python package needs story-based tests")]
 
 
 def test_15_2_5_fails_a_python_package_that_already_has_plain_tests_but_no_story_docs(
-    run_check_with_files: RunCheckWithFiles, fail: MakeFinding
+    run_check_with_files: RunCheckWithFiles,
 ) -> None:
     files = {"pyproject.toml": _PY_PLAIN_PYPROJECT, "tests/test_widget.py": "def test_it():\n    pass\n"}
     result = run_check_with_files(PY_CHECK_ID, files)
@@ -92,7 +89,7 @@ def test_15_2_5_fails_a_python_package_that_already_has_plain_tests_but_no_story
 
 
 def test_15_3_1_passes_a_python_workspace_member_with_colocated_story_tests(
-    run_check_with_files: RunCheckWithFiles, ok: MakeFinding
+    run_check_with_files: RunCheckWithFiles,
 ) -> None:
     files = {
         "pyproject.toml": _PY_UV_WORKSPACE_APPS,
@@ -125,7 +122,7 @@ _NO_MATCHING_TEST_CASES = [
 
 @pytest.mark.parametrize("case", _NO_MATCHING_TEST_CASES, ids=["python"])
 def test_15_4_1_flags_a_story_header_with_no_matching_test(
-    run_check_with_files: RunCheckWithFiles, case: StaleHeaderCase, fail: MakeFinding
+    run_check_with_files: RunCheckWithFiles, case: StaleHeaderCase
 ) -> None:
     result = run_check_with_files(case.check_id, case.files)
     assert result.findings == [
@@ -134,9 +131,7 @@ def test_15_4_1_flags_a_story_header_with_no_matching_test(
     ]
 
 
-def test_15_4_2_flags_a_test_with_no_matching_story_header(
-    run_check_with_files: RunCheckWithFiles, fail: MakeFinding
-) -> None:
+def test_15_4_2_flags_a_test_with_no_matching_story_header(run_check_with_files: RunCheckWithFiles) -> None:
     files = {
         "pyproject.toml": _PY_PLAIN_PYPROJECT,
         DOC_PATH: "# 1. Configuring a widget\n\n### 1.1.1 shows the widget name\n",
@@ -164,7 +159,7 @@ _TITLE_DRIFT_CASES = [
 
 @pytest.mark.parametrize("case", _TITLE_DRIFT_CASES, ids=["python"])
 def test_15_4_3_flags_a_title_that_has_drifted_between_the_header_and_its_test(
-    run_check_with_files: RunCheckWithFiles, case: StaleHeaderCase, fail: MakeFinding
+    run_check_with_files: RunCheckWithFiles, case: StaleHeaderCase
 ) -> None:
     result = run_check_with_files(case.check_id, case.files)
     assert result.findings == [
@@ -173,9 +168,7 @@ def test_15_4_3_flags_a_title_that_has_drifted_between_the_header_and_its_test(
     ]
 
 
-def test_15_4_4_flags_a_criterion_filed_under_the_wrong_section_doc(
-    run_check_with_files: RunCheckWithFiles, fail: MakeFinding
-) -> None:
+def test_15_4_4_flags_a_criterion_filed_under_the_wrong_section_doc(run_check_with_files: RunCheckWithFiles) -> None:
     files = {
         "pyproject.toml": _PY_PLAIN_PYPROJECT,
         DOC_PATH: DOC.replace("### 1.1.2", "### 2.1.2"),
@@ -189,7 +182,7 @@ def test_15_4_4_flags_a_criterion_filed_under_the_wrong_section_doc(
 
 
 def test_15_4_5_does_not_flag_titles_that_differ_only_by_punctuation_or_case(
-    run_check_with_files: RunCheckWithFiles, ok: MakeFinding
+    run_check_with_files: RunCheckWithFiles,
 ) -> None:
     files = {
         "pyproject.toml": _PY_PLAIN_PYPROJECT,
@@ -200,7 +193,7 @@ def test_15_4_5_does_not_flag_titles_that_differ_only_by_punctuation_or_case(
     assert result.findings == [ok(OK_MESSAGE)]
 
 
-def test_15_5_1_flags_a_stale_header_link(run_check_with_files: RunCheckWithFiles, fail: MakeFinding) -> None:
+def test_15_5_1_flags_a_stale_header_link(run_check_with_files: RunCheckWithFiles) -> None:
     files = {
         "pyproject.toml": _PY_PLAIN_PYPROJECT,
         DOC_PATH: DOC.replace("# 1. Configuring a widget\n", "# 1. [Configuring a widget](test_wrong_file.py)\n"),
@@ -235,7 +228,7 @@ _STALE_LINK_CASES = [
 
 @pytest.mark.parametrize("case", _STALE_LINK_CASES, ids=["python"])
 def test_15_5_2_rewrites_a_stale_header_link_and_passes_on_the_next_run(
-    run_check_on_disk: RunCheckOnDisk, tmp_path: Path, case: StaleLinkCase, ok: MakeFinding
+    run_check_on_disk: RunCheckOnDisk, tmp_path: Path, case: StaleLinkCase
 ) -> None:
     files = {
         case.manifest_name: case.manifest_content,
@@ -250,9 +243,7 @@ def test_15_5_2_rewrites_a_stale_header_link_and_passes_on_the_next_run(
     assert result.findings == [ok(OK_MESSAGE)]
 
 
-def test_15_5_3_flags_a_linked_criterion_header_for_unlinking(
-    run_check_with_files: RunCheckWithFiles, fail: MakeFinding
-) -> None:
+def test_15_5_3_flags_a_linked_criterion_header_for_unlinking(run_check_with_files: RunCheckWithFiles) -> None:
     files = {
         "pyproject.toml": _PY_PLAIN_PYPROJECT,
         DOC_PATH: _linked("1_widget_test.py").replace(
@@ -266,7 +257,7 @@ def test_15_5_3_flags_a_linked_criterion_header_for_unlinking(
 
 
 def test_15_5_4_leaves_a_freshly_linked_doc_unchanged_on_a_fix_rerun(
-    run_check_on_disk: RunCheckOnDisk, tmp_path: Path, ok: MakeFinding
+    run_check_on_disk: RunCheckOnDisk, tmp_path: Path
 ) -> None:
     files = {
         "pyproject.toml": _PY_PLAIN_PYPROJECT,
@@ -282,9 +273,7 @@ def test_15_5_4_leaves_a_freshly_linked_doc_unchanged_on_a_fix_rerun(
     assert result.findings == [ok(OK_MESSAGE)]
 
 
-def test_15_3_3_passes_a_workspace_member_with_torn_out_story_tests(
-    run_check_with_files: RunCheckWithFiles, ok: MakeFinding
-) -> None:
+def test_15_3_3_passes_a_workspace_member_with_torn_out_story_tests(run_check_with_files: RunCheckWithFiles) -> None:
     files = {
         "pyproject.toml": _PY_UV_WORKSPACE_APPS,
         "apps/widget/pyproject.toml": _PY_SCRIPTS_PYPROJECT,
@@ -294,7 +283,7 @@ def test_15_3_3_passes_a_workspace_member_with_torn_out_story_tests(
     assert run_check_with_files(PY_CHECK_ID, files).findings == [ok(OK_MESSAGE)]
 
 
-def test_15_8_1_checks_each_domain_independently(run_check_with_files: RunCheckWithFiles, ok: MakeFinding) -> None:
+def test_15_8_1_checks_each_domain_independently(run_check_with_files: RunCheckWithFiles) -> None:
     files = {"pyproject.toml": _PY_SCRIPTS_PYPROJECT}
     for domain in ("api", "workflows"):
         files[f"tests/stories/{domain}/1_widget.md"] = _linked("1_widget_test.py")
@@ -302,9 +291,7 @@ def test_15_8_1_checks_each_domain_independently(run_check_with_files: RunCheckW
     assert run_check_with_files(PY_CHECK_ID, files).findings == [ok(OK_MESSAGE)]
 
 
-def test_15_8_2_does_not_pair_story_criteria_across_workspace_owners(
-    run_check_with_files: RunCheckWithFiles, fail: MakeFinding
-) -> None:
+def test_15_8_2_does_not_pair_story_criteria_across_workspace_owners(run_check_with_files: RunCheckWithFiles) -> None:
     files = {
         "pyproject.toml": _PY_UV_WORKSPACE_APPS,
         "apps/widget/pyproject.toml": _PY_PLAIN_PYPROJECT,
@@ -318,9 +305,7 @@ def test_15_8_2_does_not_pair_story_criteria_across_workspace_owners(
     ]
 
 
-def test_15_8_3_rejects_duplicate_file_ids_across_languages(
-    run_check_with_files: RunCheckWithFiles, fail: MakeFinding
-) -> None:
+def test_15_8_3_rejects_duplicate_file_ids_across_languages(run_check_with_files: RunCheckWithFiles) -> None:
     files = {
         "tests/api/2-widget.test.ts": 'test("2.2 shows a widget", () => {});',
         "tests/admin/2_dashboard_test.py": "def test_2_1_shows_the_dashboard(): pass\n",
@@ -341,7 +326,7 @@ def test_15_8_4_allows_bare_and_prefixed_ids_in_the_same_repo(run_check_with_fil
 
 
 def test_15_8_5_rejects_case_ids_that_are_duplicate_or_belong_to_another_file(
-    run_check_with_files: RunCheckWithFiles, fail: MakeFinding
+    run_check_with_files: RunCheckWithFiles,
 ) -> None:
     files = {
         "tests/api/a2-widget.test.ts": 'test("a2.2 shows a widget", () => {}); test("a2.2 duplicate", () => {});',
@@ -355,9 +340,7 @@ def test_15_8_5_rejects_case_ids_that_are_duplicate_or_belong_to_another_file(
     ]
 
 
-def test_15_8_6_checks_pytest_cases_and_ignores_helpers(
-    run_check_with_files: RunCheckWithFiles, fail: MakeFinding
-) -> None:
+def test_15_8_6_checks_pytest_cases_and_ignores_helpers(run_check_with_files: RunCheckWithFiles) -> None:
     files = {
         "tests/2_dashboard_test.py": """\
 from unittest import TestCase as Suite
@@ -380,9 +363,7 @@ class DashboardChecks(Suite):
     ]
 
 
-def test_15_8_7_checks_aliased_and_extended_vitest_cases(
-    run_check_with_files: RunCheckWithFiles, fail: MakeFinding
-) -> None:
+def test_15_8_7_checks_aliased_and_extended_vitest_cases(run_check_with_files: RunCheckWithFiles) -> None:
     files = {
         "tests/2-dashboard.test.ts": """\
 import { test as scenario } from 'vitest';
@@ -401,7 +382,7 @@ vitest.test.skip('2.1 duplicate namespace', () => {});
     ]
 
 
-def test_15_8_8_ignores_shadowed_vitest_bindings(run_check_with_files: RunCheckWithFiles, fail: MakeFinding) -> None:
+def test_15_8_8_ignores_shadowed_vitest_bindings(run_check_with_files: RunCheckWithFiles) -> None:
     files = {
         "tests/2-dashboard.test.ts": """\
 import { describe, it, test, vi } from 'vitest';
@@ -419,9 +400,7 @@ it('2.1 duplicate', () => {});
     ]
 
 
-def test_15_8_9_checks_numeric_parameterized_case_ids(
-    run_check_with_files: RunCheckWithFiles, fail: MakeFinding
-) -> None:
+def test_15_8_9_checks_numeric_parameterized_case_ids(run_check_with_files: RunCheckWithFiles) -> None:
     files = {
         "tests/a2-dashboard.test.ts": """\
 test.each([8, 9])('a2.%i with input %i', () => {});

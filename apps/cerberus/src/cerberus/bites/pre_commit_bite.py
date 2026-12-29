@@ -7,12 +7,12 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cerberus.model import CheckResult, Repo, Scope
-from cerberus.toolchain import subprocess_runner
-from cerberus.toolchain.ci_workflow import list_ci_checks, parse_yaml_mapping
+from cerberus.core import subprocess_runner
+from cerberus.core.ci_workflow import CiWorkflowError, InvalidWorkflowYamlError, list_ci_checks, parse_yaml_mapping
+from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
+    from cerberus.core.context import Context
 
 ID = "pre_commit"
 SUMMARY = "pnpm installs Lefthook and piped pre-commit checks optionally match CI"
@@ -85,7 +85,12 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
             if ctx.config.pre_commit_matches_ci:
                 if extra:
                     res.fail("full CI mode requires exactly one pre-commit job")
-                list_ci_checks(repo, ctx, res)
+                try:
+                    list_ci_checks(repo, ctx)
+                except InvalidWorkflowYamlError as exc:
+                    res.error(str(exc))
+                except CiWorkflowError as exc:
+                    res.fail(str(exc))
         case _:
             res.fail("lefthook.yml must start piped jobs with unconditional `uv run --no-sync cerberus pre-commit`")
     if not res.problems:

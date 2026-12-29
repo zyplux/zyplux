@@ -6,7 +6,7 @@ The repository guard and shared source classifier. Verifies invariants for zyplu
 
 - [`uv`](https://docs.astral.sh/uv/) and Python 3.14
 
-The `justfile` bite shells out to `just`, which ships with the package (via [`rust-just`](https://pypi.org/project/rust-just/)) — no separate install. The `jscpd` and `fallow` bites run their tools via `pnpx` at exact versions pinned in [`pnpm_policy.py`](src/cerberus/toolchain/pnpm_policy.py), so every cerberus release measures with the same tools everywhere; `pnpm` must be on PATH.
+The `justfile` bite shells out to `just`, which ships with the package (via [`rust-just`](https://pypi.org/project/rust-just/)) — no separate install. The `jscpd` and `fallow` bites run their tools via `pnpx` at exact versions pinned in [`pnpm_policy.py`](src/cerberus/core/pnpm_policy.py), so every cerberus release measures with the same tools everywhere; `pnpm` must be on PATH.
 
 Source checks use tracked and unignored files: TypeScript checks require `.ts`, `.tsx`, `.mts` or `.cts` files, and Python checks require `.py` or `.pyi` files. Executable TypeScript tool configuration counts as source. Manifests used only to install tooling do not require application lint, typecheck or test steps. Ruff, Knip, Pyrefly and pytest configuration stays optional without source; supplied configuration must satisfy the same invariants. Package metadata, dependency, CI and Markdown checks still apply.
 
@@ -50,6 +50,12 @@ Run `uv run cerberus --smoke` after dependency installation. Bites run in smoke 
 | `--verbose`/`-v` | Itemize what each bite measured (clones, dead-code issues)        |
 
 A repo switches a bite off with `off = true` in that bite's `cerberus.toml` table (see Config below); naming an off bite with `--check` still runs it.
+
+## Source layout
+
+`from cerberus import models` exposes the [public models](src/cerberus/models/__init__.py) shared by checks, commands and tests. They are `Repo`, `Scope`, `Status`, `Finding` and `CheckResult`.
+
+[cli.py](src/cerberus/cli.py) registers [commands](src/cerberus/commands/), which run [bites](src/cerberus/bites/) and present results. Each bite enforces a repository rule independently. [Core](src/cerberus/core/) provides shared configuration, repository access, parsers and tool integration. Both commands and bites can use core. Core imports neither.
 
 ## Bites
 
@@ -110,7 +116,7 @@ The `ci` job uses `if: github.event_name != 'pull_request' || !github.event.pull
 
 Every default lives in [`cerberus.toml`](src/cerberus/cerberus.toml), under its bite's table (`[source_oracle]`, `[justfile]`, `[pytest]`, …). The bundled file is the single home of the defaults; missing required keys are errors. A repo adjusts them with a root `cerberus.toml`, overlaid key by key. An explicit `--config PATH` stands in for that repository file. Lists replace the corresponding default list.
 
-The mandatory `cerberus_schema` bite validates repository overrides against the [configuration schema](src/cerberus/config_schema.py) before other bites run. Unknown settings, invalid types and malformed TOML produce failure findings. It has no configuration table and cannot be disabled.
+The mandatory `cerberus_schema` bite validates repository overrides against the [configuration schema](src/cerberus/core/config_schema.py) before other bites run. Unknown settings, invalid types and malformed TOML produce failure findings. It has no configuration table and cannot be disabled.
 
 Configurable bite tables also take a common `off` key, handled by the runner: `off = true` removes the bite from the run entirely — no output line — and an overlay's `off = false` re-enables a bite the bundled defaults ship off. `tool_pins_latest` ships off for exactly that reason: only the repo carrying the pin source can act on it, and that repo's overlay switches it on.
 
