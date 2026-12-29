@@ -155,6 +155,7 @@ totchef@0.0.14:
 totchef@0.0.15:
   dir: apps/totchef
   intents:
+    - finish-cook-logs
     - soft-boxes-speak
 zyplux-airlock@2.0.0:
   dir: apps/airlock

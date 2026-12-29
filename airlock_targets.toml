@@ -45,7 +45,7 @@ depends_on = ["airlock"]
 
 [totchef]
 manifest = "apps/totchef/pyproject.toml"
-hash = "sha256:v3:a5ab46232905a48157470b0854086c6c51d5c7a8adc5ee76a97f7213e882b8f1"
+hash = "sha256:v3:36b1832ac457b05ca88f8e9f782c539886b587e8bebefb447b22adcbc9821385"
 
 [clipy]
 manifest = "apps/clipy/pyproject.toml"

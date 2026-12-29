@@ -161,7 +161,6 @@ def preview_plan(config: RecipeConfig) -> None:
     """Before a real run, print the plan table from a probe-only pass; its logs go to the file, not the terminal."""
     set_terminal_echo(enabled=False)
     results = run_recipe(config, dry_run=True)
-    drain_logs()
     set_terminal_echo(enabled=True)
     print_report(results, dry_run=True, title="Plan")
 
@@ -170,7 +169,6 @@ def _run_and_report(config: RecipeConfig, log_file: Path, start: float, *, dry_r
     """Run the recipe to completion and print its report; returns None if clean, 1 hard failure, SOFT_FAIL_EXIT soft."""
     results = run_recipe(config, dry_run=dry_run)
     append_removal_notices(config, results)
-    drain_logs()
     set_terminal_echo(enabled=True)
     print_report(results, dry_run=dry_run, elapsed=time.monotonic() - start)
 

@@ -49,8 +49,9 @@ arrive.
 
 ### t8.2.1 transient progress bar cleared on exit
 
-On an interactive terminal, a transient progress bar shows completed/total
-resources and elapsed time; it's cleared on exit, leaving the logs above it.
+**Feature.** Operators see progress and elapsed time while cooks run. When the last cook finishes, its log line stays visible and the progress bar disappears before the report.
+
+**Test.** Run two cooks in a terminal. Check that the bar advances from 0/2 to 2/2, shows elapsed time and clears after both the final update and the last completion line. Check that the report contains no progress bar.
 
 ### t8.2.2 log lines colorized and tagged per cook
 

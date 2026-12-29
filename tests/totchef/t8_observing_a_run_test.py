@@ -158,6 +158,7 @@ def test_t8_2_1_transient_progress_bar_cleared_on_exit(interactive_run: tuple[st
     assert "2/2" in progress
     assert re.search(r"\d+:\d\d:\d\d", progress.split("Cooking", 1)[1].splitlines()[0])
     assert "\x1b[2K" in progress.rsplit("Cooking", 1)[1]
+    assert progress.rindex("completed") < progress.rindex("\x1b[2K")
     assert "Cooking" not in report
 
 

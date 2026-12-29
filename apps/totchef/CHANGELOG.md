@@ -4,6 +4,8 @@
 
 ### Patch Changes
 
+- Finish writing cook logs before clearing the progress bar so it stays off the final report.
+
 - Refresh cook discovery on every listing and expose recipe types to Python callers.
 
 ## 0.0.14
