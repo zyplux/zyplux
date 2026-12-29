@@ -6,6 +6,8 @@
 
 - Run staged checks through cerberus pre-commit and derive full validation directly from CI.
 
+- Run individual bites through the Python API and check test helpers and type-only imports against public package interfaces.
+
 ## 0.30.0
 
 ### Minor Changes

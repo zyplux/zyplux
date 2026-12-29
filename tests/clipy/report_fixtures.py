@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pytest
-from clipy import code_metrics
+import tiktoken
 from clipy.cli import app
 from tiktoken import Encoding
 from typer.testing import CliRunner
@@ -57,7 +57,11 @@ def metrics_encoding(monkeypatch: pytest.MonkeyPatch) -> None:
         mergeable_ranks={bytes([byte]): byte for byte in range(256)},
         special_tokens={},
     )
-    monkeypatch.setattr(code_metrics, "load_encoding", lambda: encoding)
+
+    def get_encoding(_name: str) -> Encoding:
+        return encoding
+
+    monkeypatch.setattr(tiktoken, "get_encoding", get_encoding)
 
 
 def read_row(report: str, heading: str, label: str) -> dict[str, str]:

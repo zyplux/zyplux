@@ -17,7 +17,7 @@ from cerberus.models import CheckResult, Repo, Scope
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
 
-    from cerberus.core.context import Context
+    from cerberus.shared.context import Context
 
 ID = "zyplux_deps_latest"
 SUMMARY = "every @zyplux/* npm package, zyplux-* PyPI distribution, and ghcr.io/zyplux image is at latest release"

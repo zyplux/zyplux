@@ -5,14 +5,13 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-from cerberus.bites import python_tool_config
-from cerberus.core import subprocess_runner
-from cerberus.core.source_languages import has_source
-from cerberus.core.syntax.toml_tables import parse_toml
 from cerberus.models import CheckResult, Repo, Scope
+from cerberus.shared import python_tool_config, subprocess_runner
+from cerberus.shared.source_languages import has_source
+from cerberus.shared.syntax.toml_tables import parse_toml
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
+    from cerberus.shared.context import Context
 
 ID = "ruff"
 SUMMARY = 'ruff runs standalone in preview with `select = ["ALL"]`; relaxations stay within the sanctioned set'

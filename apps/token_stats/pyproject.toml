@@ -9,6 +9,7 @@ dependencies = [
     "pathspec>=1.1.1",
     "polars>=2.2.0",
     "tiktoken>=0.14.0",
+    "rich>=15.0.0",
     "typer>=0.30.1",
 ]
 

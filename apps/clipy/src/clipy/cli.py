@@ -6,8 +6,11 @@ from typing import Annotated
 
 import typer
 from airlock.errors import RELEASE_ERRORS
+from rich.console import Console
 
 from clipy import code_metrics
+
+__all__ = ["app"]
 
 app = typer.Typer(help="Python repository and terminal helpers.", no_args_is_help=True)
 
@@ -30,12 +33,13 @@ def stats(
     *,
     staged: Annotated[bool, typer.Option(help="Measure staged file contents instead of working files.")] = False,
 ) -> None:
-    typer.echo(f"wrote {code_metrics.write_report(directory, title=title, out=out, staged=staged)}")
+    try:
+        report = code_metrics.write_report(directory, title=title, out=out, staged=staged)
+    except (*RELEASE_ERRORS, code_metrics.GitError) as exc:
+        Console(stderr=True, markup=False, highlight=False, soft_wrap=True).print(str(exc))
+        raise typer.Exit(1) from exc
+    Console(markup=False, highlight=False, soft_wrap=True).print(f"wrote {report}")
 
 
 def main() -> None:
-    try:
-        app()
-    except (*RELEASE_ERRORS, code_metrics.GitError) as exc:
-        typer.echo(str(exc), err=True)
-        raise SystemExit(1) from exc
+    app()

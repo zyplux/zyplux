@@ -2,200 +2,91 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
+import tempfile
+import tomllib
 from dataclasses import dataclass, field
 from functools import partial
+from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 from urllib.parse import quote
 
 import httpx
 import pytest
-from airlock import proc as airlock_proc
-from airlock import registries
-from cerberus import models
-from cerberus.bites import bite_registry
-from cerberus.commands.graph import search as _graph_search
-from cerberus.core import config, context, pnpm_policy, subprocess_runner
-from cerberus.core.source_files import GitHistoryUnavailableError, LocalSource
+from cerberus import get_tool_pins, models, run_bite
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from types import ModuleType
-
-    from cerberus.core.context import Context
-
-type RunCheck = Callable[[str, models.Repo, Context], models.CheckResult]
 
 
 class RunCheckWithFiles(Protocol):
-    """Run a check by id against virtual file content, optionally under a repo cerberus.toml overlay."""
+    """Run a check by id against a temporary checkout, optionally under a repo cerberus.toml overlay."""
 
     def __call__(self, check_id: str, files: dict[str, str], config_toml: str | None = None) -> models.CheckResult: ...
 
 
 type RunCheckWithWorkflows = Callable[[str, dict[str, str]], models.CheckResult]
 type RunCheckOnDisk = Callable[..., models.CheckResult]
-type MakeContext = Callable[..., Context]
-type RegisterFakeCheck = Callable[[str, Callable[[models.Repo, Context], models.CheckResult]], None]
 type NpmToolSpec = Callable[[str], str]
 
 
-@pytest.fixture
-def repo() -> models.Repo:
-    return models.Repo("demo")
+def _write_files(root: Path, files: dict[str, str]) -> None:
+    for path, content in files.items():
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content)
 
 
 @pytest.fixture
-def ctx() -> Context:
-    return context.local_context(config.load(), Path())
-
-
-@pytest.fixture
-def make_context() -> MakeContext:
-    def _make(root: Path, *, fix: bool = False, verbose: bool = False, config_path: Path | None = None) -> Context:
-        return context.local_context(config.load(config_path, repo_root=root), root, fix=fix, verbose=verbose)
-
-    return _make
-
-
-@pytest.fixture
-def run_check() -> RunCheck:
-    def _run(check_id: str, repo: models.Repo, ctx: Context) -> models.CheckResult:
-        return bite_registry.BY_ID[check_id].run(repo, ctx)
-
-    return _run
-
-
-@pytest.fixture
-def run_check_with_files(
-    repo: models.Repo, ctx: Context, run_check: RunCheck, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> RunCheckWithFiles:
-    """Run a check by id against virtual file content, keyed by repo-relative path.
-
-    A path absent from `files` reads as "file does not exist" (`None`), same as
-    a real repo missing that path. `ctx.paths` is also stubbed to enumerate
-    exactly this `files` mapping's keys, for checks that list a directory
-    (e.g. discovering workspace packages or story-test files) rather than
-    reading one known path. `config_toml` overlays the bundled cerberus
-    defaults, for checks whose verdict a repo may tune.
-    """
-
+def run_check_with_files(tmp_path: Path) -> RunCheckWithFiles:
     def _run(check_id: str, files: dict[str, str], config_toml: str | None = None) -> models.CheckResult:
-        def list_paths(_repo: models.Repo) -> list[str]:
-            return sorted(files)
-
-        def read_file(_repo: models.Repo, path: str) -> str | None:
-            return files.get(path)
-
-        monkeypatch.setattr(ctx, "paths", list_paths)
-        monkeypatch.setattr(ctx, "file", read_file)
-        if config_toml is not None:
-            overlay = tmp_path / "cerberus.toml"
-            overlay.write_text(config_toml)
-            monkeypatch.setattr(ctx, "config", config.load(overlay))
-        return run_check(check_id, repo, ctx)
+        with tempfile.TemporaryDirectory(dir=tmp_path) as directory:
+            root = Path(directory)
+            _write_files(root, files)
+            if config_toml is not None:
+                (root / "cerberus.toml").write_text(config_toml)
+            return run_bite(check_id, root)
 
     return _run
 
 
 @pytest.fixture
-def run_check_with_workflows(
-    repo: models.Repo, ctx: Context, run_check: RunCheck, monkeypatch: pytest.MonkeyPatch
-) -> RunCheckWithWorkflows:
-    """Run a check by id against virtual workflow content, keyed by workflow file name."""
-
+def run_check_with_workflows(run_check_with_files: RunCheckWithFiles) -> RunCheckWithWorkflows:
     def _run(check_id: str, workflows: dict[str, str]) -> models.CheckResult:
-        def read_workflows(_repo: models.Repo) -> dict[str, str]:
-            return workflows
-
-        monkeypatch.setattr(ctx, "workflows", read_workflows)
-        return run_check(check_id, repo, ctx)
+        return run_check_with_files(check_id, {f".github/workflows/{name}": text for name, text in workflows.items()})
 
     return _run
 
 
 @pytest.fixture
-def run_check_on_disk(tmp_path: Path, make_context: MakeContext, run_check: RunCheck) -> RunCheckOnDisk:
-    """Run a check by id against real files on disk — the `--fix` / real-repo variant.
-
-    Writes `files` (repo-relative path -> content) under a fresh `tmp_path`
-    before running, so a fixing check can rewrite them and the test can then
-    read the result back off disk.
-    """
-
+def run_check_on_disk(tmp_path: Path) -> RunCheckOnDisk:
     def _run(check_id: str, files: dict[str, str], *, fix: bool = False, verbose: bool = False) -> models.CheckResult:
-        for path, content in files.items():
-            target = tmp_path / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content)
-        config_path = tmp_path / "cerberus.toml" if "cerberus.toml" in files else None
-        disk_ctx = make_context(tmp_path, fix=fix, verbose=verbose, config_path=config_path)
-        return run_check(check_id, disk_ctx.repos()[0], disk_ctx)
+        _write_files(tmp_path, files)
+        return run_bite(check_id, tmp_path, fix=fix, verbose=verbose)
 
     return _run
-
-
-@pytest.fixture
-def register_fake_check(monkeypatch: pytest.MonkeyPatch) -> RegisterFakeCheck:
-    """Swap a registered check's `run` callable for a fake, keeping its id/summary/scope."""
-
-    def _register(check_id: str, run: Callable[[models.Repo, Context], models.CheckResult]) -> None:
-        original = bite_registry.BY_ID[check_id]
-        fake = bite_registry.Check(original.id, original.summary, original.scope, run)
-        monkeypatch.setitem(bite_registry.BY_ID, check_id, fake)
-
-    return _register
-
-
-@pytest.fixture
-def git_history_unavailable_error() -> type[GitHistoryUnavailableError]:
-    return GitHistoryUnavailableError
-
-
-@pytest.fixture
-def local_source() -> type[LocalSource]:
-    return LocalSource
-
-
-@pytest.fixture
-def graph_search() -> ModuleType:
-    return _graph_search
 
 
 @pytest.fixture
 def no_git(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Patch away the `git` binary so a story test can exercise the git-unavailable path."""
-
-    def find_nothing(_tool: str) -> str | None:
-        return None
-
-    monkeypatch.setattr(subprocess_runner.shutil, "which", find_nothing)
+    monkeypatch.setenv("PATH", "")
 
 
 @pytest.fixture
 def rumdl_canonical() -> str:
-    return config.load().rumdl_canonical
-
-
-@pytest.fixture
-def bite_module_names() -> dict[str, str]:
-    return {check.id: check.run.__module__.rsplit(".", 1)[-1].removesuffix("_bite") for check in bite_registry.ALL}
-
-
-@pytest.fixture
-def known_check_ids() -> tuple[str, ...]:
-    return tuple(bite_registry.BY_ID)
+    return tomllib.loads(resources.files("cerberus").joinpath("cerberus.toml").read_text())["rumdl"]["canonical"]
 
 
 @pytest.fixture
 def npm_tool_pins() -> dict[str, str]:
-    return dict(pnpm_policy.NPM_TOOL_PINS)
+    return get_tool_pins()
 
 
 @pytest.fixture
-def npm_tool_spec() -> NpmToolSpec:
-    return pnpm_policy.format_spec
+def npm_tool_spec(npm_tool_pins: dict[str, str]) -> NpmToolSpec:
+    return lambda name: f"{name}@{npm_tool_pins[name]}"
 
 
 def _strip_pin(spec: str) -> str:
@@ -205,7 +96,7 @@ def _strip_pin(spec: str) -> str:
 
 @dataclass
 class FakeProc:
-    """An in-memory double for `cerberus.core.subprocess_runner`'s single subprocess boundary.
+    """Serve external tool output without launching the tools.
 
     Outcomes are served per tool — the program a `pnpx <tool> ...` invocation
     launches, or `argv[0]` itself for direct invocations; a version-pinned
@@ -272,7 +163,7 @@ class FakeProc:
     def run(self, argv: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
         self.calls.append((list(argv), cwd))
         if argv[0] in self.missing:
-            raise subprocess_runner.ToolNotFoundError(argv[0])
+            raise FileNotFoundError(argv[0])
         self._snapshot_config_file(argv)
         launched = argv[1:] if argv[0] == "pnpx" and len(argv) > 1 else argv
         launched_tool = _strip_pin(launched[0])
@@ -287,7 +178,23 @@ class FakeProc:
 @pytest.fixture
 def fake_proc(monkeypatch: pytest.MonkeyPatch) -> FakeProc:
     fake = FakeProc()
-    monkeypatch.setattr(subprocess_runner, "run", fake.run)
+    execute = subprocess.run
+    find = shutil.which
+
+    def which(tool: str) -> str | None:
+        if tool in fake.missing:
+            return None
+        return find(tool) if tool in {"git", "just"} else tool
+
+    def run(argv: list[str], **options: object) -> subprocess.CompletedProcess[str]:
+        cwd = options.get("cwd")
+        assert cwd is None or isinstance(cwd, Path)
+        if Path(argv[0]).name in {"git", "just"} and Path(argv[0]).name not in fake.outcomes:
+            return execute(argv, capture_output=True, text=True, check=False, cwd=cwd)
+        return fake.run(argv, cwd=cwd)
+
+    monkeypatch.setattr(shutil, "which", which)
+    monkeypatch.setattr(subprocess, "run", run)
     return fake
 
 
@@ -334,16 +241,9 @@ class FakeRegistry:
 
 @pytest.fixture
 def fake_registry(monkeypatch: pytest.MonkeyPatch, fake_proc: FakeProc) -> FakeRegistry:
-    def run(*argv: str) -> str:
-        execution = fake_proc.run(list(argv))
-        if execution.returncode:
-            raise airlock_proc.CommandError(argv, execution)
-        return execution.stdout.strip()
-
     for name in ("NODE_AUTH_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "GITHUB_ACTOR"):
         monkeypatch.delenv(name, raising=False)
     fake_proc.serve("gh auth", returncode=1)
     fake = FakeRegistry()
-    monkeypatch.setattr(airlock_proc, "run", run)
-    monkeypatch.setattr(registries.httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(fake.respond)))
+    monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(fake.respond)))
     return fake

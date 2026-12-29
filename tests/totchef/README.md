@@ -47,7 +47,7 @@ snapshot can't pin — a `local:<path>` origin, a temp path, a timestamp.
 - `recipe` — build the recipe.toml: `recipe.declares("bash", "deep_sleep", apply=...)`
   for a subtable entry, `recipe.declares("apt_pkg", packages=[...])` for a plain
   section.
-- `terminal` — the bash boundary (`totchef.shell`). Arrange a command's reply with
+- `terminal` — external commands (`subprocess`). Arrange a command's reply with
   `arrange(match, output, exit_code=0, effect=...)`, verify with `expect_ran(match)` /
   `expect_not_ran(match)`. `match` is a substring of the shell-joined command, and a
   later `arrange` for the same match wins (a probe re-run can see new state). `effect`
@@ -105,15 +105,8 @@ def test_up_runs_the_apply_when_state_differs(recipe, terminal, totchef):
     terminal.expect_ran("echo deep > /sys/power/mem_sleep")
 ```
 
-## Why these are the only mocks
+## Host isolation
 
-Every cook reaches the outside world through three narrow chokepoints, each patched
-at a single place:
+Invoke the Typer app with `CliRunner` and a temporary home. Substitute `subprocess`, `urllib.request.urlopen` and host metadata. Use recipe paths under the temporary directory for file operations.
 
-- bash → `totchef.shell.run` / `shell.stream` (module-qualified everywhere).
-- network → `harness.urlopen` (the one call all `fetch_url`s funnel through).
-- home → `$HOME`, which `Path.home()` and `~` resolve from.
-
-Everything else — the chef's diffing, dependency graph, and reporting — runs for
-real, in-process: no fork, no sudo. Filesystem writes are real too, just redirected
-into `tmp_path` / `home`, so content-hash idempotency is exercised end to end.
+Use the installed CLI in a disposable container for real privilege changes, system paths, file descriptors and interactive terminals.

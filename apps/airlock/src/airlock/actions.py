@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from airlock import github, proc
+from airlock.polling import wait_before_retry
 from airlock.targets import parse_stable_version
 
 if TYPE_CHECKING:
@@ -69,7 +69,7 @@ def publish_action(target: ReleaseTarget, notes: str) -> None:
         if alias is not None:
             break
         if attempt < ACTION_POLL_ATTEMPTS - 1:
-            time.sleep(5)
+            wait_before_retry(5)
     else:
         msg = f"published GitHub release {target.tag} was not visible after waiting; retry publication"
         raise ValueError(msg)

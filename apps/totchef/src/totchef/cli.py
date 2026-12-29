@@ -41,6 +41,8 @@ if TYPE_CHECKING:
     from totchef.cook_base import CookResult, ReportRow
     from totchef.recipe_types import RecipeConfig
 
+__all__ = ["app"]
+
 app = typer.Typer(
     name="totchef",
     no_args_is_help=True,
@@ -279,8 +281,8 @@ def version_callback(*, value: bool) -> None:
 def list_cooks_callback(*, value: bool) -> None:
     """Print every resolvable cook — section, scope (root/user), origin (built-in/plugin/local) — as TOON."""
     if value:
-        if (path := try_find_recipe()) is not None:
-            registry.set_recipe_cooks_dir(find_cooks_dir(path))
+        path = try_find_recipe()
+        registry.set_recipe_cooks_dir(find_cooks_dir(path) if path else None)
         rows = [
             {"section": section, "scope": "root" if entry.needs_root else "user", "origin": entry.origin}
             for section, entry in sorted(registry.cook_registry().items())

@@ -83,20 +83,13 @@ def test_t7_3_1_up_re_execs_under_sudo_pinning_recipe_and_log(
     recipe_path = tmp_path / "recipe.toml"
     recipe_path.write_text('[bash.step]\napply = "true"\n')
     escalation: dict[str, str | list[str]] = {}
-    chosen_log = tmp_path / "pinned.log"
-    picks: list[Path] = []
 
     def capture_exec(target: str, argv: list[str]) -> None:
         escalation.update(target=target, argv=list(argv))
         raise SystemExit(0)  # sudo replaces the process — control never returns
 
-    def fake_choose_log_file() -> Path:
-        picks.append(chosen_log)
-        return chosen_log
-
     monkeypatch.setattr("os.geteuid", lambda: 1000)  # not root yet
     monkeypatch.setattr("os.execvp", capture_exec)
-    monkeypatch.setattr("totchef.cli.choose_log_file", fake_choose_log_file)
     monkeypatch.delenv("TOTCHEF_RECIPE", raising=False)
     monkeypatch.delenv("TOTCHEF_LOG_FILE", raising=False)
 
@@ -106,7 +99,7 @@ def test_t7_3_1_up_re_execs_under_sudo_pinning_recipe_and_log(
     preserve = next(arg for arg in escalation["argv"] if arg.startswith("--preserve-env="))
     assert "TOTCHEF_RECIPE" in preserve  # recipe pinned across the boundary
     assert "LOG" in preserve  # log file pinned across the boundary
-    assert picks == [chosen_log]  # a log path is actively chosen before the re-exec, not left to chance
+    assert cli.log_path.startswith(str(tmp_path / "home/.local/state/totchef/logs/totchef-"))
     cli.run("where").assert_prints(str(recipe_path))  # the pinned recipe is what a fresh resolution now finds
 
 
@@ -144,32 +137,21 @@ def test_t7_3_6_state_dirs_root_creates_in_the_operators_home_are_handed_back(
     assert run.owners["/home/tester/.local/state"] == "tester", run.transcript
 
 
-def test_t7_3_3_plan_and_lint_never_escalate(
-    terminal: FakeTerminal,
-    totchef: Totchef,
-    cli: Cli,
-    git_needs_install: str,
-    escalation_probe: Callable[[], list[tuple[str, list[str]]]],
-) -> None:
-    """plan and lint never escalate."""
-    totchef.recipe.declares("apt_pkg", packages=["git"])  # a root-scoped cook
-    terminal.arrange("apt-cache policy git", git_needs_install)
-
-    totchef.plan().assert_shows("apt_pkg.git", "would install")
-    terminal.expect_not_ran("nala")  # probed, but no privileged transaction
-
-    totchef.lint().assert_valid()  # validates only — no shell, no root
-    terminal.expect_not_ran("nala")
-
-    # the real gate: from a non-root euid, neither command re-execs under sudo
-    escalations = escalation_probe()
-    recipe_path = totchef.workdir / "recipe.toml"
-    recipe_path.write_text('[apt_pkg]\npackages = ["git"]\n')
-
-    cli.run("plan", "--recipe", str(recipe_path))
-    cli.run("lint", "--recipe", str(recipe_path)).assert_prints(": valid")
-
-    assert escalations == []  # neither plan nor lint escalated, though apt_pkg is a root-scoped cook
+def test_t7_3_3_plan_and_lint_never_escalate(run_in_container: Callable[..., str]) -> None:
+    transcript = run_in_container(
+        """set -e
+echo '[file.root_owned]
+path="/etc/totchef-check"
+content="planned"
+needs_root=true' > recipe.toml
+totchef lint --recipe ~/recipe.toml
+totchef plan --recipe ~/recipe.toml
+test ! -e /etc/totchef-check
+""",
+        "--security-opt=no-new-privileges",
+    )
+    assert ": valid" in transcript
+    assert "would apply" in transcript
 
 
 def test_t7_3_4_frozen_binary_re_execs_by_absolute_path_not_argv0_name(
@@ -282,16 +264,16 @@ def test_t7_4_4_a_crash_outside_any_cook_still_reports_loudly(
     recipe.declares("bash", "step", apply="true")
 
     def explode(*_args: object, **_kwargs: object) -> NoReturn:
-        msg = "scheduler bug"
+        msg = "table rendering failed"
         raise RuntimeError(msg)
 
-    monkeypatch.setattr("totchef.cli.run_recipe", explode)
+    monkeypatch.setattr("rich.table.Table.add_row", explode)
 
     report = totchef.up()
 
     report.assert_hard_failed()
     report.assert_logged("RuntimeError")  # the full traceback scrolled past …
-    report.assert_logged("scheduler bug")  # … naming the actual error
+    report.assert_logged("table rendering failed")  # … naming the actual error
 
 
 # 7.5 Skip steps that shouldn't run right now

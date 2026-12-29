@@ -61,8 +61,27 @@ def container_image() -> str:
 
 
 @pytest.fixture(scope="session")
+def run_in_container(container_image: str) -> Callable[..., str]:
+    assert podman is not None
+    binary = podman
+
+    def run(script: str, *options: str) -> str:
+        proc = subprocess.run(
+            [binary, "run", "--rm", *options, container_image, "bash", "-lc", script],
+            capture_output=True,
+            text=True,
+            env=CLEAN_ENV,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        return proc.stdout + proc.stderr
+
+    return run
+
+
+@pytest.fixture(scope="session")
 def apply_in_container(
-    container_image: str,
+    run_in_container: Callable[..., str],
 ) -> Callable[[str, list[str], dict[str, str] | None, dict[str, str] | None], ContainerRun]:
     (
         """Run `totchef up` against `recipe` in a fresh container as the non-root `tester`, """
@@ -70,8 +89,6 @@ def apply_in_container(
         """content) is written before `up` runs, e.g. a config-dir cook drop-in; `env` is """
         """exported into the shell before `up` runs, e.g. to simulate an inherited variable."""
     )
-    assert podman is not None
-    binary = podman
 
     def apply(
         recipe: str, artifacts: list[str], extra_files: dict[str, str] | None = None, env: dict[str, str] | None = None
@@ -96,14 +113,7 @@ def apply_in_container(
             f"{probes}\n"
             'for log in ~/.local/state/totchef/logs/*.log; do stat -c "LOG %U" "$log"; done 2>/dev/null || true\n'
         )
-        proc = subprocess.run(
-            [binary, "run", "--rm", container_image, "bash", "-lc", script],
-            capture_output=True,
-            text=True,
-            env=CLEAN_ENV,
-            check=False,
-        )
-        return _parse(proc.stdout + proc.stderr)
+        return _parse(run_in_container(script))
 
     return apply
 

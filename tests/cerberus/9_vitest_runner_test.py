@@ -10,7 +10,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from cerberus import models
-    from cerberus.core.context import Context
     from seam_fixtures import RunCheckWithFiles
 
 type RunVitestRunner = Callable[..., models.CheckResult]
@@ -30,15 +29,10 @@ _OK_MESSAGE = "TypeScript tests run on vitest"
 
 
 @pytest.fixture
-def run_vitest_runner(
-    monkeypatch: pytest.MonkeyPatch, ctx: Context, run_check_with_files: RunCheckWithFiles
-) -> RunVitestRunner:
+def run_vitest_runner(run_check_with_files: RunCheckWithFiles) -> RunVitestRunner:
     def _run(files: dict[str, str], workflows: dict[str, str] | None = None) -> models.CheckResult:
-        def read_workflows(_repo: models.Repo) -> dict[str, str]:
-            return workflows or {}
-
-        monkeypatch.setattr(ctx, "workflows", read_workflows)
-        return run_check_with_files(CHECK_ID, files)
+        sources = {f".github/workflows/{name}": text for name, text in (workflows or {}).items()}
+        return run_check_with_files(CHECK_ID, {**files, **sources})
 
     return _run
 

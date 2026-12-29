@@ -6,15 +6,15 @@ from typing import TYPE_CHECKING, cast
 
 import networkx as nx
 
-from cerberus.commands.graph import ids
+from cerberus.commands.graph import ids, python_imports
 from cerberus.commands.graph.model import Edge, GraphResult, Node
-from cerberus.core.syntax.source_parser import Extracted, extract
-from cerberus.core.workspaces import python_imports, typescript_imports
+from cerberus.shared.syntax.source_parser import Extracted, extract
+from cerberus.shared.workspaces import typescript_imports
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
-    from cerberus.core.workspaces.npm_packages import PackageInfo
     from cerberus.models import Repo
+    from cerberus.shared.context import Context
+    from cerberus.shared.workspaces.npm_packages import PackageInfo
 
 _GOD_NODE_LIMIT = 10
 _TS_SUFFIXES = (".ts", ".tsx")

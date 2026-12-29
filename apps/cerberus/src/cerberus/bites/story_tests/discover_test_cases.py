@@ -7,9 +7,9 @@ import re
 from typing import TYPE_CHECKING
 
 from cerberus.bites.story_tests.story_source_discovery import CASE_ID, FILE_ID
-from cerberus.core.syntax.source_parser import parse_typescript
-from cerberus.core.syntax.tree_sitter_nodes import get_node_text, walk_nodes
-from cerberus.core.syntax.typescript_syntax import string_literal
+from cerberus.shared.syntax.source_parser import parse_typescript
+from cerberus.shared.syntax.tree_sitter_nodes import get_node_text, walk_nodes
+from cerberus.shared.syntax.typescript_syntax import string_literal
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

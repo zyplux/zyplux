@@ -12,6 +12,8 @@ from token_stats.profile import CODE_COUNTERS, DOC_COUNTERS, scan_codebase
 if TYPE_CHECKING:
     import polars as pl
 
+__all__ = ["app"]
+
 app = typer.Typer(add_completion=False)
 console = Console(highlight=False)
 

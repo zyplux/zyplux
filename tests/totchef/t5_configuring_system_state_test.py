@@ -36,6 +36,7 @@ def test_t5_1_1_apt_repo_fetches_key_dearmors_writes_keyring_and_sources(
         uris="https://vendor.example/apt",
         keyring=str(keyring),
         source_path=str(sources),
+        preferences_path=str(tmp_path / "vendor.pref"),
     )
     http.arrange(
         "vendor.example/key.asc", "-----BEGIN PGP PUBLIC KEY BLOCK-----\narmored\n-----END PGP PUBLIC KEY BLOCK-----\n"
@@ -67,6 +68,7 @@ def test_t5_1_2_operator_declares_key_url_uris_and_optional_fields(
         architectures="amd64",
         keyring=str(keyring),
         source_path=str(sources),
+        preferences_path=str(tmp_path / "vendor.pref"),
     )
     http.arrange("vendor.example/key", "raw-binary-key")
 
@@ -94,6 +96,7 @@ def test_t5_1_3_suites_release_placeholder_substituted_with_codename(
         suites="{release}",
         keyring=str(keyring),
         source_path=str(sources),
+        preferences_path=str(tmp_path / "vendor.pref"),
     )
     http.arrange("v/key", "raw-key")
     system.running_release("plucky")
@@ -117,6 +120,7 @@ def test_t5_1_4_repo_configured_only_when_sources_match_recipe(
         uris="https://v/apt",
         keyring=str(keyring),
         source_path=str(sources),
+        preferences_path=str(tmp_path / "vendor.pref"),
     )
 
     totchef.plan().assert_shows("apt_repo.vendor", "would apply")
@@ -132,8 +136,7 @@ def test_t5_1_4_repo_configured_only_when_sources_match_recipe(
 
 
 def test_t5_1_5_relative_urls_resolve_against_the_repo_url(
-    apt_keyrings_dir: Path,
-    apt_sources_dir: Path,
+    tmp_path: Path,
     http: FakeHttp,
     totchef: Totchef,
 ) -> None:
@@ -141,14 +144,22 @@ def test_t5_1_5_relative_urls_resolve_against_the_repo_url(
         """Relative `key_url`/`uris` resolve against `url` (scheme optional, https assumed) """
         """and keep the entry's name; without `url`, a relative URL is rejected."""
     )
-    totchef.recipe.declares("apt_repo", "vendor", url="vendor.example/apt", key_url="key.gpg")
+    totchef.recipe.declares(
+        "apt_repo",
+        "vendor",
+        url="vendor.example/apt",
+        key_url="key.gpg",
+        keyring=str(tmp_path / "vendor.gpg"),
+        source_path=str(tmp_path / "vendor.sources"),
+        preferences_path=str(tmp_path / "vendor.pref"),
+    )
     http.arrange("https://vendor.example/apt/key.gpg", "raw-key")
 
     totchef.up().assert_succeeded()
 
-    keyring = apt_keyrings_dir / "vendor.gpg"
+    keyring = tmp_path / "vendor.gpg"
     assert keyring.read_bytes() == b"raw-key"
-    sources_text = (apt_sources_dir / "vendor.sources").read_text()
+    sources_text = (tmp_path / "vendor.sources").read_text()
     assert "URIs: https://vendor.example/apt" in sources_text
     assert f"Signed-By: {keyring}" in sources_text
 
@@ -217,14 +228,18 @@ def test_t5_1_6_pin_priority_writes_origin_pin_into_preferences(
 
 
 def test_t5_1_7_removing_pin_priority_removes_only_the_managed_pin(
-    apt_keyrings_dir: Path,
-    apt_sources_dir: Path,
     http: FakeHttp,
     totchef: Totchef,
     tmp_path: Path,
 ) -> None:
     preferences = tmp_path / "vendor.pref"
-    fields = {"url": "vendor.example", "key_url": "key", "preferences_path": str(preferences)}
+    fields = {
+        "keyring": str(tmp_path / "vendor.gpg"),
+        "source_path": str(tmp_path / "vendor.sources"),
+        "url": "vendor.example",
+        "key_url": "key",
+        "preferences_path": str(preferences),
+    }
     totchef.recipe.declares("apt_repo", "vendor", **fields, pin_priority=1001)
     http.arrange("vendor.example/key", "raw-key")
     totchef.up().assert_succeeded()
@@ -236,8 +251,8 @@ def test_t5_1_7_removing_pin_priority_removes_only_the_managed_pin(
     assert preferences.exists()
     totchef.up().assert_shows("apt_repo.vendor", "applied")
     assert not preferences.exists()
-    assert (apt_keyrings_dir / "vendor.gpg").exists()
-    assert (apt_sources_dir / "vendor.sources").exists()
+    assert (tmp_path / "vendor.gpg").exists()
+    assert (tmp_path / "vendor.sources").exists()
     totchef.up().assert_shows("apt_repo.vendor", "unchanged")
 
     manual_pin = "Package: *\nPin: origin vendor.example\nPin-Priority: 500\n"
@@ -444,29 +459,34 @@ def test_t5_3_4_bash_is_privilege_agnostic_root_per_entry(recipe: RecipeBuilder,
 # 5.4 Install versioned commands onto the PATH
 
 
+def _install_command(run_in_container: Callable[..., str], recipe: str, targets: list[str]) -> None:
+    checks = "\n".join(
+        f'cmp totchef_files/helper.sh "{target}" && test "$(stat -c %a "{target}")" = 755 || exit 1'
+        for target in targets
+    )
+    run_in_container(f"""set -e
+mkdir totchef_files
+cat > totchef_files/helper.sh <<'SCRIPT'
+#!/bin/bash
+__version__="1.0.0"
+case "$1" in --version) echo "$__version__";; --help) echo usage;; esac
+SCRIPT
+cat > recipe.toml <<'RECIPE'
+{recipe}
+RECIPE
+totchef up --recipe ~/recipe.toml
+{checks}
+""")
+
+
 def test_t5_4_1_usr_local_bin_and_local_bin_install_command_named_after_source_stem(
-    recipe: RecipeBuilder, home: Path, usr_local_bin_dir: Path, bundled_files: Path, totchef: Totchef
+    run_in_container: Callable[..., str],
 ) -> None:
-    (
-        """`[usr_local_bin.<name>]` installs a bundled script to /usr/local/bin, """
-        """`[local_bin.<name>]` to ~/.local/bin — mode 0755, named after the source stem."""
+    _install_command(
+        run_in_container,
+        '[usr_local_bin.system]\nsource="helper.sh"\n[local_bin.user]\nsource="helper.sh"',
+        ["/usr/local/bin/helper", "/home/tester/.local/bin/helper"],
     )
-    command = (
-        '#!/bin/bash\n__version__="1.0.0"\ncase "$1" in --version) echo "$__version__";; --help) echo usage;; esac\n'
-    )
-    (bundled_files / "write-if-changed.py").write_text(command)
-    (bundled_files / "ctop.py").write_text(command)
-    recipe.declares("usr_local_bin", "write_if_changed", source="write-if-changed.py")
-    recipe.declares("local_bin", "ctop", source="ctop.py")
-
-    totchef.up().assert_succeeded()
-
-    system_command = usr_local_bin_dir / "write-if-changed"
-    user_command = home / ".local/bin/ctop"
-    assert system_command.read_text().startswith("#!")  # the bundled asset, copied verbatim
-    assert user_command.read_text().startswith("#!")
-    assert (system_command.stat().st_mode & 0o777) == EXECUTABLE_MODE
-    assert (user_command.stat().st_mode & 0o777) == EXECUTABLE_MODE
 
 
 def test_t5_4_2_version_decides_the_update_not_content(
@@ -520,6 +540,7 @@ def test_t5_4_3_command_may_be_any_language_even_a_binary(
 def test_t5_4_4_usr_local_bin_is_always_root_local_bin_is_user_scoped(cli: Cli) -> None:
     """`usr_local_bin` lists as a root cook (its domain is /usr/local/bin); `local_bin` stays user-scoped."""
     cli.run("--list-cooks").assert_lists("usr_local_bin", scope="root")
+    cli.run("--list-cooks").assert_lists("usr_local_sbin", scope="root")
     cli.run("--list-cooks").assert_lists("local_bin", scope="user")
 
 
@@ -547,25 +568,9 @@ def test_t5_4_5_source_defaults_to_the_bundled_command_named_after_the_entry(
 
 
 def test_t5_4_6_usr_local_sbin_installs_admin_commands_always_as_root(
-    recipe: RecipeBuilder, usr_local_sbin_dir: Path, bundled_files: Path, totchef: Totchef, cli: Cli
+    run_in_container: Callable[..., str],
 ) -> None:
-    (
-        """`[usr_local_sbin.<name>]` installs to /usr/local/sbin — admin/daemon helpers """
-        """outside ordinary PATH — always as root, under the same version contract."""
-    )
-    helper = (
-        '#!/bin/bash\n__version__="1.0.0"\n'
-        'case "$1" in --version) echo "$__version__";; --help) echo "usage: helper";; esac\n'
-    )
-    (bundled_files / "helper.sh").write_text(helper)
-    recipe.declares("usr_local_sbin", "helper")
-
-    totchef.up().assert_shows("usr_local_sbin.helper", "applied")
-
-    installed = usr_local_sbin_dir / "helper"
-    assert installed.read_text() == helper
-    assert (installed.stat().st_mode & 0o777) == EXECUTABLE_MODE
-    cli.run("--list-cooks").assert_lists("usr_local_sbin", scope="root")
+    _install_command(run_in_container, "[usr_local_sbin.helper]", ["/usr/local/sbin/helper"])
 
 
 def test_t5_4_7_local_bin_dir_installs_every_qualifying_script_in_a_directory(

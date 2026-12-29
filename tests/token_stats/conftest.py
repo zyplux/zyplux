@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 import pytest
-import token_stats.tokenizers
+import tiktoken
 from token_stats.cli import app
 from typer.testing import CliRunner
 
@@ -17,10 +17,16 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def _fake_tokenizer_backend(monkeypatch: pytest.MonkeyPatch) -> None:
-    def count_words(_encoding_key: str, text: str) -> int:
-        return len(text.split())
+    class WordEncoding:
+        @staticmethod
+        def encode(text: str, *, disallowed_special: tuple[()]) -> list[str]:
+            assert disallowed_special == ()
+            return text.split()
 
-    monkeypatch.setattr(token_stats.tokenizers, "count_tiktoken_tokens", count_words)
+    def get_encoding(_name: str) -> WordEncoding:
+        return WordEncoding()
+
+    monkeypatch.setattr(tiktoken, "get_encoding", get_encoding)
 
 
 @pytest.fixture

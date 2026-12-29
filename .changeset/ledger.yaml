@@ -148,6 +148,10 @@ totchef@0.0.14:
   dir: apps/totchef
   intents:
     - quiet-lizards-draw
+totchef@0.0.15:
+  dir: apps/totchef
+  intents:
+    - soft-boxes-speak
 zyplux-airlock@2.0.0:
   dir: apps/airlock
   intents:
@@ -176,6 +180,10 @@ zyplux-airlock@2.2.10:
   dir: apps/airlock
   intents:
     - quiet-lizards-draw
+zyplux-airlock@2.2.11:
+  dir: apps/airlock
+  intents:
+    - happy-roses-shout
 zyplux-airlock@2.2.2:
   dir: apps/airlock
   intents:
@@ -316,6 +324,7 @@ zyplux-cerberus@0.31.0:
   dir: apps/cerberus
   intents:
     - dry-jeans-dream
+    - funny-rabbits-brush
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:
@@ -356,6 +365,10 @@ zyplux-clipy@0.2.6:
   dir: apps/clipy
   intents:
     - quiet-lizards-draw
+zyplux-clipy@0.2.7:
+  dir: apps/clipy
+  intents:
+    - funny-bears-yawn
 zyplux-config-to-kv@1.0.1:
   dir: apps/action-config-to-kv
   intents:
@@ -376,3 +389,7 @@ zyplux-setup-pm@1.2.0:
   dir: apps/action-setup-pm
   intents:
     - heavy-bears-film
+zyplux-setup-pm@1.2.1:
+  dir: apps/action-setup-pm
+  intents:
+    - silent-rabbits-listen

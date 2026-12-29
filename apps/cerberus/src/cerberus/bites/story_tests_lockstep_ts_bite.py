@@ -8,7 +8,7 @@ from cerberus.bites.story_tests import typescript_story_docs
 from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
+    from cerberus.shared.context import Context
 
 ID = "story_tests_lockstep_ts"
 SUMMARY = "TypeScript stories pair with numeric or prefixed criteria in their own directories"

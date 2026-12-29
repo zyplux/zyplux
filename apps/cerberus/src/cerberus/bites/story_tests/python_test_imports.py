@@ -1,4 +1,4 @@
-"""Python stories import their package root or declared CLI entry modules."""
+"""Check imports in Python tests and supporting code against public package interfaces."""
 
 from __future__ import annotations
 
@@ -7,17 +7,15 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from cerberus.bites.story_tests.python_story_discovery import (
-    list_python_story_tests,
     list_testable_python_packages,
     load_package_manifest,
 )
-from cerberus.bites.story_tests.story_source_discovery import list_story_sources
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from cerberus.core.context import Context
     from cerberus.models import CheckResult, Repo
+    from cerberus.shared.context import Context
 
 _INIT_PY_SUFFIX = "/__init__.py"
 _MIN_PATH_SEGMENTS = 2  # a package-relative match needs at least "<name>/<file>"
@@ -116,146 +114,120 @@ def _bound_names(node: ast.stmt) -> set[str]:
         return {target.id for target in node.targets if isinstance(target, ast.Name) and _is_public(target.id)}
     if isinstance(node, ast.AnnAssign):
         return {node.target.id} if isinstance(node.target, ast.Name) and _is_public(node.target.id) else set()
-    if isinstance(node, ast.Import):
-        return {bound for alias in node.names if _is_public(bound := alias.asname or alias.name.split(".")[0])}
-    if isinstance(node, ast.ImportFrom):
-        return {bound for alias in node.names if alias.name != "*" and _is_public(bound := alias.asname or alias.name)}
     return set()
 
 
-def _public_names(source: str) -> set[str] | None:
-    try:
-        tree = ast.parse(source)
-    except SyntaxError:
-        return None
+@dataclass(frozen=True)
+class _ModuleExports:
+    names: set[str]
+    declared: set[str]
 
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and (declared := _all_literal_elements(node)) is not None:
-            return declared
 
+def _module_exports(source: str) -> _ModuleExports:
     names: set[str] = set()
-    for node in tree.body:
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign) and (declared := _all_literal_elements(node)) is not None:
+            return _ModuleExports(declared, declared)
         names.update(_bound_names(node))
-    return names
+    return _ModuleExports(names, set())
 
 
-def _is_type_checking_test(test: ast.expr) -> bool:
-    if isinstance(test, ast.Name):
-        return test.id == "TYPE_CHECKING"
-    return (
-        isinstance(test, ast.Attribute)
-        and test.attr == "TYPE_CHECKING"
-        and isinstance(test.value, ast.Name)
-        and test.value.id == "typing"
-    )
+@dataclass
+class _PackageInterface:
+    modules: dict[str, _ModuleExports]
 
-
-def _type_checking_exempt_ids(tree: ast.AST) -> set[int]:
-    exempt: set[int] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.If) and _is_type_checking_test(node.test):
-            for stmt in node.body:
-                exempt.update(id(n) for n in ast.walk(stmt))
-    return exempt
-
-
-def _is_package_relative(module: str, root: str) -> bool:
-    return module == root or module.startswith(f"{root}.")
-
-
-@dataclass(frozen=True)
-class _PackageSeam:
-    package: str
-    root: str
-    root_dir: str | None
-    modules: frozenset[str]
-
-
-def _check_import(res: CheckResult, story_file: str, node: ast.Import, pkg_seam: _PackageSeam) -> None:
-    for alias in node.names:
-        module = alias.name
-        if _is_package_relative(module, pkg_seam.root) and module not in pkg_seam.modules:
-            res.fail(f"{story_file}: story test imports outside the seam — {module!r}")
-
-
-@dataclass(frozen=True)
-class Seam:
-    repo: Repo
-    ctx: Context
-    paths: list[str]
-
-    @classmethod
-    def from_paths(cls, repo: Repo, ctx: Context, paths: list[str]) -> Seam:
-        return cls(repo, ctx, paths)
-
-    def load_manifest(self, package: str) -> dict[str, Any]:
-        return load_package_manifest(self.repo, self.ctx, package)
-
-    def check_package(self, res: CheckResult, package: str, stories: list[str]) -> None:
-        manifest = self.load_manifest(package)
-        root = resolve_root_module(package, manifest, self.paths)
-        if root is None:
-            res.error(f"{package or '.'}: could not determine the package's import root")
+    def check_import(self, res: CheckResult, path: str, module: str, names: list[ast.alias]) -> None:
+        exports = self.modules.get(module)
+        if exports is None:
+            res.fail(f"{path}: test imports outside the public interface — {module!r}")
             return
+        for alias in names:
+            if alias.name not in exports.names:
+                res.fail(f"{path}: test imports non-public name {alias.name!r} from {module!r}")
 
-        root_dir = _root_module_dir(package, self.paths, root)
-        pkg_seam = _PackageSeam(package, root, root_dir, frozenset({root}) | _script_modules(manifest))
-        for story_file in sorted(stories):
-            self._check_story_file(res, story_file, pkg_seam)
-
-    def _check_story_file(self, res: CheckResult, story_file: str, pkg_seam: _PackageSeam) -> None:
-        content = self.ctx.file(self.repo, story_file)
-        if content is None:
-            return
-        try:
-            tree = ast.parse(content)
-        except SyntaxError:
-            res.error(f"{story_file}: could not parse for import analysis")
-            return
-
-        exempt = _type_checking_exempt_ids(tree)
-        for node in ast.walk(tree):
-            if id(node) in exempt:
+    def check_access(self, res: CheckResult, path: str, target: str) -> None:
+        parts = target.split(".")
+        for index, part in enumerate(parts[1:], 1):
+            prefix = ".".join(parts[:index])
+            module = f"{prefix}.{part}"
+            if module in self.modules or any(key.startswith(f"{module}.") for key in self.modules):
                 continue
-            if isinstance(node, ast.ImportFrom):
-                self._check_import_from(res, story_file, node, pkg_seam)
-            elif isinstance(node, ast.Import):
-                _check_import(res, story_file, node, pkg_seam)
+            if prefix in self.modules and part not in self.modules[prefix].names:
+                res.fail(f"{path}: test uses non-public name {part!r} from {prefix!r}")
+            break
 
-    def _check_import_from(
-        self, res: CheckResult, story_file: str, node: ast.ImportFrom, pkg_seam: _PackageSeam
-    ) -> None:
-        if node.level > 0:
-            spec = f"{'.' * node.level}{node.module or ''}"
-            res.fail(f"{story_file}: story test imports outside the seam — {spec!r}")
-            return
 
-        module = node.module
-        if module is None or not _is_package_relative(module, pkg_seam.root):
-            return
-        if module not in pkg_seam.modules:
-            res.fail(f"{story_file}: story test imports outside the seam — {module!r}")
-            return
-        self._check_names(res, story_file, pkg_seam, module, node.names)
+def _load_interface(repo: Repo, ctx: Context, package: str, manifest: dict[str, Any], root: str) -> _PackageInterface:
+    paths = ctx.paths(repo)
+    root_dir = _root_module_dir(package, paths, root)
+    interface = _PackageInterface({})
+    pending = {root, *_script_modules(manifest)}
+    while pending:
+        module = pending.pop()
+        source_path = _module_source_path(root, root_dir, paths, module) if root_dir else None
+        source = ctx.file(repo, source_path) if source_path else None
+        exports = _module_exports(source or "")
+        interface.modules[module] = exports
+        if root_dir:
+            for name in exports.declared:
+                child = f"{module}.{name}"
+                if _module_source_path(root, root_dir, paths, child):
+                    pending.add(child)
+    return interface
 
-    def _check_names(
-        self, res: CheckResult, story_file: str, pkg_seam: _PackageSeam, module: str, aliases: list[ast.alias]
-    ) -> None:
-        if pkg_seam.root_dir is None:
-            return
-        source_path = _module_source_path(pkg_seam.root, pkg_seam.root_dir, self.paths, module)
-        if source_path is None:
-            return
-        content = self.ctx.file(self.repo, source_path)
-        if content is None:
-            return
-        public = _public_names(content)
-        if public is None:
-            return
 
-        for alias in aliases:
-            if alias.name != "*" and alias.name not in public:
-                res.fail(f"{story_file}: story test imports non-public name {alias.name!r} from seam module {module!r}")
+def _patch_target(call: ast.Call) -> str | None:
+    if not call.args or not isinstance(call.args[0], ast.Constant) or not isinstance(call.args[0].value, str):
+        return None
+    func = call.func
+    name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
+    return call.args[0].value if name in {"patch", "setattr", "delattr", "import_module", "__import__"} else None
+
+
+def _check_test(res: CheckResult, path: str, tree: ast.Module, interfaces: dict[str, _PackageInterface]) -> None:
+    aliases: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            if node.level:
+                spec = f"{'.' * node.level}{module}"
+                res.fail(f"{path}: test imports outside the public interface — {spec!r}")
+            elif interface := interfaces.get(module.partition(".")[0]):
+                interface.check_import(res, path, module, node.names)
+                aliases.update({
+                    item.asname or item.name: child
+                    for item in node.names
+                    if (child := f"{module}.{item.name}") in interface.modules
+                })
+        elif isinstance(node, ast.Import):
+            for item in node.names:
+                root = item.name.partition(".")[0]
+                if interface := interfaces.get(root):
+                    interface.check_import(res, path, item.name, [])
+                    if item.name in interface.modules:
+                        aliases[item.asname or root] = item.name if item.asname else root
+    _check_references(res, path, tree, interfaces, aliases)
+
+
+def _check_references(
+    res: CheckResult, path: str, tree: ast.Module, interfaces: dict[str, _PackageInterface], aliases: dict[str, str]
+) -> None:
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
+            owner = ast.unparse(node.value) if isinstance(node.value, (ast.Name, ast.Attribute)) else ""
+            name, _, suffix = owner.partition(".")
+            if name in aliases:
+                base = aliases[name]
+                module = f"{base}.{suffix}" if suffix else base
+                interface = interfaces[base.partition(".")[0]]
+                if module in interface.modules:
+                    interface.check_access(res, path, f"{module}.{node.attr}")
+        elif (
+            isinstance(node, ast.Call)
+            and (target := _patch_target(node))
+            and (interface := interfaces.get(target.partition(".")[0]))
+        ):
+            interface.check_access(res, path, target)
 
 
 @dataclass(frozen=True)
@@ -273,12 +245,12 @@ def _is_library(manifest: dict[str, Any]) -> bool:
 
 CLI_APPS = SeamGroup(
     "cli apps",
-    "every cli app's story tests import only the root module or their cli entry module",
+    "tests and helpers use public interfaces of CLI apps",
     is_cli_app,
 )
 LIBRARIES = SeamGroup(
     "libraries",
-    "every library's story tests import only their root module",
+    "tests and helpers use public interfaces of libraries",
     _is_library,
 )
 
@@ -290,15 +262,35 @@ def run_seam_check(repo: Repo, ctx: Context, res: CheckResult, group: SeamGroup)
         res.skip("no Python packages")
         return
 
-    seam = Seam.from_paths(repo, ctx, paths)
-    members = [package for package in packages if group.includes(seam.load_manifest(package))]
-    if not members:
-        res.skip(f"no {group.label}")
+    interfaces: dict[str, _PackageInterface] = {}
+    for package in sorted(packages):
+        manifest = load_package_manifest(repo, ctx, package)
+        if not group.includes(manifest):
+            continue
+        root = resolve_root_module(package, manifest, paths)
+        if not root:
+            res.error(f"{package or '.'}: could not determine the package's import root")
+            continue
+        try:
+            interfaces[root] = _load_interface(repo, ctx, package, manifest, root)
+        except SyntaxError as exc:
+            res.error(f"{root}: could not parse public interface: {exc}")
+    if not interfaces:
+        if not res.problems:
+            res.skip(f"no {group.label}")
         return
-
-    sources = list_story_sources(repo, ctx)
-    for package in sorted(members):
-        seam.check_package(res, package, list_python_story_tests(repo, ctx, package, sources))
-
+    _check_test_files(repo, ctx, res, interfaces)
     if not res.problems:
         res.ok(group.ok_message)
+
+
+def _check_test_files(repo: Repo, ctx: Context, res: CheckResult, interfaces: dict[str, _PackageInterface]) -> None:
+    for path in ctx.paths(repo):
+        if not path.endswith((".py", ".pyi")) or not ctx.config.source_oracle.is_test_file(path):
+            continue
+        try:
+            tree = ast.parse(ctx.file(repo, path) or "")
+        except SyntaxError:
+            res.error(f"{path}: could not parse for import analysis")
+            continue
+        _check_test(res, path, tree, interfaces)

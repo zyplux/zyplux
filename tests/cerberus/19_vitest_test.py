@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 from functools import partial
+from pathlib import Path
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 import pytest
 from expected_findings import error, fail, ok, skip
@@ -66,7 +68,15 @@ def test_19_1_1_ignores_a_nested_vitest_config_that_is_not_at_the_repo_root(
 
 
 def test_19_2_1_errors_when_the_root_vitest_config_cannot_be_read(run_vitest_coverage: RunVitestCoverage) -> None:
-    result = run_vitest_coverage({"vitest.config.ts": None})
+    read = Path.read_text
+
+    def read_except_config(path: Path) -> str:
+        if path.name == "vitest.config.ts":
+            raise PermissionError(path)
+        return read(path)
+
+    with patch.object(Path, "read_text", read_except_config):
+        result = run_vitest_coverage({"vitest.config.ts": ""})
 
     assert result.findings == [error("could not read vitest.config.ts")]
 

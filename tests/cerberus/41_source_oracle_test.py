@@ -57,6 +57,7 @@ def test_41_1_3_overrides_every_category(tmp_path: Path, run_check_with_files: R
     paths = [f"{directory}/example/main.py" for directory in directories.values()]
     result = run_check_with_files("source_oracle", dict.fromkeys(paths, ""), overlay)
     assert not result.problems
+    (tmp_path / "cerberus.toml").write_text(overlay)
     oracle = load_source_oracle(tmp_path)
     assert [oracle.classify(path).kind for path in paths] == list(SourceKind)
 

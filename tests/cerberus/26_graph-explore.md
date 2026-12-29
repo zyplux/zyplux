@@ -41,3 +41,5 @@
 ## 26.5 scoring a query term against a multi-word label
 
 ### 26.5.1 scores a query term as an exact whole-token hit inside a multi-word label
+
+A search for `user` should favour a whole word in a longer name. Ask `graph-explain` to choose between `authusers` and `handle_get_user_request` and check which node it reports.

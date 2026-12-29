@@ -1,5 +1,11 @@
 # zyplux-clipy
 
+## 0.2.7
+
+### Patch Changes
+
+- Report stats failures on stderr with a consistent exit status for CLI and in-process callers.
+
 ## 0.2.6
 
 ### Patch Changes

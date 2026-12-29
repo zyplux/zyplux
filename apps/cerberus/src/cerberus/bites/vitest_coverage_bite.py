@@ -5,18 +5,18 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from cerberus.core.syntax.shell_commands import get_shell_parser, list_command_args
-from cerberus.core.syntax.source_parser import parse_typescript
-from cerberus.core.syntax.tree_sitter_nodes import get_node_text, walk_nodes
-from cerberus.core.syntax.typescript_syntax import string_literal
-from cerberus.core.workspaces.npm_packages import parse_test_script
 from cerberus.models import CheckResult, Scope
+from cerberus.shared.syntax.shell_commands import get_shell_parser, list_command_args
+from cerberus.shared.syntax.source_parser import parse_typescript
+from cerberus.shared.syntax.tree_sitter_nodes import get_node_text, walk_nodes
+from cerberus.shared.syntax.typescript_syntax import string_literal
+from cerberus.shared.workspaces.npm_packages import parse_test_script
 
 if TYPE_CHECKING:
     from tree_sitter import Node
 
-    from cerberus.core.context import Context
     from cerberus.models import Repo
+    from cerberus.shared.context import Context
 
 ID = "vitest_coverage"
 SUMMARY = "Root Vitest coverage thresholds enforce the configured coverage floor"

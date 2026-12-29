@@ -28,6 +28,6 @@ Use the [`./just` wrapper][3] (not bare `just`) — it runs the recipe under a P
 [2]: apps/airlock/README.md
 [3]: just
 [4]: apps/clipy/src/clipy/justpty.py
-[5]: apps/cerberus/src/cerberus/core/source_oracle.py
+[5]: apps/cerberus/src/cerberus/shared/source_oracle.py
 [6]: apps/cerberus/src/cerberus/cerberus.toml
 [7]: apps/cerberus/src/cerberus/bites/fallow_bite.py

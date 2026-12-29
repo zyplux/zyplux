@@ -11,8 +11,8 @@ from airlock.notes import load_prepared_targets
 from cerberus.models import CheckResult, Scope
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
     from cerberus.models import Repo
+    from cerberus.shared.context import Context
 
 ID = "release_readiness"
 SUMMARY = "release notes, tracking versions and content fingerprints are ready for publication"

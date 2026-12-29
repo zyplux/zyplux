@@ -144,12 +144,12 @@ def test_c3_2_3_uses_shared_source_categories_in_scoped_reports(report_repo: Rep
 def test_c3_3_1_reports_empty_scopes_and_missing_repositories(report_repo: ReportRepo, tmp_path: Path) -> None:
     empty = report_repo.invoke("stats")
     assert empty.exit_code == 1
-    assert "no tracked files" in str(empty.exception)
+    assert "no tracked files" in empty.stderr
     outside = tmp_path.parent / "outside"
     outside.mkdir()
     missing = report_repo.invoke("stats", str(outside))
     assert missing.exit_code == 1
-    assert "not inside a git repository" in str(missing.exception)
+    assert "not inside a git repository" in missing.stderr
 
 
 def test_c3_4_1_measures_staged_changes_without_including_unstaged_edits(report_repo: ReportRepo) -> None:

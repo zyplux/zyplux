@@ -7,12 +7,12 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cerberus.core import subprocess_runner
-from cerberus.core.ci_workflow import CiWorkflowError, InvalidWorkflowYamlError, list_ci_checks, parse_yaml_mapping
 from cerberus.models import CheckResult, Repo, Scope
+from cerberus.shared import subprocess_runner
+from cerberus.shared.ci_workflow import CiWorkflowError, InvalidWorkflowYamlError, list_ci_checks, parse_yaml_mapping
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
+    from cerberus.shared.context import Context
 
 ID = "pre_commit"
 SUMMARY = "pnpm installs Lefthook and piped pre-commit checks optionally match CI"

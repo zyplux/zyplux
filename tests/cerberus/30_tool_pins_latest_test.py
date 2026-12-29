@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 CHECK_ID = "tool_pins_latest"
 
-_PIN_SOURCE = "apps/cerberus/src/cerberus/core/pnpm_policy.py"
+_PIN_SOURCE = "apps/cerberus/src/cerberus/shared/pnpm_policy.py"
 _PIN_OWNER_FILES = {_PIN_SOURCE: "", "package.json": "{}"}
 
 

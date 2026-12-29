@@ -3,7 +3,6 @@ from __future__ import annotations
 import base64
 import json
 import os
-import time
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from pathlib import Path
@@ -33,6 +32,7 @@ from airlock.contracts import (
     PypiFiles,
     PypiLatest,
 )
+from airlock.polling import wait_before_retry
 from airlock.targets import parse_stable_version
 
 if TYPE_CHECKING:
@@ -283,7 +283,7 @@ def wait_for_dependencies(dependencies: list[ReleaseTarget]) -> None:
         if not pending:
             return
         if attempt < DEPENDENCY_POLL_ATTEMPTS - 1:
-            time.sleep(10)
+            wait_before_retry(10)
     raise ValueError(
         f"{kind} dependencies did not become available: "
         + ", ".join(f"{target.package_name}@{target.version}" for target in pending)
@@ -298,7 +298,7 @@ def _poll_container_manifest(package_name: str, reference: str, *, delays: tuple
     with httpx.Client(timeout=REQUEST_TIMEOUT, follow_redirects=True) as client:
         for delay in delays:
             if delay:
-                time.sleep(delay)
+                wait_before_retry(delay)
             response = client.head(url, headers=headers)
             if response.status_code != HTTPStatus.NOT_FOUND:
                 validate_response(response)

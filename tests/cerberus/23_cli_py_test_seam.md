@@ -28,7 +28,7 @@
 
 ### 23.3.6 allows a story test to import a third party module directly
 
-### 23.3.7 passes a disallowed import guarded under type checking
+### 23.3.7 rejects an internal import guarded under type checking
 
 ### 23.3.8 does not exempt an import in the else branch of a type checking guard
 
@@ -38,6 +38,14 @@
 
 ### 23.3.11 resolves a nested cli entry module over a shallower decoy with the same basename
 
-## 23.4 scoping to a package's own story tests
+## 23.4 checking tests and supporting code
 
 ### 23.4.1 skips cleanly when a package has no story test files yet
+
+### 23.4.2 checks fixtures helpers and ordinary tests
+
+Tests must respect the same interface wherever setup lives. Import an internal class from each kind of support file without a story marker and verify that the check identifies the file.
+
+### 23.4.3 importing a dependency does not publish it
+
+An import inside a CLI is an implementation detail. Try accessing it via a named import, an alias and a patch target. Each attempt must fail.

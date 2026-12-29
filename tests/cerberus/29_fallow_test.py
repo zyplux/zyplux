@@ -12,7 +12,7 @@ from expected_findings import error, fail, ok, skip
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from seam_fixtures import FakeProc, NpmToolSpec, RunCheckOnDisk, RunCheckWithFiles
+    from seam_fixtures import FakeProc, NpmToolSpec, RunCheckOnDisk
 
 type RunFallow = Callable[..., models.CheckResult]
 
@@ -128,18 +128,16 @@ def run_fallow(run_check_on_disk: RunCheckOnDisk) -> RunFallow:
 
 
 def test_29_1_1_skips_repos_with_no_package_json_without_running_fallow(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc
+    run_fallow: RunFallow, fake_proc: FakeProc
 ) -> None:
-    result = run_check_with_files(CHECK_ID, {})
+    result = run_fallow({})
     assert result.findings == [skip("no package.json")]
     assert fake_proc.calls == []
 
 
-def test_29_2_1_passes_when_both_fallow_analyses_exit_clean(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc
-) -> None:
+def test_29_2_1_passes_when_both_fallow_analyses_exit_clean(run_fallow: RunFallow, fake_proc: FakeProc) -> None:
     _serve_clean(fake_proc)
-    result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
+    result = run_fallow({"package.json": _PACKAGE_JSON})
     assert result.findings == [ok("fallow found no dead code, cycles, or complexity offenders")]
 
 
@@ -155,32 +153,32 @@ def test_29_2_2_runs_fallow_dead_code_and_health_non_interactively_from_a_shield
 
 
 def test_29_2_3_fails_with_the_issue_count_when_fallow_dead_code_reports_issues(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, npm_tool_spec: NpmToolSpec
+    run_fallow: RunFallow, fake_proc: FakeProc, npm_tool_spec: NpmToolSpec
 ) -> None:
     fake_proc.serve("fallow dead-code", returncode=1)
     fake_proc.serve_report_file("fallow dead-code", json.dumps({"total_findings": 3}))
     fake_proc.serve("fallow health")
     fake_proc.serve_report_file("fallow health", _CLEAN_HEALTH)
-    result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
+    result = run_fallow({"package.json": _PACKAGE_JSON})
     assert result.findings == [
         fail(f"fallow found 3 dead-code issues; run `pnpx {npm_tool_spec('fallow')} dead-code` locally for details")
     ]
 
 
-def test_29_2_4_errors_when_pnpx_is_not_on_path(run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc) -> None:
+def test_29_2_4_errors_when_pnpx_is_not_on_path(run_fallow: RunFallow, fake_proc: FakeProc) -> None:
     fake_proc.serve_missing("pnpx")
-    result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
+    result = run_fallow({"package.json": _PACKAGE_JSON})
     assert result.findings == [error("`pnpx` not found on PATH")]
 
 
 def test_29_3_1_fails_listing_each_function_fallow_health_flags_above_its_thresholds(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc
+    run_fallow: RunFallow, fake_proc: FakeProc
 ) -> None:
     fake_proc.serve("fallow dead-code")
     fake_proc.serve_report_file("fallow dead-code", _CLEAN_DEAD_CODE)
     fake_proc.serve("fallow health", returncode=1)
     fake_proc.serve_report_file("fallow health", _HEALTH_OVER_THRESHOLD)
-    result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
+    result = run_fallow({"package.json": _PACKAGE_JSON})
     assert result.findings == [
         fail(
             "✗ 2 above threshold · 941 analyzed · maintainability 92.1 (good)\n"
@@ -191,7 +189,7 @@ def test_29_3_1_fails_listing_each_function_fallow_health_flags_above_its_thresh
 
 
 def test_29_3_2_fails_listing_only_the_metrics_fallow_reported_when_coverage_data_is_absent(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc
+    run_fallow: RunFallow, fake_proc: FakeProc
 ) -> None:
     health_without_crap = json.dumps({
         "findings": [
@@ -218,7 +216,7 @@ def test_29_3_2_fails_listing_only_the_metrics_fallow_reported_when_coverage_dat
     fake_proc.serve_report_file("fallow dead-code", _CLEAN_DEAD_CODE)
     fake_proc.serve("fallow health", returncode=1)
     fake_proc.serve_report_file("fallow health", health_without_crap)
-    result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
+    result = run_fallow({"package.json": _PACKAGE_JSON})
     assert result.findings == [
         fail(
             "✗ 1 above threshold · 500 analyzed · maintainability 70.0 (moderate)\n"
@@ -228,33 +226,31 @@ def test_29_3_2_fails_listing_only_the_metrics_fallow_reported_when_coverage_dat
 
 
 def test_29_3_3_falls_back_to_the_rerun_hint_only_when_fallow_crashes_without_writing_a_report(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, npm_tool_spec: NpmToolSpec
+    run_fallow: RunFallow, fake_proc: FakeProc, npm_tool_spec: NpmToolSpec
 ) -> None:
     fake_proc.serve("fallow dead-code")
     fake_proc.serve_report_file("fallow dead-code", _CLEAN_DEAD_CODE)
     fake_proc.serve("fallow health", returncode=2, stderr="fallow: internal error")
-    result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
+    result = run_fallow({"package.json": _PACKAGE_JSON})
     assert result.findings == [
         fail(f"fallow health exited 2; run `pnpx {npm_tool_spec('fallow')} health` locally for details")
     ]
 
 
-def test_29_4_1_reports_fallows_health_status_line_on_a_clean_run(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc
-) -> None:
+def test_29_4_1_reports_fallows_health_status_line_on_a_clean_run(run_fallow: RunFallow, fake_proc: FakeProc) -> None:
     _serve_clean(fake_proc)
-    result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
+    result = run_fallow({"package.json": _PACKAGE_JSON})
     assert result.detail == _CLEAN_HEALTH_STATUS
 
 
 def test_29_4_2_leaves_the_detail_unset_on_failure_so_the_status_line_appears_only_in_the_fail_line(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc
+    run_fallow: RunFallow, fake_proc: FakeProc
 ) -> None:
     fake_proc.serve("fallow dead-code", returncode=1)
     fake_proc.serve_report_file("fallow dead-code", json.dumps({"total_findings": 3}))
     fake_proc.serve("fallow health", returncode=1)
     fake_proc.serve_report_file("fallow health", _HEALTH_OVER_THRESHOLD)
-    result = run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
+    result = run_fallow({"package.json": _PACKAGE_JSON})
     assert result.detail is None
 
 
@@ -405,13 +401,13 @@ def test_29_6_3_itemizes_a_dependency_by_its_real_field_name_and_ignores_envelop
 
 
 def test_29_7_1_invokes_fallow_at_the_pinned_version(
-    run_check_with_files: RunCheckWithFiles,
+    run_fallow: RunFallow,
     fake_proc: FakeProc,
     npm_tool_pins: dict[str, str],
     npm_tool_spec: NpmToolSpec,
 ) -> None:
     _serve_clean(fake_proc)
-    run_check_with_files(CHECK_ID, {"package.json": _PACKAGE_JSON})
+    run_fallow({"package.json": _PACKAGE_JSON})
     launched_specs = {argv[1] for argv, _ in fake_proc.calls}
     assert launched_specs == {f"fallow@{npm_tool_pins['fallow']}"}
     assert launched_specs == {npm_tool_spec("fallow")}

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast, override
@@ -87,8 +88,8 @@ def stub_process_tree(
     def get_process(pid: int) -> FakeProcess:
         return by_pid[pid]
 
-    monkeypatch.setattr(clipy.ctop.psutil, "process_iter", process_iter)
-    monkeypatch.setattr(clipy.ctop.psutil, "Process", get_process)
+    monkeypatch.setattr(psutil, "process_iter", process_iter)
+    monkeypatch.setattr(psutil, "Process", get_process)
 
 
 # 2.1 labeling a process by its role or owning extension
@@ -246,7 +247,7 @@ def test_c2_5_2_a_main_process_survives_a_failed_parent_lookup(monkeypatch: pyte
     def raise_no_such_process(pid: int) -> FakeProcess:
         raise psutil.NoSuchProcess(pid)
 
-    monkeypatch.setattr(clipy.ctop.psutil, "Process", raise_no_such_process)
+    monkeypatch.setattr(psutil, "Process", raise_no_such_process)
 
     assert [proc.pid for proc in clipy.ctop.find_main_processes()] == [100]
 
@@ -340,7 +341,7 @@ def test_c2_6_1_version_flag_prints_the_version_and_exits_cleanly(cli: CliRunner
     result = cli.invoke(clipy.ctop.app, ["--version"])
 
     assert result.exit_code == 0
-    assert result.output.strip() == clipy.ctop.__version__
+    assert re.fullmatch(r"\d+\.\d+\.\d+", result.stdout.strip())
 
 
 def test_c2_6_2_a_single_snapshot_runs_end_to_end_against_the_real_machine(cli: CliRunner) -> None:

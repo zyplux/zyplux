@@ -19,8 +19,8 @@ from cerberus.bites.story_tests.story_source_discovery import (
 )
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
     from cerberus.models import CheckResult, Repo
+    from cerberus.shared.context import Context
 
 _HEADER = re.compile(rf"^#{{2,6}} ({CASE_ID})(?:[\u2013-]({CASE_ID}))? (.+)$", re.MULTILINE)
 _TITLE = re.compile(rf"^# ({FILE_ID})\. (.+)$", re.MULTILINE)

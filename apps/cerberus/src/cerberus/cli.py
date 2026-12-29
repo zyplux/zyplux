@@ -7,13 +7,14 @@ from typing import Any, override
 import typer
 from typer.core import TyperGroup
 
-from cerberus import __version__
-from cerberus.commands.console import console
-from cerberus.commands.graph.cli import graph, graph_explain, graph_query
-from cerberus.commands.lint import lint
-from cerberus.commands.list_checks import list_checks
-from cerberus.commands.pre_commit import check_staged_files
-from cerberus.commands.source_oracle import classify_sources
+from cerberus.commands.graph_command import graph
+from cerberus.commands.graph_explain_command import graph_explain
+from cerberus.commands.graph_query_command import graph_query
+from cerberus.commands.lint_command import lint
+from cerberus.commands.list_checks_command import list_checks
+from cerberus.commands.pre_commit_command import check_staged_files
+from cerberus.commands.source_oracle_command import classify_sources
+from cerberus.commands.version_command import version
 
 
 class LinterGroup(TyperGroup):
@@ -27,6 +28,8 @@ class LinterGroup(TyperGroup):
         return super().parse_args(ctx, args)
 
 
+__all__ = ["app"]
+
 app = typer.Typer(
     cls=LinterGroup,
     no_args_is_help=False,
@@ -37,14 +40,7 @@ app = typer.Typer(
 
 app.callback(invoke_without_command=True)(lint)
 app.command(name="pre-commit")(check_staged_files)
-
-
-@app.command()
-def version() -> None:
-    """Print the cerberus version."""
-    console.print(__version__)
-
-
+app.command()(version)
 app.command(name="list")(list_checks)
 app.command()(graph)
 app.command(name="source-oracle")(classify_sources)

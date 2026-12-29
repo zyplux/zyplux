@@ -1,5 +1,11 @@
 # totchef
 
+## 0.0.15
+
+### Patch Changes
+
+- Refresh cook discovery on every listing and expose recipe types to Python callers.
+
 ## 0.0.14
 
 ### Patch Changes

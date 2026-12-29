@@ -951,6 +951,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pathspec" },
     { name = "polars" },
+    { name = "rich" },
     { name = "tiktoken" },
     { name = "typer" },
 ]
@@ -960,6 +961,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "pathspec", specifier = ">=1.1.1" },
     { name = "polars", specifier = ">=2.2.0" },
+    { name = "rich", specifier = ">=15.0.0" },
     { name = "tiktoken", specifier = ">=0.14.0" },
     { name = "typer", specifier = ">=0.30.1" },
 ]
@@ -993,7 +995,7 @@ wheels = [
 
 [[package]]
 name = "totchef"
-version = "0.0.14"
+version = "0.0.15"
 source = { editable = "apps/totchef" }
 dependencies = [
     { name = "loguru" },
@@ -1448,7 +1450,7 @@ type = [
 
 [[package]]
 name = "zyplux-airlock"
-version = "2.2.10"
+version = "2.2.11"
 source = { editable = "apps/airlock" }
 dependencies = [
     { name = "docker" },
@@ -1457,6 +1459,7 @@ dependencies = [
     { name = "packaging" },
     { name = "pydantic" },
     { name = "pyyaml" },
+    { name = "rich" },
     { name = "semantic-version" },
     { name = "tomlkit" },
     { name = "tree-sitter" },
@@ -1472,6 +1475,7 @@ requires-dist = [
     { name = "packaging", specifier = ">=26.4" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pyyaml", specifier = ">=6.0.5" },
+    { name = "rich", specifier = ">=15.0.0" },
     { name = "semantic-version", specifier = ">=2.10.0" },
     { name = "tomlkit", specifier = ">=0.15.3" },
     { name = "tree-sitter", specifier = ">=0.27.0" },
@@ -1487,6 +1491,7 @@ dependencies = [
     { name = "networkx" },
     { name = "pydantic" },
     { name = "pyyaml" },
+    { name = "rich" },
     { name = "rust-just" },
     { name = "semantic-version" },
     { name = "tree-sitter" },
@@ -1502,6 +1507,7 @@ requires-dist = [
     { name = "networkx", specifier = ">=3.7" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pyyaml", specifier = ">=6.0.5" },
+    { name = "rich", specifier = ">=15.0.0" },
     { name = "rust-just", specifier = ">=1.60.0" },
     { name = "semantic-version", specifier = ">=2.10.0" },
     { name = "tree-sitter", specifier = ">=0.27.0" },
@@ -1514,7 +1520,7 @@ requires-dist = [
 
 [[package]]
 name = "zyplux-clipy"
-version = "0.2.6"
+version = "0.2.7"
 source = { editable = "apps/clipy" }
 dependencies = [
     { name = "psutil" },
@@ -1563,5 +1569,5 @@ requires-dist = [
 
 [[package]]
 name = "zyplux-setup-pm"
-version = "1.2.0"
+version = "1.2.1"
 source = { editable = "apps/action-setup-pm" }

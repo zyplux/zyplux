@@ -1,4 +1,4 @@
-"""Python CLI stories exercise the package root and its declared entry modules."""
+"""Tests and helpers use public interfaces of cli apps."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from cerberus.bites.story_tests import python_test_imports
 from cerberus.models import CheckResult, Scope
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
     from cerberus.models import Repo
+    from cerberus.shared.context import Context
 
 ID = "cli_py_test_seam"
-SUMMARY = "cli apps' story tests import only the root module or their cli entry module (never other internals)"
+SUMMARY = "tests and helpers use public interfaces of CLI apps"
 SCOPE = Scope.CONTENT
 
 

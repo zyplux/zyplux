@@ -253,7 +253,6 @@ def parse_source(source: bytes, grammar_key: str) -> Tree:
     return get_parser(grammar_key).parse(source)
 
 
-@cache
 def load_encoding() -> Encoding:
     return import_module("tiktoken").get_encoding(BPE_ENCODING)
 

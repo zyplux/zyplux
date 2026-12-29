@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from cerberus.core.ci_workflow import find_ci_job
 from cerberus.models import CheckResult, Repo, Scope
+from cerberus.shared.ci_workflow import find_ci_job
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
+    from cerberus.shared.context import Context
 
 ID = "ci_workflow_gate"
 SUMMARY = "ci.yml exists, exposes a `ci` check, runs on PRs"

@@ -6,7 +6,7 @@ import pwd
 import sys
 from dataclasses import dataclass
 from functools import cache
-from importlib.metadata import entry_points
+from importlib import metadata
 from pathlib import Path
 
 from totchef.cook_base import CookBase
@@ -59,7 +59,7 @@ def _as_cook_class(obj: object, where: str) -> type[CookBase]:
 
 def _entry_point_cooks() -> dict[str, CookEntry]:
     cooks: dict[str, CookEntry] = {}
-    for ep in entry_points(group=COOK_GROUP):
+    for ep in metadata.entry_points(group=COOK_GROUP):
         dist = ep.dist.name if ep.dist else "?"
         origin = "built-in" if dist == "totchef" else f"plugin:{dist}"
         cooks[ep.name] = CookEntry(ep.name, _as_cook_class(ep.load(), f"entry point {ep.name} = {ep.value}"), origin)

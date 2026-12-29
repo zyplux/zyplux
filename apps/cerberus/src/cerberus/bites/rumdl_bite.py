@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
+    from cerberus.shared.context import Context
 
 ID = "rumdl"
 SUMMARY = "`.rumdl.toml` carries the org-canonical rule config (per-repo `exclude` allowed)"

@@ -17,7 +17,7 @@ from cerberus.models import CheckResult, Repo, Scope
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from cerberus.core.context import Context
+    from cerberus.shared.context import Context
 
 ID = "unique_test_ids"
 SUMMARY = "test IDs are unique across the repository"

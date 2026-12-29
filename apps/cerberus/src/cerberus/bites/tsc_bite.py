@@ -5,12 +5,12 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from cerberus.bites.workspace_checks import load_workspace_manifest
-from cerberus.core.syntax.shell_commands import expand_pnpm_command, matches_tool_command, read_pnpm_scripts
 from cerberus.models import CheckResult, Repo, Scope
+from cerberus.shared.syntax.shell_commands import expand_pnpm_command, matches_tool_command, read_pnpm_scripts
+from cerberus.shared.workspaces.workspace_checks import load_workspace_manifest
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
+    from cerberus.shared.context import Context
 
 ID = "tsc"
 SUMMARY = "TypeScript typecheck runs via project references (tsc -b), not a per-package fan-out"

@@ -6,12 +6,12 @@ from typing import TYPE_CHECKING
 
 import yaml
 
-from cerberus.core import workflow_steps
-from cerberus.core.syntax.shell_commands import is_full_cerberus_command, list_shell_commands
 from cerberus.models import CheckResult, Repo, Scope
+from cerberus.shared import workflow_steps
+from cerberus.shared.syntax.shell_commands import is_full_cerberus_command, list_shell_commands
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
+    from cerberus.shared.context import Context
 
 ID = "ci_cerberus_step"
 SUMMARY = "a CI workflow runs cerberus to self-verify org invariants"

@@ -1,12 +1,4 @@
-(
-    """Meta-test: story tests assert behavior through fixtures only, zero *runtime* imports; """
-    """a `TYPE_CHECKING`-guarded import (needed to annotate a fixture """
-    """parameter's type) is erased before execution and doesn't count. §8.2/§8.3.2-3's """
-    """timing/rendering assertions (needing threading/rich, not totchef """
-    """internals — those stay behind public seams too) and §7.3.2/§8.3.1's container """
-    """fixture are pinned exceptions. The act/assert fixtures, in turn, """
-    """reach totchef only through its public CLI — never its internals."""
-)
+"""Totchef stories drive fixtures. Terminal assertions also use regular expressions and pytest fixtures."""
 
 import ast
 from typing import TYPE_CHECKING
@@ -16,12 +8,8 @@ from project_paths import TESTS
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-# §8.2/§8.3.2-3 need threading/rich for timing/rendering asserts (the ownership stories are fixture-driven, zero-import)
-CONTAINER_BOUND = {"t8_observing_a_run_test.py"}
+TERMINAL_STORIES = {"t8_observing_a_run_test.py"}
 
-# The arrange layer owns the sanctioned system-boundary doubles (bash, network, host),
-# so it imports those production modules to patch them; the act and assert layers must
-# drive totchef the way an operator does — through nothing but its public CLI.
 PUBLIC_ONLY_FIXTURES = ("act_fixtures.py", "assert_fixtures.py")
 PUBLIC_CLI_IMPORT = "totchef.cli"  # the one production handle: `from totchef.cli import app`
 
@@ -75,12 +63,12 @@ def _totchef_imports(source: str) -> list[str]:
 
 def test_t15_1_story_tests_use_fixtures_only() -> None:
     bearing = _import_bearing_story_tests()
-    unexpected = bearing - CONTAINER_BOUND
-    resolved = CONTAINER_BOUND - bearing
-    assert bearing == CONTAINER_BOUND, (
+    unexpected = bearing - TERMINAL_STORIES
+    resolved = TERMINAL_STORIES - bearing
+    assert bearing == TERMINAL_STORIES, (
         f"story tests must reach production code only through fixtures (zero imports).\n"
         f"  unexpected import-bearing files: {sorted(unexpected)}\n"
-        f"  exceptions now import-free (drop from CONTAINER_BOUND): {sorted(resolved)}"
+        f"  exceptions now import-free (drop from TERMINAL_STORIES): {sorted(resolved)}"
     )
 
 

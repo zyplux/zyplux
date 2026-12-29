@@ -3,6 +3,7 @@
     """arrange_fixtures' doubles apply; reads back the log."""
 )
 
+import os
 from typing import TYPE_CHECKING
 
 import pytest
@@ -106,6 +107,10 @@ class Cli:
 
     def __init__(self) -> None:
         self._runner = CliRunner()
+
+    @property
+    def log_path(self) -> str:
+        return os.environ["TOTCHEF_LOG_FILE"]
 
     def run(self, *args: str, stdin: str | None = None) -> CliResult:
         outcome = self._runner.invoke(app, list(args), input=stdin)

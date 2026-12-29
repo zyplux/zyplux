@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess
 import sys
 import threading
 from dataclasses import dataclass, field
@@ -19,6 +18,8 @@ from cli_runner import run_cli
 if TYPE_CHECKING:
     from collections.abc import Callable
     from wsgiref.types import StartResponse, WSGIEnvironment
+
+    from typer.testing import Result
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -111,15 +112,15 @@ class CliFixture:
         self.failures.append(f"Unexpected request: {request.method} {request.url}")
         return Response(status=500)
 
-    def run(self, *args: str, error: str | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
+    def run(self, *args: str, error: str | None = None, check: bool = True) -> Result:
         execution = run_cli(self.root, {**self.env, "AIRLOCK_TEST_ENDPOINT": self.endpoint}, args)
         assert not self.failures, "\n".join(self.failures)
         if not check:
             return execution
         if error is None:
-            assert execution.returncode == 0, execution.stdout + execution.stderr
+            assert execution.exit_code == 0, execution.stdout + execution.stderr
         else:
-            assert execution.returncode != 0, execution.stdout
+            assert execution.exit_code != 0, execution.stdout
             assert error in execution.stdout + execution.stderr
         return execution
 

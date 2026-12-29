@@ -5,13 +5,13 @@ from __future__ import annotations
 import posixpath
 from typing import TYPE_CHECKING
 
-from cerberus.core.syntax.typescript_syntax import parse_jsonc
-from cerberus.core.workspaces.npm_packages import list_dependencies, list_packages
 from cerberus.models import CheckResult, Scope
+from cerberus.shared.syntax.typescript_syntax import parse_jsonc
+from cerberus.shared.workspaces.npm_packages import list_dependencies, list_packages
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
     from cerberus.models import Repo
+    from cerberus.shared.context import Context
 
 ID = "consistent_workspace_project_references"
 SUMMARY = "Workspace TypeScript projects reference each compiled workspace dependency once"

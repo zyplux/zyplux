@@ -5,15 +5,12 @@
 
 from act_fixtures import chef, cli, totchef
 from arrange_fixtures import (
-    apt_keyrings_dir,
-    apt_sources_dir,
     bundled_files,
     chezmoi_cook,
     chezmoi_provisioned,
     chezmoi_repo,
     color_output,
     custom_cooks,
-    escalation_probe,
     git_needs_install,
     home,
     http,
@@ -25,18 +22,13 @@ from arrange_fixtures import (
     system,
     terminal,
     totchef_version,
-    usr_local_bin_dir,
-    usr_local_sbin_dir,
     zyp_skills,
 )
 from assert_fixtures import read_json
-from container_fixtures import apply_in_container, container_image
-from internals_fixtures import cook_runner_internals, log_internals, log_pump, terminal_internals
+from container_fixtures import apply_in_container, container_image, run_in_container
 
 __all__ = [
     "apply_in_container",
-    "apt_keyrings_dir",
-    "apt_sources_dir",
     "bundled_files",
     "chef",
     "chezmoi_cook",
@@ -45,26 +37,20 @@ __all__ = [
     "cli",
     "color_output",
     "container_image",
-    "cook_runner_internals",
     "custom_cooks",
-    "escalation_probe",
     "git_needs_install",
     "home",
     "http",
     "installed_totchef_skill",
     "isolated_host",
-    "log_internals",
-    "log_pump",
     "read_json",
     "recipe",
     "register_plugin",
+    "run_in_container",
     "scenario",
     "system",
     "terminal",
-    "terminal_internals",
     "totchef",
     "totchef_version",
-    "usr_local_bin_dir",
-    "usr_local_sbin_dir",
     "zyp_skills",
 ]

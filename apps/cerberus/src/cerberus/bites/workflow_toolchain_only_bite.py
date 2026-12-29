@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from cerberus.core import workflow_steps
-from cerberus.core.syntax.shell_commands import strip_comment_lines
 from cerberus.models import CheckResult, Repo, Scope
+from cerberus.shared import workflow_steps
+from cerberus.shared.syntax.shell_commands import strip_comment_lines
 
 if TYPE_CHECKING:
-    from cerberus.core.context import Context
+    from cerberus.shared.context import Context
 
 ID = "workflow_toolchain_only"
 SUMMARY = "workflows use shared package-manager setup and install no extra tools"

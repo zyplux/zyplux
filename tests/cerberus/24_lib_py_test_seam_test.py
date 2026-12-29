@@ -41,7 +41,7 @@ _BASE_FILES = {
     "packages/lib/src/demolib/__init__.py": _LIB_INIT,
 }
 
-_OK_MESSAGE = "every library's story tests import only their root module"
+_OK_MESSAGE = "tests and helpers use public interfaces of libraries"
 
 
 def _with_story(content: str) -> dict[str, str]:
@@ -86,21 +86,19 @@ def test_24_2_1_passes_a_story_test_importing_only_public_names_of_the_root_modu
 
 def test_24_2_2_fails_a_story_test_with_a_relative_import(run_lib_py_tests: RunLibPyTests) -> None:
     result = run_lib_py_tests(_with_story("from .util import helper\n"))
-    assert result.findings == [fail(f"{_STORY_FILE}: story test imports outside the seam — '.util'")]
+    assert result.findings == [fail(f"{_STORY_FILE}: test imports outside the public interface — '.util'")]
 
 
 def test_24_2_3_fails_a_story_test_importing_a_deep_submodule(run_lib_py_tests: RunLibPyTests) -> None:
     result = run_lib_py_tests(_with_story("from demolib.internal import Thing\n"))
-    assert result.findings == [fail(f"{_STORY_FILE}: story test imports outside the seam — 'demolib.internal'")]
+    assert result.findings == [fail(f"{_STORY_FILE}: test imports outside the public interface — 'demolib.internal'")]
 
 
 def test_24_2_4_fails_a_story_test_importing_a_non_public_name_from_the_root_module(
     run_lib_py_tests: RunLibPyTests,
 ) -> None:
     result = run_lib_py_tests(_with_story("from demolib import _internal\n"))
-    assert result.findings == [
-        fail(f"{_STORY_FILE}: story test imports non-public name '_internal' from seam module 'demolib'")
-    ]
+    assert result.findings == [fail(f"{_STORY_FILE}: test imports non-public name '_internal' from 'demolib'")]
 
 
 def test_24_2_5_allows_a_story_test_to_import_a_third_party_module_directly(run_lib_py_tests: RunLibPyTests) -> None:
@@ -108,16 +106,16 @@ def test_24_2_5_allows_a_story_test_to_import_a_third_party_module_directly(run_
     assert result.findings == [ok(_OK_MESSAGE)]
 
 
-def test_24_2_6_passes_a_disallowed_import_guarded_under_type_checking(run_lib_py_tests: RunLibPyTests) -> None:
+def test_24_2_6_rejects_an_internal_import_guarded_under_type_checking(run_lib_py_tests: RunLibPyTests) -> None:
     guarded = (
         "from __future__ import annotations\n\nfrom typing import TYPE_CHECKING\n\n"
         "if TYPE_CHECKING:\n    from demolib.internal import Thing\n"
     )
     result = run_lib_py_tests(_with_story(guarded))
-    assert result.findings == [ok(_OK_MESSAGE)]
+    assert result.findings == [fail(f"{_STORY_FILE}: test imports outside the public interface — 'demolib.internal'")]
 
 
-def test_24_2_7_passes_a_disallowed_import_guarded_under_a_dotted_type_checking_attribute(
+def test_24_2_7_rejects_an_internal_import_guarded_under_a_dotted_type_checking_attribute(
     run_lib_py_tests: RunLibPyTests,
 ) -> None:
     guarded = (
@@ -125,12 +123,12 @@ def test_24_2_7_passes_a_disallowed_import_guarded_under_a_dotted_type_checking_
         "if typing.TYPE_CHECKING:\n    from demolib.internal import Thing\n"
     )
     result = run_lib_py_tests(_with_story(guarded))
-    assert result.findings == [ok(_OK_MESSAGE)]
+    assert result.findings == [fail(f"{_STORY_FILE}: test imports outside the public interface — 'demolib.internal'")]
 
 
 def test_24_2_8_fails_a_story_test_with_a_bare_import_of_a_deep_submodule(run_lib_py_tests: RunLibPyTests) -> None:
     result = run_lib_py_tests(_with_story("import demolib.internal\n"))
-    assert result.findings == [fail(f"{_STORY_FILE}: story test imports outside the seam — 'demolib.internal'")]
+    assert result.findings == [fail(f"{_STORY_FILE}: test imports outside the public interface — 'demolib.internal'")]
 
 
 def test_24_2_9_passes_a_story_test_importing_an_annotated_top_level_constant_from_the_root_module(
@@ -154,4 +152,19 @@ def test_24_3_1_skips_cleanly_when_a_package_has_no_story_test_files_yet(run_lib
 def test_24_3_2_checks_story_tests_nested_under_a_domain(run_lib_py_tests: RunLibPyTests) -> None:
     story = "packages/lib/tests/stories/api/1_first_test.py"
     result = run_lib_py_tests({**_BASE_FILES, story: "# @story\nfrom demolib.internal import Thing\n"})
-    assert result.findings == [fail(f"{story}: story test imports outside the seam — 'demolib.internal'")]
+    assert result.findings == [fail(f"{story}: test imports outside the public interface — 'demolib.internal'")]
+
+
+@pytest.mark.parametrize(
+    "statement",
+    ["from demolib import models\nmodels.Status", "from demolib.models import Status", "import demolib.models"],
+)
+def test_24_3_3_explicitly_exported_modules_are_public(run_lib_py_tests: RunLibPyTests, statement: str) -> None:
+    files = {
+        **_with_story(statement),
+        "packages/lib/src/demolib/__init__.py": 'from demolib import models\n__all__=["models"]',
+        "packages/lib/src/demolib/models/__init__.py": 'class Status: pass\n__all__=["Status"]',
+    }
+    assert run_lib_py_tests(files).findings == [ok(_OK_MESSAGE)]
+    files["packages/lib/src/demolib/__init__.py"] = "from demolib import models"
+    assert run_lib_py_tests(files).problems

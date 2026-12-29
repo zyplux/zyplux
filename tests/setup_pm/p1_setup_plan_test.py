@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import runpy
 from typing import TYPE_CHECKING
 
 import pytest
@@ -78,7 +77,7 @@ def test_p1_3_1_writes_github_action_outputs(workspace: Path, monkeypatch: pytes
     monkeypatch.setenv("GITHUB_OUTPUT", str(action_output))
     monkeypatch.setenv("UV_VERSION", "0.13.4")
     monkeypatch.setenv("PACKAGE_MANAGERS", "pnpm uv")
-    runpy.run_path(prepare.__file__, run_name="__main__")
+    prepare.main()
     assert action_output.read_text().splitlines() == [
         "pnpm-version=12.14.0",
         "node-version=26.12.1",

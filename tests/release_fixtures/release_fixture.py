@@ -12,8 +12,9 @@ from archive_fixture import stage_packagers
 from cli_fixture import REPO_ROOT, CliFixture, Command, Reply, Response
 
 if TYPE_CHECKING:
-    import subprocess
     from collections.abc import Iterator
+
+    from typer.testing import Result
 
 MANIFEST = """[util]
 kind = "npm"
@@ -296,7 +297,7 @@ manifest = "apps/action-setup-pm/pyproject.toml"
         self.on(f"git -C {self.root} ls-tree --name-only origin/main -- {manifest}", manifest)
         self.on(f"git -C {self.root} show origin/main:{manifest}", contents)
 
-    def publish(self, tag: str, *, error: str | None = None) -> subprocess.CompletedProcess[str]:
+    def publish(self, tag: str, *, error: str | None = None) -> Result:
         name = tag.rsplit("-v", 1)[0]
         spec = tomllib.loads(self.read("airlock_targets.toml"))[name]
         return self.run(
