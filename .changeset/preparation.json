@@ -10,15 +10,16 @@
     "totchef-v0.0.15"
   ],
   "intents": {
-    ".changeset/calm-cooks-enjoy.md": "---\n\"zyplux-cerberus\": minor\n---\n\nSet `pre_commit.stage_stats = true` to generate statistics from the validation checkout and stage the report after checks pass.\n",
-    ".changeset/dry-jeans-dream.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun staged checks through cerberus pre-commit and derive full validation directly from CI.\n",
+    ".changeset/calm-cooks-enjoy.md": "---\n\"zyplux-cerberus\": minor\n---\n\nSet `pre_commit.stage_stats = true` to generate code statistics before full validation. The hook stages the report only after checks pass.\n",
+    ".changeset/cerberus-validation-commands.md": "---\n\"zyplux-cerberus\": minor\n---\n\nUse `uv sync --all-packages --all-groups` for local installation and finish `just check` with `uv run cerberus --fix`. Run CI Python checks with `uv run --locked` and finish with `uv run --locked cerberus` after tests. Remove any `ci_cerberus_step` settings. The `ci_check_sequence` bite now checks the final command.\n",
+    ".changeset/dry-jeans-dream.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun `uv run --no-sync cerberus pre-commit` from Lefthook to check staged files. Ruff and Rumdl share an isolated environment installed offline from the staged lockfile. Run `just i` after dependency changes to populate the cache.\n",
     ".changeset/eager-rabbits-reply.md": "---\n\"zyplux-cerberus\": minor\n---\n\nSet `pre_commit.stage_workspace_graph = true` to generate and stage `WORKSPACE_GRAPH.md` on successful validation. Requires @zyplux/cz 1.3.0 or later.\n",
     ".changeset/finish-cook-logs.md": "---\n\"totchef\": patch\n---\n\nFinish writing cook logs before clearing the progress bar so it stays off the final report.\n",
     ".changeset/funny-rabbits-brush.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun individual bites through the Python API and check test helpers and type-only imports against public package interfaces.\n",
     ".changeset/happy-roses-shout.md": "---\n\"zyplux-airlock\": patch\n---\n\nReport release errors consistently from the Typer app and allow callers to control polling delays per invocation.\n",
     ".changeset/modern-pots-jam.md": "---\n\"zyplux-clipy\": major\n---\n\nMove repository metrics to Cerberus. Install zyplux-cerberus 0.31.0 or later and replace `clipy stats` with `cerberus stats`. The `ctop` and `justpty` commands are unchanged.\n",
-    ".changeset/real-eggs-brush.md": "---\n\"zyplux-cerberus\": patch\n---\n\nFor `pre_commit.matches_ci = true`, define the checks in the root `check:ci` package script and run only `pnpm run check:ci` after checkout and setup in CI.\n",
-    ".changeset/refresh-analysis-tools.md": "---\n\"zyplux-cerberus\": patch\n---\n\nUpdate Fallow to 4.1.0 and jscpd to 5.5.0.\n",
+    ".changeset/real-eggs-brush.md": "---\n\"zyplux-cerberus\": patch\n---\n\nSet `pre_commit.matches_ci = true` to run full validation on the staged checkout. Put all checks in the root `check:ci` package script and run only `pnpm run check:ci` after checkout and setup in CI.\n",
+    ".changeset/refresh-analysis-tools.md": "---\n\"zyplux-cerberus\": patch\n---\n\nUpdate Fallow to 4.2.0 and jscpd to 5.5.0.\n",
     ".changeset/silent-camels-collect.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.\n",
     ".changeset/silent-rabbits-listen.md": "---\n\"zyplux-setup-pm\": patch\n---\n\nExpose the setup planner as a public Python module.\n",
     ".changeset/soft-boxes-speak.md": "---\n\"totchef\": patch\n---\n\nRefresh cook discovery on every listing and expose recipe types to Python callers.\n",
@@ -44,6 +45,7 @@
           "dir": "apps/cerberus",
           "intents": [
             "calm-cooks-enjoy",
+            "cerberus-validation-commands",
             "dry-jeans-dream",
             "eager-rabbits-reply",
             "funny-rabbits-brush",
@@ -124,7 +126,7 @@
     "apps/cerberus/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.31.0": "## 0.31.0\n\n### Minor Changes\n\n- Set `pre_commit.stage_stats = true` to generate statistics from the validation checkout and stage the report after checks pass.\n\n- Run staged checks through cerberus pre-commit and derive full validation directly from CI.\n\n- Set `pre_commit.stage_workspace_graph = true` to generate and stage `WORKSPACE_GRAPH.md` on successful validation. Requires @zyplux/cz 1.3.0 or later.\n\n- Run individual bites through the Python API and check test helpers and type-only imports against public package interfaces.\n\n- Run `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.\n\n### Patch Changes\n\n- For `pre_commit.matches_ci = true`, define the checks in the root `check:ci` package script and run only `pnpm run check:ci` after checkout and setup in CI.\n\n- Update Fallow to 4.1.0 and jscpd to 5.5.0.\n\n"
+        "## 0.31.0": "## 0.31.0\n\n### Minor Changes\n\n- Set `pre_commit.stage_stats = true` to generate code statistics before full validation. The hook stages the report only after checks pass.\n\n- Use `uv sync --all-packages --all-groups` for local installation and finish `just check` with `uv run cerberus --fix`. Run CI Python checks with `uv run --locked` and finish with `uv run --locked cerberus` after tests. Remove any `ci_cerberus_step` settings. The `ci_check_sequence` bite now checks the final command.\n\n- Run `uv run --no-sync cerberus pre-commit` from Lefthook to check staged files. Ruff and Rumdl share an isolated environment installed offline from the staged lockfile. Run `just i` after dependency changes to populate the cache.\n\n- Set `pre_commit.stage_workspace_graph = true` to generate and stage `WORKSPACE_GRAPH.md` on successful validation. Requires @zyplux/cz 1.3.0 or later.\n\n- Run individual bites through the Python API and check test helpers and type-only imports against public package interfaces.\n\n- Run `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.\n\n### Patch Changes\n\n- Set `pre_commit.matches_ci = true` to run full validation on the staged checkout. Put all checks in the root `check:ci` package script and run only `pnpm run check:ci` after checkout and setup in CI.\n\n- Update Fallow to 4.2.0 and jscpd to 5.5.0.\n\n"
       },
       "created": false
     },

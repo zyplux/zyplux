@@ -26,15 +26,15 @@
 
 ### 43.3.1 The shared CI script checks the staged files
 
-**Feature.** Developers can change validation and configuration together. Only the staged versions count. A failed validation blocks the commit, and changes made by checks must stay out of the checkout and its statistics.
+**Feature.** Developers can change validation and configuration together. Full validation must see the same files and generated statistics that will be committed. A failed validation blocks the commit, and changes made by checks must stay out of the checkout and its statistics.
 
-**Test.** Stage a script and a workflow with a separate publication job, then edit the working files. Verify that the hook requests locked offline installs and invokes only `pnpm run check:ci` against the staged content with the original remote and release tags. Have the pnpm double rewrite a file and compare the report with the original staged files. Repeat with a failed script and verify that the hook fails, the report stays absent and the temporary checkout is removed.
+**Test.** Stage a script and a workflow with a separate publication job, then edit the working files. Verify that the hook requests locked offline installs and invokes only `pnpm run check:ci` against the staged content with the original remote and release tags. Have the pnpm double check that the temporary index and checkout contain identical statistics before rewriting a source file. Compare the report seen by CI with the one staged after validation and the one calculated from the original sources. Repeat with a failed script and verify that the hook fails, the report stays absent and the temporary checkout is removed.
 
 ### 43.3.2 Fast checks only run for staged file types
 
 **Feature.** A documentation edit should run only relevant formatters, even when the developer has other work in progress.
 
-**Test.** Stage a Markdown file with a space in its name, edit it again and leave a Python file unstaged. Verify rumdl checks the staged Markdown and Prettier runs only in the variant with TypeScript source. Check that neither tool discovers the developer’s Git repository.
+**Test.** Stage a Markdown file with a space in its name, edit it again and leave a Python file unstaged. Verify the offline install prepares rumdl for the staged Markdown and Prettier runs only in the variant with TypeScript source. Check that neither tool discovers the developer’s Git repository.
 
 ### 43.3.3 Invalid staged CI blocks the commit before checks start
 
@@ -53,3 +53,15 @@
 **Feature.** The dependency graph and size report must describe the same commit. A failed graph update must leave both reports untouched.
 
 **Test.** Stage the reporting settings and a previous graph, then change the settings and break the package and workspace manifests locally. Have the installed graph tool copy the package manifest from its working directory into the graph. Check that it receives only staged sources, the graph contains the staged manifest and the statistics match the resulting Git index. Repeat with a failure after the tool writes its output and verify the previous graph survives and no statistics are written.
+
+### 43.3.6 Python and Markdown checks share one isolated environment
+
+**Feature.** Checks must use the staged dependencies without modifying the developer’s Python environment. One installation serves all checks in the commit.
+
+**Test.** Stage Python and Markdown together. Verify that one locked offline sync installs all packages and groups in the temporary checkout, both tools run from it and a failed sync blocks the commit before either tool runs.
+
+### 43.3.7 Prettier and rustfmt run without Python installation
+
+**Feature.** A commit that needs only Prettier and rustfmt should work without a populated Python package cache.
+
+**Test.** Stage Rust and TypeScript together and verify that only Prettier and rustfmt run.

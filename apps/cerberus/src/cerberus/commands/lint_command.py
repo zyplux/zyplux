@@ -81,11 +81,9 @@ def lint(
     """Lint a repository checkout against org invariants.
 
     Exits non-zero on any FAIL or ERROR, so it drops straight into CI like any
-    linter. `--fix` rewrites what it can (trailing whitespace) and leaves the
-    rest to report. A repo adjusts org defaults via a `cerberus.toml` at its
-    root, overlaid key by key onto the bundled configuration (`--config` names
-    a file to overlay in its place); `off = true` in a bite's table switches
-    it off entirely, unless `--check` names it.
+    linter. `--fix` applies available fixes and reports remaining problems.
+    Set project overrides in `cerberus.toml` or select a file with `--config`.
+    Set `off = true` to skip a bite unless `--check` names it.
     """
     if path is None:
         return

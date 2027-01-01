@@ -18,7 +18,7 @@ CHECK_ID = "pre_commit"
 _INSTALLATION = {
     "package.json": (
         '{"devDependencies":{"lefthook":"catalog:"},"scripts":{"prepare":"test ! -e .git || lefthook install",'
-        '"check:ci":"uv run --no-sync cerberus"}}'
+        '"check:ci":"uv run --locked cerberus"}}'
     ),
     "pnpm-workspace.yaml": "catalog: {lefthook: 2.3.3}\nallowBuilds: {lefthook: true}",
 }
@@ -136,7 +136,11 @@ def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             'printf "%s %s\\n" "${0##*/}" "$*" >> "$CHECK_LOG"\n'
             'test "$(cat "example file.md")" = staged || exit 2\n'
             'test -z "$GIT_INDEX_FILE" || exit 4\n'
-            'if [ "$*" = "run check:ci" ]; then\n'
+            'if [ "$1" = sync ]; then\n'
+            '  test "$UV_PROJECT_ENVIRONMENT" = "$PWD/.venv" && test -z "$VIRTUAL_ENV" || exit 5\n'
+            '  mkdir -p .venv/bin && cp "$0" .venv/bin/ruff && cp "$0" .venv/bin/rumdl || exit 14\n'
+            '  exit "${SYNC_EXIT:-0}"\n'
+            'elif [ "$*" = "run check:ci" ]; then\n'
             '  test "$(git remote get-url origin)" = https://github.com/example/staged.git || exit 11\n'
             "  git rev-parse --verify refs/tags/v1 || exit 9\n"
             "  test ! -L node_modules || exit 10\n"
@@ -144,11 +148,13 @@ def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             '  git ls-files --error-unmatch "example file.md" || exit 8\n'
             '  grep -q "staged-check" package.json || exit 12\n'
             '  pwd > "$CHECK_LOG.snapshot"\n'
+            '  git show :line_and_token_stats.md > "$CHECK_LOG.report" || exit 15\n'
+            '  cmp line_and_token_stats.md "$CHECK_LOG.report" || exit 16\n'
             "  echo rewritten > main.ts\n"
             "  git init -q nested && git -C nested config local.test true || exit 6\n"
             "  test -d nested/.git || exit 7\n"
             '  exit "$CHECK_EXIT"\n'
-            'elif [ "$1" = run ] || [ "$1" = exec ]; then\n'
+            'elif [ "$1" != install ]; then\n'
             "  if git rev-parse --git-dir 2>/dev/null; then exit 13; fi\n"
             "fi\n"
         )
@@ -205,9 +211,11 @@ def test_43_3_1_the_shared_ci_script_checks_the_staged_files(
     assert (staged_repo / "example file.md").read_text() == "unstaged"
     assert not Path((staged_repo / "checks.log.snapshot").read_text().strip()).exists()
     assert (staged_repo / "main.ts").read_text() == "const staged = 1;\n"
-    assert (staged_repo / "line_and_token_stats.md").exists() == (not fail)
+    report = staged_repo / "line_and_token_stats.md"
+    assert report.exists() == (not fail)
     if not fail:
         _assert_staged_report(staged_repo)
+        assert (staged_repo / "checks.log.report").read_bytes() == report.read_bytes()
 
 
 @pytest.mark.parametrize("has_typescript", [True, False])
@@ -224,8 +232,9 @@ def test_43_3_2_fast_checks_only_run_for_staged_file_types(staged_repo: Path, *,
     assert not (staged_repo / "line_and_token_stats.md").exists()
     assert (staged_repo / "checks.log").read_text().splitlines() == [
         *(["pnpm exec prettier --check --ignore-unknown -- example file.md source.ts"] if has_typescript else []),
-        "uv run --no-sync rumdl check --no-cache -- example file.md",
-        "uv run --no-sync rumdl fmt --check -- example file.md",
+        "uv sync --offline --locked --all-packages --all-groups",
+        "rumdl check --no-cache -- example file.md",
+        "rumdl fmt --check -- example file.md",
     ]
 
 
@@ -328,3 +337,40 @@ def test_43_3_5_stage_the_graph_and_statistics_together(staged_repo: Path, *, fa
         assert not (staged_repo / "line_and_token_stats.md").exists()
     else:
         _assert_staged_report(staged_repo)
+
+
+@pytest.mark.parametrize("fail_sync", [False, True])
+def test_43_3_6_python_and_markdown_checks_share_one_isolated_environment(
+    staged_repo: Path, monkeypatch: pytest.MonkeyPatch, *, fail_sync: bool
+) -> None:
+    for name in ("example.py", "changes.md"):
+        (staged_repo / name).touch()
+    subprocess.run(["git", "add", "example.py", "changes.md"], check=True)
+    monkeypatch.setenv("SYNC_EXIT", str(int(fail_sync)))
+    monkeypatch.setenv("UV_PROJECT_ENVIRONMENT", str(staged_repo / ".venv"))
+    monkeypatch.setenv("VIRTUAL_ENV", str(staged_repo / ".venv"))
+    result = CliRunner().invoke(app, ["pre-commit"])
+    assert result.exit_code == int(fail_sync), result.output
+    checks = [
+        "ruff check --no-fix --force-exclude -- example.py",
+        "ruff format --check --force-exclude -- example.py",
+        "rumdl check --no-cache -- changes.md",
+        "rumdl fmt --check -- changes.md",
+    ]
+    assert (staged_repo / "checks.log").read_text().splitlines() == [
+        "uv sync --offline --locked --all-packages --all-groups",
+        *([] if fail_sync else checks),
+    ]
+    assert not (staged_repo / ".venv").exists()
+
+
+def test_43_3_7_prettier_and_rustfmt_run_without_python_installation(staged_repo: Path) -> None:
+    for name in ("example.rs", "example.ts"):
+        (staged_repo / name).touch()
+    subprocess.run(["git", "add", "example.rs", "example.ts"], check=True)
+    result = CliRunner().invoke(app, ["pre-commit"])
+    assert result.exit_code == 0, result.output
+    assert (staged_repo / "checks.log").read_text().splitlines() == [
+        "pnpm exec prettier --check --ignore-unknown -- example.rs example.ts",
+        "rustfmt --check --edition 2024 --config skip_children=true -- example.rs",
+    ]

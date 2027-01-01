@@ -59,8 +59,6 @@ matches_ci = false
 stage_stats = false
 stage_workspace_graph = false
 
-[ci_cerberus_step]
-
 [workflow_toolchain_only]
 allowed_setup_actions = [
     "zyplux/zyplux/apps/action-setup-pm",

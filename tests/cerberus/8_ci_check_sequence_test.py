@@ -25,6 +25,7 @@ _CI_HEADER = (
 
 _JOB_CONCURRENCY = "    concurrency:\n      group: ci-${{ github.ref }}\n      cancel-in-progress: true\n"
 
+_FINAL_CHECK = "      - run: uv run --locked cerberus\n"
 _PY_CI = (
     "jobs:\n"
     "  gate:\n"
@@ -33,13 +34,13 @@ _PY_CI = (
     "      - uses: actions/checkout@v7\n"
     "      - uses: ./apps/action-setup-pm\n"
     "      - run: pnpm run lint:workflows\n"
-    "      - run: uv run --no-sync vulture\n"
-    "      - run: uv run --no-sync rumdl check\n"
-    "      - run: uv run --no-sync ruff check\n"
-    "      - run: uv run --no-sync ruff format --check\n"
-    "      - run: uv run --no-sync pyrefly check\n"
-    "      - run: uv run --no-sync pytest\n"
-)
+    "      - run: uv run --locked vulture\n"
+    "      - run: uv run --locked rumdl check\n"
+    "      - run: uv run --locked ruff check\n"
+    "      - run: uv run --locked ruff format --check\n"
+    "      - run: uv run --locked pyrefly check\n"
+    "      - run: uv run --locked pytest\n"
+) + _FINAL_CHECK
 _TS_CI = (
     f"jobs:\n  ci:\n    if: {_DRAFT_GUARD}\n{_JOB_CONCURRENCY}    steps:\n"
     "      - uses: actions/checkout@v7\n"
@@ -50,7 +51,7 @@ _TS_CI = (
     "      - run: pnpm run lint\n"
     "      - run: pnpm exec prettier --check .\n"
     "      - run: pnpm run test\n"
-)
+) + _FINAL_CHECK
 
 
 @pytest.fixture
@@ -99,8 +100,8 @@ def test_8_3_1_passes_a_python_ci_workflow_that_runs_every_required_step_in_orde
 @pytest.mark.parametrize(
     ("ci", "missing_step"),
     [
-        (_PY_CI.replace("      - run: uv run --no-sync pytest\n", ""), "pytest"),
-        (_PY_CI.replace("uv run --no-sync vulture", "uv run vulture"), "vulture"),
+        (_PY_CI.replace("      - run: uv run --locked pytest\n", ""), "pytest"),
+        (_PY_CI.replace("uv run --locked vulture", "uv run vulture"), "vulture"),
     ],
     ids=["step_missing", "runner_command_wrong"],
 )
@@ -117,13 +118,13 @@ def test_8_3_3_fails_when_the_required_python_steps_run_out_of_canonical_order(r
         "      - uses: actions/checkout@v7\n"
         "      - uses: ./apps/action-setup-pm\n"
         "      - run: pnpm run lint:workflows\n"
-        "      - run: uv run --no-sync pyrefly check\n"
-        "      - run: uv run --no-sync vulture\n"
-        "      - run: uv run --no-sync rumdl check\n"
-        "      - run: uv run --no-sync ruff check\n"
-        "      - run: uv run --no-sync ruff format --check\n"
-        "      - run: uv run --no-sync pytest\n"
-    )
+        "      - run: uv run --locked pyrefly check\n"
+        "      - run: uv run --locked vulture\n"
+        "      - run: uv run --locked rumdl check\n"
+        "      - run: uv run --locked ruff check\n"
+        "      - run: uv run --locked ruff format --check\n"
+        "      - run: uv run --locked pytest\n"
+    ) + _FINAL_CHECK
     result = run_ci_sequence(python=True, ci=ci)
     assert result.findings == [
         fail(
@@ -164,7 +165,7 @@ def test_8_4_3_fails_when_the_required_ts_steps_run_out_of_canonical_order(run_c
         "      - run: pnpm run lint\n"
         "      - run: pnpm exec prettier --check .\n"
         "      - run: pnpm run test\n"
-    )
+    ) + _FINAL_CHECK
     result = run_ci_sequence(ts=True, ci=ci)
     assert result.findings == [
         fail(
@@ -177,8 +178,8 @@ def test_8_4_3_fails_when_the_required_ts_steps_run_out_of_canonical_order(run_c
 
 def test_8_5_1_fails_when_a_required_step_appears_only_in_a_comment(run_ci_sequence: RunCiSequence) -> None:
     ci = _PY_CI.replace(
-        "      - run: uv run --no-sync pytest\n",
-        "      - run: |\n          # uv run --no-sync pytest\n          echo skipped\n",
+        "      - run: uv run --locked pytest\n",
+        "      - run: |\n          # uv run --locked pytest\n          echo skipped\n",
     )
     result = run_ci_sequence(python=True, ci=ci)
     assert result.findings == [fail("python ci is missing `pytest`")]
@@ -255,13 +256,13 @@ def test_8_6_1_requires_install_and_markdown_checks_for_tooling_only_manifests(
     if missing == "pnpm run lint:workflows":
         ci = ci.replace("      - run: pnpm run lint:workflows\n", "")
     if missing != "rumdl check":
-        ci += "      - run: uv run --no-sync rumdl check\n"
+        ci += "      - run: uv run --locked rumdl check\n"
     result = run_check_with_files(
         CHECK_ID,
         {
             "package.json": "{}",
             "pyproject.toml": "[tool.uv]\npackage = false\n",
-            ".github/workflows/ci.yml": _CI_HEADER + ci,
+            ".github/workflows/ci.yml": _CI_HEADER + ci + _FINAL_CHECK,
         },
     )
     language = "ts" if missing.startswith("pnpm") else "python"
@@ -274,8 +275,7 @@ def test_8_6_2_requires_python_quality_steps_for_stub_only_packages(run_check_wi
         {
             "app.pyi": "",
             "pyproject.toml": "[project]\nname = 'sample-stubs'\nversion = '0.0.0'\n",
-            ".github/workflows/ci.yml": _CI_HEADER
-            + _PY_CI.replace("      - run: uv run --no-sync pyrefly check\n", ""),
+            ".github/workflows/ci.yml": _CI_HEADER + _PY_CI.replace("      - run: uv run --locked pyrefly check\n", ""),
         },
     )
     assert result.findings == [fail("python ci is missing `pyrefly check`")]
@@ -296,7 +296,8 @@ def test_8_6_3_requires_typescript_quality_steps_for_executable_tool_configurati
                 "      - uses: actions/checkout@v7\n"
                 "      - uses: ./apps/action-setup-pm\n      - run: pnpm run lint:workflows\n"
                 "      - run: pnpm exec prettier --check .\n"
-            ),
+            )
+            + _FINAL_CHECK,
         },
     )
     assert result.findings == [
@@ -317,7 +318,8 @@ def test_8_6_4_does_not_require_prettier_for_javascript_tool_configuration(
                 f"jobs:\n  ci:\n    if: {_DRAFT_GUARD}\n{_JOB_CONCURRENCY}    steps:\n"
                 "      - uses: actions/checkout@v7\n      - uses: ./apps/action-setup-pm\n"
                 "      - run: pnpm run lint:workflows\n"
-            ),
+            )
+            + _FINAL_CHECK,
         },
     )
     assert result.findings == [SEQUENCE_PASS]
@@ -340,7 +342,7 @@ def test_8_5_6_rejects_pyrefly_warning_threshold_overrides(run_ci_sequence: RunC
     ],
 )
 def test_8_7_1_accepts_both_locked_installs_from_the_shared_action(run_ci_sequence: RunCiSequence, action: str) -> None:
-    ci = _TS_CI.replace("./apps/action-setup-pm", action)
+    ci = _TS_CI.removesuffix(_FINAL_CHECK).replace("./apps/action-setup-pm", action)
     ci += _PY_CI.split(
         "      - uses: actions/checkout@v7\n      - uses: ./apps/action-setup-pm\n"
         "      - run: pnpm run lint:workflows\n",
@@ -378,8 +380,7 @@ def test_8_7_2_requires_the_shared_action_even_with_a_manual_frozen_install(
 @pytest.mark.parametrize("install", ["", "      - run: pnpm install --frozen-lockfile\n"])
 def test_8_7_3_requires_shared_setup_before_quality_checks(run_ci_sequence: RunCiSequence, install: str) -> None:
     ci = _TS_CI.replace("      - uses: ./apps/action-setup-pm\n      - run: pnpm run lint:workflows\n", install)
-    ci += "      - uses: ./apps/action-setup-pm\n"
-    "      - run: pnpm run lint:workflows\n"
+    ci += "      - uses: ./apps/action-setup-pm\n" + _FINAL_CHECK
     assert run_ci_sequence(ts=True, ci=ci).findings == [
         fail(f"ts ci is missing `{step}`")
         for step in (
@@ -596,3 +597,45 @@ def test_8_5_7_verifies_typecheck_and_lint_in_pnpm_scripts(
     )
 
     assert result.problems == ([] if is_valid else [fail("ts ci is missing `pnpm run lint`")])
+
+
+@pytest.mark.parametrize(
+    "ending",
+    [
+        "",
+        "uv run cerberus",
+        "uv run --no-sync cerberus",
+        "uv run --locked cerberus --smoke",
+        "uv run --locked cerberus --fix",
+        "uv run --locked cerberus --check tsc",
+        "uv run --locked cerberus stats",
+        "uv run --locked cerberus pre-commit",
+        "uv run --locked cerberus || true",
+        "uv run --locked cerberus\n        if: false",
+        "uv run --locked cerberus\n      - run: pnpm run test",
+    ],
+)
+def test_8_9_1_ci_finishes_with_full_locked_validation(run_ci_sequence: RunCiSequence, ending: str) -> None:
+    ci = _PY_CI.removesuffix(_FINAL_CHECK) + f"      - run: {ending}\n"
+    ci += "  publish:\n    steps:\n" + _FINAL_CHECK
+    assert run_ci_sequence(python=True, ci=ci).findings == [fail("ci must finish with `uv run --locked cerberus`")]
+
+
+@pytest.mark.parametrize("suffix", ["", " --smoke", " && pnpm run test", " || true"])
+def test_8_9_2_shared_ci_scripts_finish_with_full_locked_validation(
+    run_check_with_files: RunCheckWithFiles, suffix: str
+) -> None:
+    ci = _TS_CI.split("      - run:", 1)[0] + "      - run: pnpm run check:ci\n"
+    script = f"pnpm run lint:workflows && uv run --locked cerberus{suffix}"
+    files = {
+        ".github/workflows/ci.yml": _CI_HEADER + ci,
+        "package.json": json.dumps({"scripts": {"check:ci": script}}),
+    }
+    result = run_check_with_files(CHECK_ID, files)
+    assert bool(result.problems) == bool(suffix)
+
+
+@pytest.mark.parametrize("invocation", ["uv run cerberus --smoke", "uv run --no-sync deployment-inputs validate"])
+def test_8_9_3_extra_python_checks_use_the_lockfile(run_ci_sequence: RunCiSequence, invocation: str) -> None:
+    ci = _PY_CI.removesuffix(_FINAL_CHECK) + f"      - run: {invocation}\n" + _FINAL_CHECK
+    assert run_ci_sequence(python=True, ci=ci).findings == [fail("CI Python commands must use `uv run --locked`")]

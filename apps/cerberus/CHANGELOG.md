@@ -4,9 +4,11 @@
 
 ### Minor Changes
 
-- Set `pre_commit.stage_stats = true` to generate statistics from the validation checkout and stage the report after checks pass.
+- Set `pre_commit.stage_stats = true` to generate code statistics before full validation. The hook stages the report only after checks pass.
 
-- Run staged checks through cerberus pre-commit and derive full validation directly from CI.
+- Use `uv sync --all-packages --all-groups` for local installation and finish `just check` with `uv run cerberus --fix`. Run CI Python checks with `uv run --locked` and finish with `uv run --locked cerberus` after tests. Remove any `ci_cerberus_step` settings. The `ci_check_sequence` bite now checks the final command.
+
+- Run `uv run --no-sync cerberus pre-commit` from Lefthook to check staged files. Ruff and Rumdl share an isolated environment installed offline from the staged lockfile. Run `just i` after dependency changes to populate the cache.
 
 - Set `pre_commit.stage_workspace_graph = true` to generate and stage `WORKSPACE_GRAPH.md` on successful validation. Requires @zyplux/cz 1.3.0 or later.
 
@@ -16,9 +18,9 @@
 
 ### Patch Changes
 
-- For `pre_commit.matches_ci = true`, define the checks in the root `check:ci` package script and run only `pnpm run check:ci` after checkout and setup in CI.
+- Set `pre_commit.matches_ci = true` to run full validation on the staged checkout. Put all checks in the root `check:ci` package script and run only `pnpm run check:ci` after checkout and setup in CI.
 
-- Update Fallow to 4.1.0 and jscpd to 5.5.0.
+- Update Fallow to 4.2.0 and jscpd to 5.5.0.
 
 ## 0.30.0
 

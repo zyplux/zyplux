@@ -56,7 +56,6 @@ CONFIG_SCHEMA = create_model(
         ),
         None,
     ),
-    ci_cerberus_step=(BiteSettings, None),
     workflow_toolchain_only=(
         create_model("ToolchainSettings", __base__=BiteSettings, allowed_setup_actions=(list[str], None)),
         None,

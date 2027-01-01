@@ -238,7 +238,7 @@ def test_1_9_1_fails_when_no_recipe_in_the_check_pipeline_runs_cerberus(run_just
     result = run_justfile_check(NO_CERBERUS_RUN)
     assert (result.status, [f.message for f in result.problems]) == (
         models.Status.FAIL,
-        ["no recipe reachable from `check` runs cerberus; add `uv run cerberus --fix` to `check`'s pipeline"],
+        ["`check` must finish with `uv run cerberus --fix`"],
     )
 
 
@@ -253,8 +253,25 @@ def test_1_9_3_does_not_count_a_mere_mention_of_cerberus(run_justfile_check: Run
     result = run_justfile_check(CERBERUS_ONLY_MENTIONED)
     assert (result.status, [f.message for f in result.problems]) == (
         models.Status.FAIL,
-        ["no recipe reachable from `check` runs cerberus; add `uv run cerberus --fix` to `check`'s pipeline"],
+        ["`check` must finish with `uv run cerberus --fix`"],
     )
+
+
+@requires_just
+def test_1_9_4_checks_coverage_after_tests_finish(run_justfile_check: RunJustfileCheck) -> None:
+    early = CONFORMING.replace("lint test cerberus", "lint cerberus test")
+    assert [f.message for f in run_justfile_check(early).problems] == [
+        "`check` must finish with `uv run cerberus --fix`"
+    ]
+
+
+@requires_just
+@pytest.mark.parametrize("flag", ["--locked", "--frozen", "--no-install-workspace"])
+def test_1_9_5_local_install_can_refresh_the_entire_workspace(run_justfile_check: RunJustfileCheck, flag: str) -> None:
+    content = CONFORMING.replace("uv sync ", f"uv sync {flag} ")
+    assert [f.message for f in run_justfile_check(content).problems] == [
+        "recipe `install` must run `uv sync --all-packages --all-groups` without masking its failure"
+    ]
 
 
 @requires_just
@@ -437,13 +454,21 @@ def test_1_10_11_requires_both_knip_graphs(run_justfile_check: RunJustfileCheck)
         "uv run cerberus | cat",
         "uv run cerberus &",
         "uv run cerberus --help",
+        "uv run cerberus",
+        "uv run cerberus stats",
+        "uv run cerberus pre-commit",
+        "uv run cerberus list",
+        "uv run cerberus --fix --smoke",
+        "uv run cerberus --fix --check tsc",
+        "uv run cerberus --fix || true",
+        "uv run cerberus --fix --config other.toml",
     ],
 )
 def test_1_10_12_requires_a_real_failure_preserving_cerberus_run(
     run_justfile_check: RunJustfileCheck, command: str
 ) -> None:
     content = CONFORMING.replace("    uv run cerberus --fix\n", f"    {command}\n")
-    assert any("runs cerberus" in finding.message for finding in run_justfile_check(content).problems)
+    assert any("must finish with" in finding.message for finding in run_justfile_check(content).problems)
 
 
 @requires_just

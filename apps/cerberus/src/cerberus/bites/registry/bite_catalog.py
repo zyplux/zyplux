@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING
 from cerberus.bites import (
     catalog_pinned_deps_bite,
     cerberus_schema_bite,
-    ci_cerberus_step_bite,
     ci_check_sequence_bite,
     ci_workflow_gate_bite,
     cli_py_test_seam_bite,
@@ -110,7 +109,6 @@ ALL: tuple[Check, ...] = tuple(
         ci_workflow_gate_bite,
         ci_check_sequence_bite,
         pre_commit_bite,
-        ci_cerberus_step_bite,
         workflow_toolchain_only_bite,
         pyrefly_bite,
         ruff_bite,

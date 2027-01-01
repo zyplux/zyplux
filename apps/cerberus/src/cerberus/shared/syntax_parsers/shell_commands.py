@@ -67,6 +67,12 @@ def matches_tool_command(command: tuple[str, ...], required: tuple[str, ...]) ->
             ):
                 return False
             required = (*_SCRIPT_TOOLS[script], *options)
+    return _matches_arguments(command, required)
+
+
+def _matches_arguments(command: tuple[str, ...], required: tuple[str, ...]) -> bool:
+    if required[:2] == ("uv", "sync"):
+        return command == required
     if required[:2] in {("uv", "run"), ("pnpm", "run")} and command[:3] != required[:3]:
         return False
     if required[:3] == ("pnpm", "run", "knip") and ("--config" in command) != ("--config" in required):
@@ -74,18 +80,6 @@ def matches_tool_command(command: tuple[str, ...], required: tuple[str, ...]) ->
     positional = tuple(arg for arg in command if not arg.startswith("-"))
     expected = tuple(arg for arg in required if not arg.startswith("-"))
     return positional[: len(expected)] == expected and all(arg in command for arg in required if arg.startswith("-"))
-
-
-def is_full_cerberus_command(command: tuple[str, ...]) -> bool:
-    flags = {arg.partition("=")[0] for arg in command}
-    if flags & {"--smoke", "--check", "--help", "-h", "--version", "-V"}:
-        return False
-    positional = tuple(arg for arg in command if not arg.startswith("-"))
-    return (
-        positional[:1] == ("cerberus",)
-        or positional[:2] == ("uvx", "zyplux-cerberus")
-        or positional[:3] == ("uv", "run", "cerberus")
-    )
 
 
 def _list_commands(node: Node, manifests: frozenset[str]) -> Iterator[tuple[str, ...]]:

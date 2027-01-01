@@ -18,30 +18,14 @@ from cerberus.shared.repository.source_files import Repository
 from cerberus.shared.source_classification.source_languages import SOURCE_SUFFIXES
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-
     from cerberus.shared.source_classification.source_oracle import SourceOracle
 
 _WORKSPACE_GRAPH = "WORKSPACE_GRAPH.md"
 
-_CHECKS_BY_SUFFIX = (
-    ((".py", ".pyi", ".ipynb"), "uv run --no-sync ruff check --no-fix --force-exclude"),
-    ((".py", ".pyi", ".ipynb"), "uv run --no-sync ruff format --check --force-exclude"),
-    ((".md", ".markdown", ".mdx"), "uv run --no-sync rumdl check --no-cache"),
-    ((".md", ".markdown", ".mdx"), "uv run --no-sync rumdl fmt --check"),
-    ((".rs",), "rustfmt --check --edition 2024 --config skip_children=true"),
+_PYTHON_CHECKS = (
+    ((".py", ".pyi", ".ipynb"), "ruff check --no-fix --force-exclude", "ruff format --check --force-exclude"),
+    ((".md", ".markdown", ".mdx"), "rumdl check --no-cache", "rumdl fmt --check"),
 )
-
-
-def _select_file_checks(root: Path, snapshot: Path, tracked: list[str]) -> Iterator[tuple[str, ...]]:
-    names = run_git(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
-    files = [name for name in names.split("\0") if name and (snapshot / name).is_file(follow_symlinks=False)]
-    typescript = tuple(SOURCE_SUFFIXES["typescript"])
-    if files and any(name.endswith(typescript) for name in tracked):
-        yield ("pnpm", "exec", "prettier", "--check", "--ignore-unknown", "--", *files)
-    for suffixes, command in _CHECKS_BY_SUFFIX:
-        if selected := [name for name in files if name.endswith(suffixes)]:
-            yield (*command.split(), "--", *selected)
 
 
 def _run_check(command: tuple[str, ...], cwd: Path, env: dict[str, str]) -> None:
@@ -54,14 +38,38 @@ def _run_check(command: tuple[str, ...], cwd: Path, env: dict[str, str]) -> None
         raise RuntimeError(message)
 
 
+def _install_python_workspace(snapshot: Path, env: dict[str, str]) -> Path:
+    env.pop("VIRTUAL_ENV", None)
+    venv = snapshot / ".venv"
+    env["UV_PROJECT_ENVIRONMENT"] = str(venv)
+    _run_check(("uv", "sync", "--offline", "--locked", "--all-packages", "--all-groups"), snapshot, env)
+    return venv / "bin"
+
+
 def _run_fast_checks(root: Path, snapshot: Path, tracked: list[str], env: dict[str, str]) -> None:
     env["GIT_CEILING_DIRECTORIES"] = str(snapshot.parent)
     (snapshot / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
     # pnpm records the workspace path. Reuse the checkout's install in the temporary directory.
     env["PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"] = "false"
-    env["UV_PROJECT_ENVIRONMENT"] = str(root / ".venv")
-    for command in _select_file_checks(root, snapshot, tracked):
-        _run_check(command, snapshot, env)
+    names = run_git(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
+    files = [name for name in names.split("\0") if name and (snapshot / name).is_file(follow_symlinks=False)]
+    if files and any(name.endswith(tuple(SOURCE_SUFFIXES["typescript"])) for name in tracked):
+        _run_check(("pnpm", "exec", "prettier", "--check", "--ignore-unknown", "--", *files), snapshot, env)
+
+    tools = None
+    for suffixes, *checks in _PYTHON_CHECKS:
+        if selected := [name for name in files if name.endswith(suffixes)]:
+            tools = tools or _install_python_workspace(snapshot, env)
+            for check in checks:
+                tool, *args = check.split()
+                _run_check((str(tools / tool), *args, "--", *selected), snapshot, env)
+
+    if rust_files := [name for name in files if name.endswith(".rs")]:
+        _run_check(
+            ("rustfmt", "--check", "--edition", "2024", "--config", "skip_children=true", "--", *rust_files),
+            snapshot,
+            env,
+        )
 
 
 def _prepare_ci_repository(root: Path, snapshot: Path, env: dict[str, str]) -> None:
@@ -83,9 +91,7 @@ def _run_ci_checks(root: Path, snapshot: Path, env: dict[str, str]) -> None:
             raise RuntimeError(message)
     _prepare_ci_repository(root, snapshot, env)
     _run_check(("pnpm", "install", "--offline", "--frozen-lockfile", "--ignore-scripts"), snapshot, env)
-    env.pop("VIRTUAL_ENV", None)
-    env["UV_PROJECT_ENVIRONMENT"] = str(snapshot / ".venv")
-    _run_check(("uv", "sync", "--offline", "--locked", "--all-packages", "--all-groups"), snapshot, env)
+    _install_python_workspace(snapshot, env)
     _run_check(CI_CHECK_COMMAND, snapshot, env)
 
 
@@ -124,6 +130,8 @@ def validate_staged_changes(root: Path) -> None:
         if settings.pre_commit_stage_stats:
             reports[REPORT_NAME] = build_report(snapshot, list_report_paths(tracked), root.name, settings.source_oracle)
         if settings.pre_commit_matches_ci:
+            if REPORT_NAME in reports:
+                save_report(snapshot / REPORT_NAME, reports[REPORT_NAME])
             _run_ci_checks(root, snapshot, env)
     if reports:
         for name, content in reports.items():

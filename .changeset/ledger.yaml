@@ -329,6 +329,7 @@ zyplux-cerberus@0.31.0:
   dir: apps/cerberus
   intents:
     - calm-cooks-enjoy
+    - cerberus-validation-commands
     - dry-jeans-dream
     - eager-rabbits-reply
     - funny-rabbits-brush

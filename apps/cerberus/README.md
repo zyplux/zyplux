@@ -12,17 +12,21 @@ Source checks use tracked and unignored files: TypeScript checks require `.ts`, 
 
 Every repository with a package manifest runs `pnpm run lint:workflows` in CI and its local lint recipe, including configuration-only repositories. The script runs actionlint with locked ShellCheck and Pyflakes integrations.
 
-CI uses one unquoted canonical command with literal arguments per `run` step. Python tool calls use `uv run --no-sync`; Prettier uses `pnpm exec prettier --check`.
+Local installation runs `uv sync --all-packages --all-groups` so developers can update the lockfile. Local checks finish with `uv run cerberus --fix`. Use `uv run cerberus --smoke --fix` for early validation.
+
+CI uses one unquoted command with literal arguments per `run` step. Shared setup runs `uv sync --locked --all-packages --all-groups`. Run Python tools with `uv run --locked` and Prettier with `pnpm exec prettier --check`. Finish validation with `uv run --locked cerberus` after tests generate coverage.
 
 The `pre_commit` bite requires pnpm workspaces to install Lefthook through the catalog and the root `prepare` script (`test ! -e .git || lefthook install`). Define piped pre-commit jobs in `lefthook.yml`. Keep Git’s default hook directory and let Lefthook own the pre-commit hook. Cerberus checks the Git settings of the checkout where it runs.
 
-Start the piped jobs with `uv run --no-sync cerberus pre-commit`. By default Cerberus runs formatting and lint checks by file type on a temporary copy of the staged files. It reuses installed tools and skips cloning the repository.
+Start the piped jobs with `uv run --no-sync cerberus pre-commit` to launch the installed hook without changing the developer’s environment. By default Cerberus selects checks by file type on a temporary copy of the staged files. Prettier reuses the local pnpm installation.
+
+When fast checks need Ruff or Rumdl, Cerberus runs `uv sync --offline --locked --all-packages --all-groups` once in the temporary checkout and invokes the tools directly from its virtual environment. Full validation always uses this sync. Run `just i` after dependency changes to populate the cache.
 
 Set `pre_commit.matches_ci = true` in `cerberus.toml` to run `pnpm run check:ci` in both pre-commit and CI. Define the checks in the root `package.json` script, joined with `&&` so a failure stops validation. Use a single Lefthook job. In the CI job, follow checkout and shared setup with only `pnpm run check:ci`. Keep workflow and job defaults and environment overrides unset. The validation step can supply `GH_TOKEN` from `github.token`.
 
 Full validation gives the staged files an independent Git index, local release tags and the original remote. It installs dependencies offline from the staged lockfiles with pnpm lifecycle scripts disabled. Keep dependencies cached and any required GitHub credentials available locally.
 
-Run hooks only in trusted checkouts. The staged package scripts execute locally.
+Run hooks only in trusted checkouts. Workspace builds and staged package scripts execute locally.
 
 Tooling-only repositories carry a Python tooling manifest and run Rumdl for Markdown. Prettier is required only when TypeScript source is present.
 
@@ -89,7 +93,6 @@ Keep helpers with the command or category of bites that uses them. [shared/](src
 | `justfile`                     | content     | Recipe names, aliases, ordered `check` dependencies and body calls, local cerberus run, wrapped tool calls, no trailing whitespace |
 | `ci_workflow_gate`             | content     | `ci.yml` exists, exposes a `ci` check, runs on PRs (push to `main` recommended)      |
 | `ci_check_sequence`            | content     | `ci.yml` skips drafts, cancels superseded runs and uses shared setup before canonical checks             |
-| `ci_cerberus_step`             | content     | A CI workflow runs cerberus to self-verify org invariants                           |
 | `workflow_toolchain_only`      | content     | Workflows use shared package-manager setup and install no extra tools              |
 | `pyrefly`                      | content     | All code, tests included, type-checks under strict pyrefly with no relaxations       |
 | `ruff`                         | content     | ruff runs standalone in preview with `select = ["ALL"]`; relaxations stay sanctioned |

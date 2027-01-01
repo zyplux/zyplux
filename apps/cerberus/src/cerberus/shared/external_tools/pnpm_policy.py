@@ -6,7 +6,7 @@ RELEASE_AGE_MINUTES = 1440
 
 NPM_TOOL_PINS: dict[str, str] = {
     "jscpd": "5.5.0",
-    "fallow": "4.1.0",
+    "fallow": "4.2.0",
 }
 
 

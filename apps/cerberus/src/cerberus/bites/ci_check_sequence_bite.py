@@ -30,7 +30,7 @@ _PR_EVENTS = {"opened", "synchronize", "reopened", "ready_for_review"}
 def _matches_step(command: tuple[str, ...], step: str) -> bool:
     required = tuple(step.split())
     if required[0] not in {"uv", "pnpm"}:
-        prefix = ("pnpm", "exec") if required[0] == "prettier" else ("uv", "run", "--no-sync")
+        prefix = ("pnpm", "exec") if required[0] == "prettier" else ("uv", "run", "--locked")
         if command[: len(prefix)] != prefix:
             return False
         command = command[len(prefix) :]
@@ -118,6 +118,8 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
     scripts = read_pnpm_scripts(ctx.file(repo, "package.json") or "{}")
     commands = _list_ci_commands(steps, scripts)
 
+    if commands[-1] != ("uv", "run", "--locked", "cerberus"):
+        res.fail("ci must finish with `uv run --locked cerberus`")
     if has_ts:
         _verify_sequence(
             res,
@@ -133,6 +135,8 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
             commands,
         )
 
+    if not res.problems and any(cmd[:2] == ("uv", "run") and cmd[2:3] != ("--locked",) for cmd in commands):
+        res.fail("CI Python commands must use `uv run --locked`")
     if not res.problems:
         res.ok("ci.yml runs the canonical sequence")
     return res
