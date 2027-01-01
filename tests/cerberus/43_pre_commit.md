@@ -1,12 +1,12 @@
 # 43. [Pre-commit validation](43_pre_commit_test.py)
 
-## 43.1 Deriving validation commands
+## 43.1 Shared validation script
 
 ### 43.1.1 opted in repositories run the same checks before commit and in CI
 
-**Feature.** A configuration change must pass the same checks before commit and in CI. The CI job defines their order and arguments.
+**Feature.** A configuration change must pass the same checks before commit and in CI. The `check:ci` script in `package.json` defines their order and arguments.
 
-**Test.** Accept a single shared hook with a valid CI job. Reject missing setup, skipped checks, extra jobs and steps that cannot run locally as written.
+**Test.** Require one Lefthook job and one unconditional `pnpm run check:ci` step after checkout and setup. Accept the GitHub token for registry checks. Reject extra validation steps, different commands, conditions and execution overrides.
 
 ## 43.2 Standard installation
 
@@ -24,11 +24,11 @@
 
 ## 43.3 Checking staged changes
 
-### 43.3.1 Full checks follow staged CI and stop on failure
+### 43.3.1 The shared CI script checks the staged files
 
-**Feature.** Developers can validate changes to package scripts and CI together, even without a local copy of `origin/main`. Only the validation job runs. A failed check blocks the commit, and changes made by CI must stay out of the checkout and its statistics.
+**Feature.** Developers can change validation and configuration together. Only the staged versions count. A failed validation blocks the commit, and changes made by checks must stay out of the checkout and its statistics.
 
-**Test.** Stage a package script and a workflow with three checks and a publication job. Edit the working files. Verify the checks see staged content, preserve arguments and order, retain the GitHub origin and release tags, request locked offline installs and skip publication. Have a check rewrite a file, then compare the report with the original staged files. Repeat with a failing check and verify that validation stops immediately, the report stays absent and the temporary checkout is removed.
+**Test.** Stage a script and a workflow with a separate publication job, then edit the working files. Verify that the hook requests locked offline installs and invokes only `pnpm run check:ci` against the staged content with the original remote and release tags. Have the pnpm double rewrite a file and compare the report with the original staged files. Repeat with a failed script and verify that the hook fails, the report stays absent and the temporary checkout is removed.
 
 ### 43.3.2 Fast checks only run for staged file types
 
@@ -40,7 +40,7 @@
 
 **Feature.** A developer should be told why the staged workflow cannot run before the hook installs dependencies or executes any checks.
 
-**Test.** Stage malformed YAML or a valid first command followed by an unsupported shell expression. Fix only the working copy. Verify the hook reports the staged problem, exits with failure and runs no install or validation commands.
+**Test.** Stage malformed YAML, a different CI command or a missing package script. Fix only the working copy. Verify the hook reports the staged problem, exits with failure and runs no install or validation commands.
 
 ### 43.3.4 Check and measure one staged snapshot
 

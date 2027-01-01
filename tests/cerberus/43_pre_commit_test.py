@@ -17,7 +17,8 @@ if TYPE_CHECKING:
 CHECK_ID = "pre_commit"
 _INSTALLATION = {
     "package.json": (
-        '{"devDependencies":{"lefthook":"catalog:"},"scripts":{"prepare":"test ! -e .git || lefthook install"}}'
+        '{"devDependencies":{"lefthook":"catalog:"},"scripts":{"prepare":"test ! -e .git || lefthook install",'
+        '"check:ci":"uv run --no-sync cerberus"}}'
     ),
     "pnpm-workspace.yaml": "catalog: {lefthook: 2.3.3}\nallowBuilds: {lefthook: true}",
 }
@@ -34,7 +35,7 @@ _CI_SETUP = """jobs:
       - uses: actions/checkout@v7
       - uses: ./apps/action-setup-pm
 """
-_CONFIG_CI = _CI_SETUP + "      - run: pnpm run lint:workflows\n      - run: pnpm run validate\n"
+_CONFIG_CI = _CI_SETUP + "      - run: pnpm run check:ci\n"
 
 
 @pytest.mark.parametrize(
@@ -44,14 +45,20 @@ _CONFIG_CI = _CI_SETUP + "      - run: pnpm run lint:workflows\n      - run: pnp
         (_FAST_HOOK, _CONFIG_CI, "one pre-commit job"),
         (_HOOK, "jobs: {}", "ci job"),
         (_HOOK, "invalid: [", "not valid YAML"),
-        (_HOOK, _CI_SETUP, "validation commands"),
+        (_HOOK, _CI_SETUP, "pnpm run check:ci"),
+        (_HOOK, _CONFIG_CI + "        env: {GH_TOKEN: '${{ github.token }}'}\n", ""),
+        (_HOOK, _CONFIG_CI + "      - run: pnpm run extra\n", "pnpm run check:ci"),
+        (_HOOK, _CONFIG_CI.replace("check:ci", "validate *.md"), "pnpm run check:ci"),
+        (_HOOK, "defaults: {run: {working-directory: subdir}}\n" + _CONFIG_CI, "defaults"),
+        (_HOOK, _CONFIG_CI.replace("    steps:", "    defaults: {run: {shell: sh}}\n    steps:"), "defaults"),
+        (_HOOK, _CONFIG_CI + "        env: {MODE: fast}\n", "pnpm run check:ci"),
         (_HOOK, _CONFIG_CI.replace("action-setup-pm", "other"), "before checks"),
         ("", _CONFIG_CI, "lefthook.yml"),
         (_HOOK.replace("run:", "skip: true\n      run:"), _CONFIG_CI, "unconditional"),
         (_HOOK.replace("pre-commit\n", "pre-commit || true\n"), _CONFIG_CI, "unconditional"),
-        (_HOOK, _CONFIG_CI.replace("validate", "validate\n        if: false"), "unconditional"),
-        (_HOOK, _CONFIG_CI.replace("validate", "validate || true"), "unconditional"),
-        (_HOOK, _CONFIG_CI.replace("validate", "validate\n        working-directory: subdir"), "unconditional"),
+        (_HOOK, _CONFIG_CI.replace("check:ci", "check:ci\n        if: false"), "unconditional"),
+        (_HOOK, _CONFIG_CI.replace("check:ci", "check:ci || true"), "unconditional"),
+        (_HOOK, _CONFIG_CI.replace("check:ci", "check:ci\n        working-directory: subdir"), "unconditional"),
         (_HOOK, _CONFIG_CI.replace("v7\n", "v7\n      - run: pnpm run extra\n"), "immediately after checkout"),
     ],
 )
@@ -122,28 +129,28 @@ def staged_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / "example file.md").write_text("staged")
     tools = tmp_path / "bin"
     tools.mkdir()
-    for tool in ("pnpm", "uv", "rustfmt", "example-tool"):
+    for tool in ("pnpm", "uv", "rustfmt"):
         script = tools / tool
         script.write_text(
             "#!/bin/sh\n"
             'printf "%s %s\\n" "${0##*/}" "$*" >> "$CHECK_LOG"\n'
             'test "$(cat "example file.md")" = staged || exit 2\n'
             'test -z "$GIT_INDEX_FILE" || exit 4\n'
-            'if [ "${0##*/}" = example-tool ]; then\n'
+            'if [ "$*" = "run check:ci" ]; then\n'
             '  test "$(git remote get-url origin)" = https://github.com/example/staged.git || exit 11\n'
             "  git rev-parse --verify refs/tags/v1 || exit 9\n"
             "  test ! -L node_modules || exit 10\n"
             '  test "$UV_PROJECT_ENVIRONMENT" = "$PWD/.venv" || exit 5\n'
             '  git ls-files --error-unmatch "example file.md" || exit 8\n'
-            '  grep -q "check:docs" package.json || exit 12\n'
+            '  grep -q "staged-check" package.json || exit 12\n'
             '  pwd > "$CHECK_LOG.snapshot"\n'
             "  echo rewritten > main.ts\n"
             "  git init -q nested && git -C nested config local.test true || exit 6\n"
             "  test -d nested/.git || exit 7\n"
+            '  exit "$CHECK_EXIT"\n'
             'elif [ "$1" = run ] || [ "$1" = exec ]; then\n'
             "  if git rev-parse --git-dir 2>/dev/null; then exit 13; fi\n"
             "fi\n"
-            'test "$1" != fail || exit 3\n'
         )
         script.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tools}{os.pathsep}{os.environ['PATH']}")
@@ -169,22 +176,19 @@ def _assert_staged_report(root: Path) -> None:
 
 @pytest.mark.usefixtures("metrics_encoding")
 @pytest.mark.parametrize("fail", [False, True])
-def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(
+def test_43_3_1_the_shared_ci_script_checks_the_staged_files(
     staged_repo: Path, monkeypatch: pytest.MonkeyPatch, *, fail: bool
 ) -> None:
     subprocess.run(["git", "remote", "add", "origin", "https://github.com/example/staged.git"], check=True)
     (staged_repo / "cerberus.toml").write_text("[pre_commit]\nmatches_ci = true\nstage_stats = true\n")
     (staged_repo / "main.ts").write_text("const staged = 1;\n")
     package = json.loads(_INSTALLATION["package.json"])
-    package["scripts"]["check:docs"] = "rumdl check"
+    package["scripts"]["check:ci"] = "staged-check"
     (staged_repo / "package.json").write_text(json.dumps(package))
     workflow = staged_repo / ".github/workflows/ci.yml"
     workflow.parent.mkdir(parents=True)
-    second = "fail" if fail else "second"
-    workflow.write_text(
-        _CI_SETUP + f"      - run: example-tool first --strict\n      - run: example-tool {second}\n"
-        "      - run: example-tool last\n  publish:\n    steps:\n      - run: example-tool publish\n"
-    )
+    monkeypatch.setenv("CHECK_EXIT", str(int(fail)))
+    workflow.write_text(_CONFIG_CI + "  publish:\n    steps:\n      - run: pnpm run publish\n")
     subprocess.run(["git", "add", ".github", "cerberus.toml", "main.ts", "package.json"], check=True)
     (staged_repo / "package.json").write_text(_INSTALLATION["package.json"])
     workflow.write_text("invalid: [")
@@ -196,9 +200,7 @@ def test_43_3_1_full_checks_follow_staged_ci_and_stop_on_failure(
     assert log == [
         "pnpm install --offline --frozen-lockfile --ignore-scripts",
         "uv sync --offline --locked --all-packages --all-groups",
-        "example-tool first --strict",
-        f"example-tool {second}",
-        *([] if fail else ["example-tool last"]),
+        "pnpm run check:ci",
     ]
     assert (staged_repo / "example file.md").read_text() == "unstaged"
     assert not Path((staged_repo / "checks.log.snapshot").read_text().strip()).exists()
@@ -231,10 +233,8 @@ def test_43_3_2_fast_checks_only_run_for_staged_file_types(staged_repo: Path, *,
     ("workflow", "reason"),
     [
         ("jobs: [", "ci.yml is not valid YAML"),
-        (
-            _CI_SETUP + "      - run: example-tool first\n      - run: example-tool second || true\n",
-            "one unconditional command",
-        ),
+        (_CONFIG_CI.replace("check:ci", "other"), "pnpm run check:ci"),
+        (_CONFIG_CI, "package.json must define a check:ci script"),
     ],
 )
 def test_43_3_3_invalid_staged_ci_blocks_the_commit_before_checks_start(
@@ -244,7 +244,10 @@ def test_43_3_3_invalid_staged_ci_blocks_the_commit_before_checks_start(
     path = staged_repo / ".github/workflows/ci.yml"
     path.parent.mkdir(parents=True)
     path.write_text(workflow)
-    subprocess.run(["git", "add", ".github", "cerberus.toml"], check=True)
+    manifest = staged_repo / "package.json"
+    manifest.write_text("{}")
+    subprocess.run(["git", "add", ".github", "cerberus.toml", "package.json"], check=True)
+    manifest.write_text(_INSTALLATION["package.json"])
     path.write_text(_CONFIG_CI)
     result = CliRunner().invoke(app, ["pre-commit"])
     assert result.exit_code == 1

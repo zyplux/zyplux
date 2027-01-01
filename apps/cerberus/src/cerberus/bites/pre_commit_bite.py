@@ -9,7 +9,11 @@ from typing import TYPE_CHECKING
 
 from cerberus.models import CheckResult, Repo, Scope
 from cerberus.shared.external_tools import subprocess_runner
-from cerberus.shared.github_actions.ci_workflow import CiWorkflowError, InvalidWorkflowYamlError, list_ci_checks
+from cerberus.shared.github_actions.ci_workflow import (
+    CiWorkflowError,
+    InvalidWorkflowYamlError,
+    validate_shared_ci_script,
+)
 from cerberus.shared.syntax_parsers.yaml_mapping import parse_yaml_mapping
 
 if TYPE_CHECKING:
@@ -87,7 +91,7 @@ def run(repo: Repo, ctx: Context) -> CheckResult:
                 if extra:
                     res.fail("full CI mode requires exactly one pre-commit job")
                 try:
-                    list_ci_checks(ctx.source)
+                    validate_shared_ci_script(ctx.source)
                 except InvalidWorkflowYamlError as exc:
                     res.error(str(exc))
                 except CiWorkflowError as exc:

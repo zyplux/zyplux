@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from cerberus.commands.stats.metrics_report import REPORT_NAME, build_report, list_report_paths, save_report
 from cerberus.shared.cerberus_config import config
 from cerberus.shared.external_tools import subprocess_runner
-from cerberus.shared.github_actions.ci_workflow import list_ci_checks
+from cerberus.shared.github_actions.ci_workflow import CI_CHECK_COMMAND, validate_shared_ci_script
 from cerberus.shared.repository.git_commands import checkout_staged_files, list_tracked_paths, run_git
 from cerberus.shared.repository.source_files import Repository
 from cerberus.shared.source_classification.source_languages import SOURCE_SUFFIXES
@@ -76,7 +76,7 @@ def _prepare_ci_repository(root: Path, snapshot: Path, env: dict[str, str]) -> N
 
 
 def _run_ci_checks(root: Path, snapshot: Path, env: dict[str, str]) -> None:
-    commands = list_ci_checks(Repository(snapshot))
+    validate_shared_ci_script(Repository(snapshot))
     for name in (".npmrc", ".pnpmfile.cjs", ".pnpmfile.mjs"):
         if (root / name).exists() or (snapshot / name).exists():
             message = f"Unexpected {name} in full CI mode"
@@ -86,8 +86,7 @@ def _run_ci_checks(root: Path, snapshot: Path, env: dict[str, str]) -> None:
     env.pop("VIRTUAL_ENV", None)
     env["UV_PROJECT_ENVIRONMENT"] = str(snapshot / ".venv")
     _run_check(("uv", "sync", "--offline", "--locked", "--all-packages", "--all-groups"), snapshot, env)
-    for command in commands:
-        _run_check(command, snapshot, env)
+    _run_check(CI_CHECK_COMMAND, snapshot, env)
 
 
 def _generate_workspace_graph(

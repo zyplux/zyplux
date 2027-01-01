@@ -9,7 +9,7 @@ from cerberus.commands.presentation.console import err
 
 
 def check_staged_files() -> None:
-    """Check staged files or run the repository's CI validation commands on the staged snapshot."""
+    """Check staged files or run `pnpm run check:ci` on the staged snapshot."""
     try:
         validate_staged_changes(Path.cwd())
     except (OSError, RuntimeError, ValueError) as exc:

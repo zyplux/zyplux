@@ -6,11 +6,14 @@ from typing import TYPE_CHECKING, Any
 
 from cerberus.shared.github_actions.workflow_files import find_ci_workflow
 from cerberus.shared.github_actions.workflow_steps import job_steps
-from cerberus.shared.syntax_parsers.shell_commands import parse_single_command
+from cerberus.shared.syntax_parsers.shell_commands import parse_single_command, read_pnpm_scripts
 from cerberus.shared.syntax_parsers.yaml_mapping import parse_yaml_mapping
 
 if TYPE_CHECKING:
     from cerberus.shared.repository.source_files import Repository
+
+
+CI_CHECK_COMMAND = ("pnpm", "run", "check:ci")
 
 
 class CiWorkflowError(ValueError):
@@ -96,21 +99,25 @@ def parse_step_command(step: dict[str, Any]) -> tuple[str, ...]:
     return parse_single_command(script) if _is_required(step) and isinstance(script, str) else ()
 
 
-def list_ci_checks(source: Repository) -> list[tuple[str, ...]]:
-    job = find_ci_job(load_ci_workflow(source))
+def validate_shared_ci_script(source: Repository) -> None:
+    workflow = load_ci_workflow(source)
+    job = find_ci_job(workflow)
     if job is None:
         message = "ci.yml must define a ci job to match pre-commit"
         raise CiWorkflowError(message)
-    steps = list_validation_steps(job, require_setup_first=True)
-    commands = []
-    for step in steps:
-        command = parse_step_command(step)
-        env = step.get("env", {})
-        if not command or step.keys() - {"name", "run", "env"} or env not in ({}, {"GH_TOKEN": "${{ github.token }}"}):
-            message = "ci.yml must use one unconditional command per step after setup with only optional GH_TOKEN"
-            raise CiWorkflowError(message)
-        commands.append(command)
-    if not commands:
-        message = "ci.yml must define validation commands after setup"
+    if any("defaults" in scope or "env" in scope for scope in (workflow, job)):
+        message = "Full pre-commit validation requires CI without workflow or job defaults or environment overrides"
         raise CiWorkflowError(message)
-    return commands
+    steps = list_validation_steps(job, require_setup_first=True)
+    command = " ".join(CI_CHECK_COMMAND)
+    if (
+        len(steps) != 1
+        or steps[0].get("run") != command
+        or steps[0].keys() - {"name", "run", "env"}
+        or steps[0].get("env", {}) not in ({}, {"GH_TOKEN": "${{ github.token }}"})
+    ):
+        message = f"ci.yml must run only `{command}` unconditionally after setup"
+        raise CiWorkflowError(message)
+    if not read_pnpm_scripts(source.file("package.json") or "{}").get("check:ci", "").strip():
+        message = "package.json must define a check:ci script"
+        raise CiWorkflowError(message)

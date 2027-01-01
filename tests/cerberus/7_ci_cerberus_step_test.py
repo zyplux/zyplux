@@ -1,6 +1,7 @@
 # @story
 from __future__ import annotations
 
+import json
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -11,7 +12,7 @@ from expected_findings import fail, ok
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from seam_fixtures import RunCheckWithWorkflows
+    from seam_fixtures import RunCheckWithFiles, RunCheckWithWorkflows
 
 type RunCerberusStep = Callable[[dict[str, str]], models.CheckResult]
 
@@ -33,6 +34,19 @@ def test_7_1_1_passes_when_a_step_runs_cerberus_via_uv_run_or_the_published_uvx_
 ) -> None:
     result = run_cerberus_step(_workflow(run_step))
     assert result.findings == [ok("CI runs cerberus")]
+
+
+@pytest.mark.parametrize("suffix", ["", " --smoke"])
+def test_7_1_2_ci_can_run_cerberus_through_the_shared_validation_script(
+    run_check_with_files: RunCheckWithFiles, suffix: str
+) -> None:
+    script = f"pnpm run lint:workflows && uv run --no-sync cerberus{suffix}"
+    files = {
+        ".github/workflows/ci.yml": _workflow("pnpm run check:ci")["ci.yml"],
+        "package.json": json.dumps({"scripts": {"check:ci": script}}),
+    }
+    result = run_check_with_files(CHECK_ID, files)
+    assert bool(result.problems) == bool(suffix)
 
 
 @pytest.mark.parametrize("run_step", ["pnpm run test", "uv run --no-sync cerberus --smoke --fix"])

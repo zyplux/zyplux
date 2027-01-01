@@ -18,9 +18,11 @@ The `pre_commit` bite requires pnpm workspaces to install Lefthook through the c
 
 Start the piped jobs with `uv run --no-sync cerberus pre-commit`. By default Cerberus runs formatting and lint checks by file type on a temporary copy of the staged files. It reuses installed tools and skips cloning the repository.
 
-Set `pre_commit.matches_ci = true` in `cerberus.toml` to run every validation command from the staged CI job in order. Use a single Lefthook job and one unconditional command per CI step after shared setup. Full validation gives the staged files an independent Git index, local release tags and the original remote. It installs dependencies offline from the staged lockfiles with pnpm lifecycle scripts disabled. Keep dependencies cached and any required GitHub credentials available locally.
+Set `pre_commit.matches_ci = true` in `cerberus.toml` to run `pnpm run check:ci` in both pre-commit and CI. Define the checks in the root `package.json` script, joined with `&&` so a failure stops validation. Use a single Lefthook job. In the CI job, follow checkout and shared setup with only `pnpm run check:ci`. Keep workflow and job defaults and environment overrides unset. The validation step can supply `GH_TOKEN` from `github.token`.
 
-Run hooks only in trusted checkouts. The staged workflow and the package scripts it calls execute locally.
+Full validation gives the staged files an independent Git index, local release tags and the original remote. It installs dependencies offline from the staged lockfiles with pnpm lifecycle scripts disabled. Keep dependencies cached and any required GitHub credentials available locally.
+
+Run hooks only in trusted checkouts. The staged package scripts execute locally.
 
 Tooling-only repositories carry a Python tooling manifest and run Rumdl for Markdown. Prettier is required only when TypeScript source is present.
 

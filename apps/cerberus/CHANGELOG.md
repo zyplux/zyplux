@@ -16,6 +16,8 @@
 
 ### Patch Changes
 
+- For `pre_commit.matches_ci = true`, define the checks in the root `check:ci` package script and run only `pnpm run check:ci` after checkout and setup in CI.
+
 - Update Fallow to 4.1.0 and jscpd to 5.5.0.
 
 ## 0.30.0

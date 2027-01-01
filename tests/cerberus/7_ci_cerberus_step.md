@@ -4,6 +4,12 @@
 
 ### 7.1.1 passes when a step runs cerberus via uv run or the published uvx package
 
+### 7.1.2 CI can run Cerberus through the shared validation script
+
+**Feature.** A repository can share its validation script with the pre-commit hook while still requiring a full Cerberus check in CI.
+
+**Test.** Point the CI step at `pnpm run check:ci`. Accept a script that runs the full check after linting and reject a script that runs only smoke checks.
+
 ## 7.2 flagging repos that never run cerberus
 
 ### 7.2.1 fails when workflow steps exist but none run cerberus
