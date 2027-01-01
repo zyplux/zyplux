@@ -56,8 +56,8 @@ python = [
 
 [pre_commit]
 matches_ci = false
-
-[ci_cerberus_step]
+stage_stats = false
+stage_workspace_graph = false
 
 [workflow_toolchain_only]
 allowed_setup_actions = [

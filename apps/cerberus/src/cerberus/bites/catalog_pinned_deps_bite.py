@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-from cerberus.model import CheckResult, Repo, Scope
-from cerberus.workspaces.npm_packages import load_workspace_manifest
+from cerberus.models import CheckResult, Repo, Scope
+from cerberus.shared.workspace_packages.workspace_checks import load_workspace_manifest
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "catalog_pinned_deps"
 SUMMARY = "every workspace package.json dependency pins via catalog: or workspace:"

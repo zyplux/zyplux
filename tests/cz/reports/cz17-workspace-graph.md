@@ -19,3 +19,9 @@
 ### cz17.2.3 respects workspace exclusions and handles empty repositories
 
 ### cz17.2.4 retains the previous report when a manifest is invalid
+
+### cz17.2.5 builds a graph from the supplied source snapshot
+
+**Feature.** The graph must reflect the packages and classifications selected for the commit, even when the working directory contains other packages.
+
+**Test.** Create three packages, supply a snapshot containing only one as infrastructure and verify the graph includes just that package in the requested group.

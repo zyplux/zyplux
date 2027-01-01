@@ -3,25 +3,22 @@
     """bash/network/host/home boundaries; assertions live in assert_fixtures."""
 )
 
+import io
 import json
 import platform
 import shlex
 import subprocess
 import threading
+import urllib.request
 from contextlib import contextmanager, nullcontext, suppress
 from dataclasses import dataclass
+from importlib import metadata
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, TypedDict, Unpack
+from typing import TYPE_CHECKING, override
 
 import pytest
 from assert_fixtures import HttpAssertions, TerminalAssertions
-from totchef import __version__, harness, registry, shell
-from totchef import terminal as terminal_module
-from totchef.cooks import apt_repo_root_cook
-from totchef.cooks.bash_cook import BashCook
-from totchef.cooks.usr_local_bin_root_cook import UsrLocalBinCook
-from totchef.cooks.usr_local_sbin_root_cook import UsrLocalSbinCook
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -29,8 +26,7 @@ if TYPE_CHECKING:
     from typing import Self
 
     from act_fixtures import Totchef
-    from totchef.cook_base import CookResult
-    from totchef.recipe_types import RecipeConfig, RecipeValue
+    from totchef import RecipeConfig, RecipeValue
 
 CHEZMOI_COOK = (Path(__file__).resolve().parents[2] / "apps/totchef/examples/totchef_cooks/chezmoi_cook.py").read_text()
 
@@ -100,9 +96,6 @@ class RanCommand:
     argv: list[str]
     stdin: bytes | str | None
     cwd: Path | None = None
-    timeout: float | None = None
-    note: str = ""
-    tag: str = ""
 
     @property
     def line(self) -> str:
@@ -117,35 +110,21 @@ class Response:
     effect: Callable[[], None] | None = None
 
 
-class _RunOptions(TypedDict, total=False):
-    (
-        """Keyword options `shell.run` accepts, bundled as one `**options` param — the call """
-        """surface is fixed by production, not this file."""
-    )
+class _CommandInput(io.BytesIO):
+    def __init__(self, command: RanCommand) -> None:
+        super().__init__()
+        self.command = command
 
-    stdin: bytes | str | None
-    text: bool
-    check: bool
-    timeout: float | None
-    note: str
-    cwd: Path | None
-
-
-class _StreamOptions(TypedDict, total=False):
-    (
-        """The keyword-only options `totchef.shell.stream` accepts beyond `cmd`/`tag`, bundled """
-        """for the same reason as `_RunOptions`."""
-    )
-
-    note: str
-    stdin: bytes | None
-    check: bool
-    cwd: Path | None
+    @override
+    def close(self) -> None:
+        if not self.closed:
+            self.command.stdin = self.getvalue()
+        super().close()
 
 
 class FakeTerminal(TerminalAssertions):
     (
-        """Stands in for `totchef.shell`. `arrange` programs a reply; `expect_ran`/`expect_not_ran` """
+        """Stands in for `subprocess`. `arrange` programs a reply; `expect_ran`/`expect_not_ran` """
         """verify it. Matching is substring; later `arrange` wins."""
     )
 
@@ -190,41 +169,31 @@ class FakeTerminal(TerminalAssertions):
                 return response
         return Response("", "", 0)
 
-    def run(self, *cmd: str, **options: Unpack[_RunOptions]) -> subprocess.CompletedProcess[str | bytes]:
-        argv = list(cmd)
-        stdin = options.get("stdin")
-        text = options.get("text", True)
-        check = options.get("check", False)
-        timeout = options.get("timeout")
-        note = options.get("note", "")
-        cwd = options.get("cwd")
-        self.commands.append(
-            RanCommand(argv, stdin, cwd=cwd if cwd is not None else Path.home(), timeout=timeout, note=note)
-        )
+    def run(self, argv: list[str], *, cwd: Path, **options: object) -> subprocess.CompletedProcess[str | bytes]:
+        stdin = options.get("input")
+        assert isinstance(stdin, str | bytes | None)
+        self.commands.append(RanCommand(argv, stdin, cwd))
         with self._concurrency_ctx(shlex.join(argv)):
             response = self._respond(argv)
-            stdout: str | bytes = response.output if text else response.output.encode()
-            empty: str | bytes = "" if text else b""
-            if check and response.exit_code != 0:
+            stdout = response.output if options.get("text") else response.output.encode()
+            if options.get("check") and response.exit_code:
                 raise subprocess.CalledProcessError(response.exit_code, argv, output=stdout)
             if response.effect:
                 response.effect()
-            return subprocess.CompletedProcess(argv, response.exit_code, stdout=stdout, stderr=empty)
+            return subprocess.CompletedProcess(argv, response.exit_code, stdout=stdout, stderr=stdout[:0])
 
-    def stream(self, cmd: list[str], tag: str = "", **options: Unpack[_StreamOptions]) -> None:
-        note = options.get("note", "")
-        stdin = options.get("stdin")
-        check = options.get("check", True)
-        cwd = options.get("cwd")
-        self.commands.append(
-            RanCommand(list(cmd), stdin, cwd=cwd if cwd is not None else Path.home(), tag=tag, note=note)
-        )
-        with self._concurrency_ctx(shlex.join(cmd)):
-            response = self._respond(list(cmd))
-            if check and response.exit_code != 0:
-                raise subprocess.CalledProcessError(response.exit_code, cmd)
+    def popen(self, argv: list[str], *, cwd: Path, **_options: object) -> SimpleNamespace:
+        command = RanCommand(argv, None, cwd)
+        self.commands.append(command)
+        with self._concurrency_ctx(command.line):
+            response = self._respond(argv)
             if response.effect:
                 response.effect()
+            return SimpleNamespace(
+                stdin=_CommandInput(command),
+                stdout=io.BytesIO(response.output.encode()),
+                wait=lambda: response.exit_code,
+            )
 
     def reset(self) -> None:
         (
@@ -259,7 +228,7 @@ class _Reply:
 
 class FakeHttp(HttpAssertions):
     (
-        """Stands in for `harness.urlopen`. `arrange(match, body)` programs a URL's body; an """
+        """Stands in for `urllib.request.urlopen`. `arrange(match, body)` programs a URL's body; an """
         """un-programmed URL raises. `expect_fetched` verifies by substring."""
     )
 
@@ -423,30 +392,31 @@ class FakeHost:
 
 
 @pytest.fixture(name="_isolated_host")
-def isolated_host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[FakeHost]:
+def isolated_host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FakeHost:
     """Keep CLI runs inside temporary home/bin directories with shell and network doubles."""
     home_dir = tmp_path / "home"
     home_dir.mkdir()
     monkeypatch.setenv("HOME", str(home_dir))
-    for leaked in ("PNPM_HOME", "CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
+    for leaked in (
+        "SUDO_USER",
+        "TOTCHEF_INLINE",
+        "TOTCHEF_LOG_FILE",
+        "PNPM_HOME",
+        "CLAUDE_CONFIG_DIR",
+        "XDG_CONFIG_HOME",
+        "XDG_STATE_HOME",
+        "XDG_CACHE_HOME",
+    ):
         monkeypatch.delenv(leaked, raising=False)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     monkeypatch.setenv("PATH", str(bin_dir))
     host = FakeHost(home_dir, FakeSystem(bin_dir), FakeTerminal(), FakeHttp())
     monkeypatch.setattr(platform, "freedesktop_os_release", lambda: {"VERSION_CODENAME": host.system.release})
-    monkeypatch.setattr(shell, "run", host.terminal.run)
-    monkeypatch.setattr(shell, "stream", host.terminal.stream)
-    monkeypatch.setattr(harness, "urlopen", host.http.urlopen)
-    monkeypatch.setattr(terminal_module, "_runner_colors", {})
-    monkeypatch.setattr(apt_repo_root_cook, "PREFERENCES_DIR", tmp_path / "preferences.d")
-    registry.set_recipe_cooks_dir(None)
-    harness.set_files_dir(None)
-    registry.cook_registry.cache_clear()
-    yield host
-    registry.set_recipe_cooks_dir(None)
-    harness.set_files_dir(None)
-    registry.cook_registry.cache_clear()
+    monkeypatch.setattr(subprocess, "run", host.terminal.run)
+    monkeypatch.setattr(subprocess, "Popen", host.terminal.popen)
+    monkeypatch.setattr(urllib.request, "urlopen", host.http.urlopen)
+    return host
 
 
 @pytest.fixture
@@ -479,42 +449,7 @@ def color_output(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def totchef_version() -> str:
     """The installed distribution's version — the value every run banner and `--version` must state."""
-    return __version__
-
-
-@pytest.fixture
-def usr_local_bin_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    (
-        """Point [usr_local_bin]'s /usr/local/bin at a temp dir, isolating system-wide command """
-        """installs from the real host."""
-    )
-    bin_dir = tmp_path / "usr-local-bin"
-    monkeypatch.setattr(UsrLocalBinCook, "bin_dir", str(bin_dir))
-    return bin_dir
-
-
-@pytest.fixture
-def usr_local_sbin_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Point [usr_local_sbin]'s /usr/local/sbin at a temp dir, isolating admin-command installs from the real host."""
-    bin_dir = tmp_path / "usr-local-sbin"
-    monkeypatch.setattr(UsrLocalSbinCook, "bin_dir", str(bin_dir))
-    return bin_dir
-
-
-@pytest.fixture
-def apt_keyrings_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Point [apt_repo]'s /usr/share/keyrings at a temp dir, isolating keyring installs from the real host."""
-    keyrings_dir = tmp_path / "keyrings"
-    monkeypatch.setattr(apt_repo_root_cook, "KEYRINGS_DIR", keyrings_dir)
-    return keyrings_dir
-
-
-@pytest.fixture
-def apt_sources_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Point [apt_repo]'s /etc/apt/sources.list.d at a temp dir, isolating .sources writes from the real host."""
-    sources_dir = tmp_path / "sources.list.d"
-    monkeypatch.setattr(apt_repo_root_cook, "SOURCES_DIR", sources_dir)
-    return sources_dir
+    return metadata.version("totchef")
 
 
 @pytest.fixture
@@ -591,33 +526,6 @@ def git_needs_install() -> str:
 
 
 @pytest.fixture
-def escalation_probe(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Callable[[], list[tuple[str, list[str]]]]:
-    (
-        """Arm the real no-escalation gate for `cli` runs: calling the probe makes the process """
-        """non-root with recipe execution and logging stubbed, and returns the list where any """
-        """`os.execvp` re-exec a command attempts would land — it must stay empty."""
-    )
-
-    def arm() -> list[tuple[str, list[str]]]:
-        escalations: list[tuple[str, list[str]]] = []
-        monkeypatch.setattr("os.geteuid", lambda: 1000)
-
-        def record_execvp(file: str, args: list[str]) -> None:
-            escalations.append((file, args))
-
-        def skip_recipe(_config: RecipeConfig, **_options: bool) -> dict[str, CookResult]:
-            return {}
-
-        monkeypatch.setattr("os.execvp", record_execvp)
-        monkeypatch.setattr("totchef.cli.run_recipe", skip_recipe)
-        monkeypatch.setattr("totchef.cli.start_logging", lambda _echo_to_terminal=True: nullcontext(tmp_path / "log"))
-        monkeypatch.setattr("totchef.cli.drain_logs", lambda: None)
-        return escalations
-
-    return arm
-
-
-@pytest.fixture
 def zyp_skills(
     recipe: RecipeBuilder, system: FakeSystem, terminal: FakeTerminal, http: FakeHttp, home: Path
 ) -> FakeSkillsRepo:
@@ -665,20 +573,19 @@ def register_plugin(monkeypatch: pytest.MonkeyPatch) -> Callable[[str, str], Non
         """Register a fake third-party cook under `totchef.cooks`, as an installed plugin """
         """would, so a story observes its `plugin:<dist>` origin."""
     )
-    real_entry_points = registry.entry_points
+    real_entry_points = metadata.entry_points
 
     def register(section: str, dist: str) -> None:
         plugin = SimpleNamespace(
             name=section,
             value=f"{dist}.cooks:Cook",
             dist=SimpleNamespace(name=dist),
-            load=lambda: BashCook,
+            load=real_entry_points(group="totchef.cooks")["bash"].load,
         )
 
         def list_entry_points(group: str) -> list[object]:
             return [*real_entry_points(group=group), plugin]
 
-        monkeypatch.setattr(registry, "entry_points", list_entry_points)
-        registry.cook_registry.cache_clear()
+        monkeypatch.setattr(metadata, "entry_points", list_entry_points)
 
     return register

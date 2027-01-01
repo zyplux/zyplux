@@ -93,3 +93,23 @@ Workflow linting remains required when manifests install tooling without applica
 ### 8.8.7 rejects pull request target alongside pull request
 
 ### 8.8.8 rejects workflow concurrency even with guarded job concurrency
+
+## 8.9 Final Cerberus validation
+
+### 8.9.1 CI finishes with full locked validation
+
+**Feature.** CI must validate the completed test run against the committed dependencies and report problems without modifying files.
+
+**Test.** Put a valid command in a separate publication job. Verify the CI job still fails when its final check is missing, conditional, partial, unlocked, allowed to fail or followed by another check.
+
+### 8.9.2 Shared CI scripts finish with full locked validation
+
+**Feature.** Repositories sharing a single validation script between CI and pre-commit need the same final check.
+
+**Test.** Run the rule against a script ending in full validation. Verify that a smoke run, a later test or a masked failure invalidates it.
+
+### 8.9.3 Extra Python checks use the lockfile
+
+**Feature.** Repository-specific checks must use the same locked dependencies as the standard checks.
+
+**Test.** Insert an unlocked smoke check or a deployment check that skips sync before an otherwise valid final check and verify the rule rejects it.

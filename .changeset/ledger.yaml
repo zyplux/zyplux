@@ -55,6 +55,10 @@
   intents:
     - chilly-elephants-behave
     - pretty-trains-relate
+'@zyplux/cz@1.3.0':
+  dir: apps/cz
+  intents:
+    - wet-pears-end
 '@zyplux/eslint-config@0.12.10':
   dir: packages/eslint-config
   intents:
@@ -148,6 +152,11 @@ totchef@0.0.14:
   dir: apps/totchef
   intents:
     - quiet-lizards-draw
+totchef@0.0.15:
+  dir: apps/totchef
+  intents:
+    - finish-cook-logs
+    - soft-boxes-speak
 zyplux-airlock@2.0.0:
   dir: apps/airlock
   intents:
@@ -176,6 +185,10 @@ zyplux-airlock@2.2.10:
   dir: apps/airlock
   intents:
     - quiet-lizards-draw
+zyplux-airlock@2.2.11:
+  dir: apps/airlock
+  intents:
+    - happy-roses-shout
 zyplux-airlock@2.2.2:
   dir: apps/airlock
   intents:
@@ -312,6 +325,17 @@ zyplux-cerberus@0.30.0:
   intents:
     - bright-lizards-change
     - fresh-birds-press
+zyplux-cerberus@0.31.0:
+  dir: apps/cerberus
+  intents:
+    - calm-cooks-enjoy
+    - cerberus-validation-commands
+    - dry-jeans-dream
+    - eager-rabbits-reply
+    - funny-rabbits-brush
+    - real-eggs-brush
+    - refresh-analysis-tools
+    - silent-camels-collect
 zyplux-clipy@0.1.0:
   dir: apps/clipy
   intents:
@@ -352,6 +376,10 @@ zyplux-clipy@0.2.6:
   dir: apps/clipy
   intents:
     - quiet-lizards-draw
+zyplux-clipy@1.0.0:
+  dir: apps/clipy
+  intents:
+    - modern-pots-jam
 zyplux-config-to-kv@1.0.1:
   dir: apps/action-config-to-kv
   intents:
@@ -372,3 +400,7 @@ zyplux-setup-pm@1.2.0:
   dir: apps/action-setup-pm
   intents:
     - heavy-bears-film
+zyplux-setup-pm@1.2.1:
+  dir: apps/action-setup-pm
+  intents:
+    - silent-rabbits-listen

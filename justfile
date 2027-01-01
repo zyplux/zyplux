@@ -83,24 +83,6 @@ clean *flags:
 
 alias d := dump-rules
 
-# Prepare release metadata, the workspace graph and code statistics.
-fingerprint:
-    pnpm run --silent cz workspace-graph
-    uv run clipy stats
-    pnpm release:prepare
-
-# Write tracked code statistics for a directory.
-stats dir='.' *args='':
-    uv run clipy stats {{ quote(join(invocation_directory(), dir)) }} {{ args }}
-
-# Write the workspace dependency diagram.
-dep-graph:
-    pnpm run --silent cz workspace-graph
-
-# Shallow-clone a reference repo into reference_clones/ (optional branch or tag).
-clone repo ref="":
-    pnpm run cz clone-reference-repo {{ repo }} {{ ref }}
-
 # Dump the fully-resolved ESLint config (all rules) to packages/eslint-config/rules.json.
 dump-rules:
     pnpm run --filter @zyplux/eslint-config dump-rules

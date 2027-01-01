@@ -30,6 +30,8 @@ cz workspace-graph [PATH]              Write WORKSPACE_GRAPH.md for pnpm and uv 
 cz chunk-files [FILE_LIST|-] [--json]   Balance files into word-count chunks; isolate large files.
 ```
 
+When the input directory has no Git metadata, use `cz workspace-graph PATH --source-snapshot FILE`. The file supplies Cerberus source classifications in the JSON format of `cerberus source-oracle`.
+
 `just pr` uses `cz push-branch --ready` to push the branch and mark a draft PR ready. Use `just pr --flip` to convert an existing ready PR to draft before pushing and mark it ready again afterward.
 
 ## Vitest coverage
@@ -38,11 +40,7 @@ Import `loadCoverageFiles` from `@zyplux/cz/coverage-files` and set `test.covera
 
 ## Repository reports
 
-The workspace graph and stats use Cerberus's `source_oracle` classifications. Graph nodes combine pnpm and uv membership, group by category and exclude test workspaces. TypeScript imports distinguish type-only edges; frequently imported foundations are listed separately.
-
-Run `uv run clipy stats` for code metrics.
-
-Stats read tracked working-tree files, leaving the index untouched. Stage new files to include them. Lockfiles, the report itself and binary files stay outside the tables. Production tables follow the oracle; the first o200k tokenizer use may download its encoding.
+The workspace graph uses Cerberus's `source_oracle` classifications. Graph nodes combine pnpm and uv membership, group by category and exclude test workspaces. TypeScript imports distinguish type-only edges; frequently imported foundations are listed separately.
 
 `chunk-files` reads newline-delimited paths from a file or stdin (`-`). Use `--chunks N` or `--target-words N`; `--isolate-min-words N` gives large files their own chunk. Defaults are 3,500 target words and a 2,500-word isolation threshold.
 

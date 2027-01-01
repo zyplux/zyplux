@@ -8,23 +8,22 @@ from importlib import resources
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
-from cerberus.model import CheckResult, Repo, Scope
-from cerberus.syntax.shell_commands import (
+from cerberus.bites.parsers import justfile_parser
+from cerberus.models import CheckResult, Repo, Scope
+from cerberus.shared.source_classification.source_languages import can_run_command, has_source
+from cerberus.shared.syntax_parsers.shell_commands import (
     expand_pnpm_command,
-    is_full_cerberus_command,
     list_required_commands,
     list_shell_commands,
     matches_tool_command,
     read_pnpm_scripts,
 )
-from cerberus.toolchain import justfile_parser
-from cerberus.toolchain.source_languages import can_run_command, has_source
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from cerberus.config import Config
-    from cerberus.context import Context
+    from cerberus.shared.cerberus_config.config import Config
+    from cerberus.shared.repository.context import Context
 
 ID = "justfile"
 SUMMARY = (
@@ -218,8 +217,8 @@ def _check_local_cerberus_run(jf: justfile_parser.Justfile, repo: Repo, ctx: Con
     if "check" not in jf.recipes:
         return
     commands = _list_tool_commands(jf, "check", repo, ctx)
-    if not any(args[:2] == ("uv", "run") and is_full_cerberus_command(args) for args in commands):
-        res.fail("no recipe reachable from `check` runs cerberus; add `uv run cerberus --fix` to `check`'s pipeline")
+    if not commands or commands[-1] != ("uv", "run", "cerberus", "--fix"):
+        res.fail("`check` must finish with `uv run cerberus --fix`")
 
 
 def _check_clean_uses_cz(jf: justfile_parser.Justfile, repo: Repo, ctx: Context, res: CheckResult) -> None:

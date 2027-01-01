@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING
 
 import yaml
 
-from cerberus.model import CheckResult, Repo, Scope
-from cerberus.toolchain import pnpm_policy
+from cerberus.models import CheckResult, Repo, Scope
+from cerberus.shared.external_tools import pnpm_policy
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "pnpm_release_age"
 SUMMARY = "pnpm workspaces quarantine new releases for one day, except @zyplux packages"

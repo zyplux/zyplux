@@ -1,49 +1,95 @@
 {
   "format": 2,
   "tags": [
-    "action-airlock-v2.2.10",
-    "airlock-v2.2.10",
-    "cerberus-v0.30.0",
-    "clipy-v0.2.6",
-    "cz-v1.2.0",
-    "eslint-config-v0.12.10",
-    "totchef-v0.0.14"
+    "action-airlock-v2.2.11",
+    "airlock-v2.2.11",
+    "cerberus-v0.31.0",
+    "clipy-v1.0.0",
+    "cz-v1.3.0",
+    "setup-pm-v1.2.1",
+    "totchef-v0.0.15"
   ],
   "intents": {
-    ".changeset/afraid-ants-shop.md": "---\n\"@zyplux/eslint-config\": patch\n---\n\nUpdate the TypeScript, React, Vitest, Unicorn and Zod lint plugins.\n",
-    ".changeset/bright-lizards-change.md": "---\n\"zyplux-cerberus\": minor\n---\n\nInstall Lefthook through the pnpm catalog and root prepare script, and define piped pre-commit jobs in lefthook.yml. The pre_commit bite checks for competing Git hooks. Set `pre_commit.matches_ci = true` to require the same commands as CI. Update Fallow to 4.0.1 and jscpd to 5.4.4.\n",
-    ".changeset/chilly-elephants-behave.md": "---\n\"@zyplux/cz\": minor\n---\n\nUse loadCoverageFiles from @zyplux/cz/coverage-files to include all TypeScript sources marked needs_tests by the Cerberus source oracle in Vitest coverage.\n",
-    ".changeset/fresh-birds-press.md": "---\n\"zyplux-cerberus\": minor\n---\n\nDefault Fallow CRAP checks to measured coverage. Set fallow.health.crapCoverage to \"estimate\" to include estimates for unmatched functions.\n",
-    ".changeset/pretty-trains-relate.md": "---\n\"@zyplux/cz\": patch\n---\n\nValidate diagrams with Mermaid 13.\n",
-    ".changeset/quiet-lizards-draw.md": "---\n\"zyplux-airlock\": patch\n\"totchef\": patch\n\"zyplux-clipy\": patch\n---\n\nUpdate Python runtime dependencies and their minimum versions.\n"
+    ".changeset/calm-cooks-enjoy.md": "---\n\"zyplux-cerberus\": minor\n---\n\nSet `pre_commit.stage_stats = true` to generate code statistics before full validation. The hook stages the report only after checks pass.\n",
+    ".changeset/cerberus-validation-commands.md": "---\n\"zyplux-cerberus\": minor\n---\n\nUse `uv sync --all-packages --all-groups` for local installation and finish `just check` with `uv run cerberus --fix`. Run CI Python checks with `uv run --locked` and finish with `uv run --locked cerberus` after tests. Remove any `ci_cerberus_step` settings. The `ci_check_sequence` bite now checks the final command.\n",
+    ".changeset/dry-jeans-dream.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun `uv run --no-sync cerberus pre-commit` from Lefthook to check staged files. Ruff and Rumdl share an isolated environment installed offline from the staged lockfile. Run `just i` after dependency changes to populate the cache.\n",
+    ".changeset/eager-rabbits-reply.md": "---\n\"zyplux-cerberus\": minor\n---\n\nSet `pre_commit.stage_workspace_graph = true` to generate and stage `WORKSPACE_GRAPH.md` on successful validation. Requires @zyplux/cz 1.3.0 or later.\n",
+    ".changeset/finish-cook-logs.md": "---\n\"totchef\": patch\n---\n\nFinish writing cook logs before clearing the progress bar so it stays off the final report.\n",
+    ".changeset/funny-rabbits-brush.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun individual bites through the Python API and check test helpers and type-only imports against public package interfaces.\n",
+    ".changeset/happy-roses-shout.md": "---\n\"zyplux-airlock\": patch\n---\n\nReport release errors consistently from the Typer app and allow callers to control polling delays per invocation.\n",
+    ".changeset/modern-pots-jam.md": "---\n\"zyplux-clipy\": major\n---\n\nMove repository metrics to Cerberus. Install zyplux-cerberus 0.31.0 or later and replace `clipy stats` with `cerberus stats`. The `ctop` and `justpty` commands are unchanged.\n",
+    ".changeset/real-eggs-brush.md": "---\n\"zyplux-cerberus\": patch\n---\n\nSet `pre_commit.matches_ci = true` to run full validation on the staged checkout. Put all checks in the root `check:ci` package script and run only `pnpm run check:ci` after checkout and setup in CI.\n",
+    ".changeset/refresh-analysis-tools.md": "---\n\"zyplux-cerberus\": patch\n---\n\nUpdate Fallow to 4.2.0 and jscpd to 5.5.0.\n",
+    ".changeset/silent-camels-collect.md": "---\n\"zyplux-cerberus\": minor\n---\n\nRun `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.\n",
+    ".changeset/silent-rabbits-listen.md": "---\n\"zyplux-setup-pm\": patch\n---\n\nExpose the setup planner as a public Python module.\n",
+    ".changeset/soft-boxes-speak.md": "---\n\"totchef\": patch\n---\n\nRefresh cook discovery on every listing and expose recipe types to Python callers.\n",
+    ".changeset/wet-pears-end.md": "---\n\"@zyplux/cz\": minor\n---\n\nUse `cz workspace-graph --source-snapshot FILE` to generate a dependency graph from Cerberus classifications in a directory without Git metadata.\n"
   },
   "files": {
     ".changeset/ledger.yaml": {
       "before": {},
       "after": {
-        "@zyplux/cz@1.2.0": {
+        "@zyplux/cz@1.3.0": {
           "dir": "apps/cz",
-          "intents": ["chilly-elephants-behave", "pretty-trains-relate"]
+          "intents": ["wet-pears-end"]
         },
-        "@zyplux/eslint-config@0.12.10": {
-          "dir": "packages/eslint-config",
-          "intents": ["afraid-ants-shop"]
-        },
-        "totchef@0.0.14": {
+        "totchef@0.0.15": {
           "dir": "apps/totchef",
-          "intents": ["quiet-lizards-draw"]
+          "intents": ["finish-cook-logs", "soft-boxes-speak"]
         },
-        "zyplux-airlock@2.2.10": {
+        "zyplux-airlock@2.2.11": {
           "dir": "apps/airlock",
-          "intents": ["quiet-lizards-draw"]
+          "intents": ["happy-roses-shout"]
         },
-        "zyplux-cerberus@0.30.0": {
+        "zyplux-cerberus@0.31.0": {
           "dir": "apps/cerberus",
-          "intents": ["bright-lizards-change", "fresh-birds-press"]
+          "intents": [
+            "calm-cooks-enjoy",
+            "cerberus-validation-commands",
+            "dry-jeans-dream",
+            "eager-rabbits-reply",
+            "funny-rabbits-brush",
+            "real-eggs-brush",
+            "refresh-analysis-tools",
+            "silent-camels-collect"
+          ]
         },
-        "zyplux-clipy@0.2.6": {
+        "zyplux-clipy@1.0.0": {
           "dir": "apps/clipy",
-          "intents": ["quiet-lizards-draw"]
+          "intents": ["modern-pots-jam"]
+        },
+        "zyplux-setup-pm@1.2.1": {
+          "dir": "apps/action-setup-pm",
+          "intents": ["silent-rabbits-listen"]
+        }
+      },
+      "created": false
+    },
+    "apps/action-setup-pm/CHANGELOG.md": {
+      "before": {},
+      "after": {
+        "## 1.2.1": "## 1.2.1\n\n### Patch Changes\n\n- Expose the setup planner as a public Python module.\n\n"
+      },
+      "created": false
+    },
+    "apps/action-setup-pm/package.json": {
+      "before": {
+        "version": "1.2.0"
+      },
+      "after": {
+        "version": "1.2.1"
+      },
+      "created": false
+    },
+    "apps/action-setup-pm/pyproject.toml": {
+      "before": {
+        "project": {
+          "version": "1.2.0"
+        }
+      },
+      "after": {
+        "project": {
+          "version": "1.2.1"
         }
       },
       "created": false
@@ -51,28 +97,28 @@
     "apps/airlock/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 2.2.10": "## 2.2.10\n\n### Patch Changes\n\n- Update Python runtime dependencies and their minimum versions.\n\n"
+        "## 2.2.11": "## 2.2.11\n\n### Patch Changes\n\n- Report release errors consistently from the Typer app and allow callers to control polling delays per invocation.\n\n"
       },
       "created": false
     },
     "apps/airlock/package.json": {
       "before": {
-        "version": "2.2.9"
+        "version": "2.2.10"
       },
       "after": {
-        "version": "2.2.10"
+        "version": "2.2.11"
       },
       "created": false
     },
     "apps/airlock/pyproject.toml": {
       "before": {
         "project": {
-          "version": "2.2.9"
+          "version": "2.2.10"
         }
       },
       "after": {
         "project": {
-          "version": "2.2.10"
+          "version": "2.2.11"
         }
       },
       "created": false
@@ -80,28 +126,28 @@
     "apps/cerberus/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.30.0": "## 0.30.0\n\n### Minor Changes\n\n- Install Lefthook through the pnpm catalog and root prepare script, and define piped pre-commit jobs in lefthook.yml. The pre_commit bite checks for competing Git hooks. Set `pre_commit.matches_ci = true` to require the same commands as CI. Update Fallow to 4.0.1 and jscpd to 5.4.4.\n\n- Default Fallow CRAP checks to measured coverage. Set fallow.health.crapCoverage to \"estimate\" to include estimates for unmatched functions.\n\n"
+        "## 0.31.0": "## 0.31.0\n\n### Minor Changes\n\n- Set `pre_commit.stage_stats = true` to generate code statistics before full validation. The hook stages the report only after checks pass.\n\n- Use `uv sync --all-packages --all-groups` for local installation and finish `just check` with `uv run cerberus --fix`. Run CI Python checks with `uv run --locked` and finish with `uv run --locked cerberus` after tests. Remove any `ci_cerberus_step` settings. The `ci_check_sequence` bite now checks the final command.\n\n- Run `uv run --no-sync cerberus pre-commit` from Lefthook to check staged files. Ruff and Rumdl share an isolated environment installed offline from the staged lockfile. Run `just i` after dependency changes to populate the cache.\n\n- Set `pre_commit.stage_workspace_graph = true` to generate and stage `WORKSPACE_GRAPH.md` on successful validation. Requires @zyplux/cz 1.3.0 or later.\n\n- Run individual bites through the Python API and check test helpers and type-only imports against public package interfaces.\n\n- Run `cerberus stats` to measure the Git index using the same snapshot rules as pre-commit. The command leaves the index unchanged.\n\n### Patch Changes\n\n- Set `pre_commit.matches_ci = true` to run full validation on the staged checkout. Put all checks in the root `check:ci` package script and run only `pnpm run check:ci` after checkout and setup in CI.\n\n- Update Fallow to 4.2.0 and jscpd to 5.5.0.\n\n"
       },
       "created": false
     },
     "apps/cerberus/package.json": {
       "before": {
-        "version": "0.29.7"
+        "version": "0.30.0"
       },
       "after": {
-        "version": "0.30.0"
+        "version": "0.31.0"
       },
       "created": false
     },
     "apps/cerberus/pyproject.toml": {
       "before": {
         "project": {
-          "version": "0.29.7"
+          "version": "0.30.0"
         }
       },
       "after": {
         "project": {
-          "version": "0.30.0"
+          "version": "0.31.0"
         }
       },
       "created": false
@@ -109,28 +155,28 @@
     "apps/clipy/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.2.6": "## 0.2.6\n\n### Patch Changes\n\n- Update Python runtime dependencies and their minimum versions.\n\n"
+        "## 1.0.0": "## 1.0.0\n\n### Major Changes\n\n- Move repository metrics to Cerberus. Install zyplux-cerberus 0.31.0 or later and replace `clipy stats` with `cerberus stats`. The `ctop` and `justpty` commands are unchanged.\n\n"
       },
       "created": false
     },
     "apps/clipy/package.json": {
       "before": {
-        "version": "0.2.5"
+        "version": "0.2.6"
       },
       "after": {
-        "version": "0.2.6"
+        "version": "1.0.0"
       },
       "created": false
     },
     "apps/clipy/pyproject.toml": {
       "before": {
         "project": {
-          "version": "0.2.5"
+          "version": "0.2.6"
         }
       },
       "after": {
         "project": {
-          "version": "0.2.6"
+          "version": "1.0.0"
         }
       },
       "created": false
@@ -138,61 +184,45 @@
     "apps/cz/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 1.2.0": "## 1.2.0\n\n### Minor Changes\n\n- Use loadCoverageFiles from @zyplux/cz/coverage-files to include all TypeScript sources marked needs_tests by the Cerberus source oracle in Vitest coverage.\n\n### Patch Changes\n\n- Validate diagrams with Mermaid 13.\n\n"
+        "## 1.3.0": "## 1.3.0\n\n### Minor Changes\n\n- Use `cz workspace-graph --source-snapshot FILE` to generate a dependency graph from Cerberus classifications in a directory without Git metadata.\n\n"
       },
       "created": false
     },
     "apps/cz/package.json": {
       "before": {
-        "version": "1.1.1"
+        "version": "1.2.0"
       },
       "after": {
-        "version": "1.2.0"
+        "version": "1.3.0"
       },
       "created": false
     },
     "apps/totchef/CHANGELOG.md": {
       "before": {},
       "after": {
-        "## 0.0.14": "## 0.0.14\n\n### Patch Changes\n\n- Update Python runtime dependencies and their minimum versions.\n\n"
+        "## 0.0.15": "## 0.0.15\n\n### Patch Changes\n\n- Finish writing cook logs before clearing the progress bar so it stays off the final report.\n\n- Refresh cook discovery on every listing and expose recipe types to Python callers.\n\n"
       },
       "created": false
     },
     "apps/totchef/package.json": {
       "before": {
-        "version": "0.0.13"
+        "version": "0.0.14"
       },
       "after": {
-        "version": "0.0.14"
+        "version": "0.0.15"
       },
       "created": false
     },
     "apps/totchef/pyproject.toml": {
       "before": {
         "project": {
-          "version": "0.0.13"
+          "version": "0.0.14"
         }
       },
       "after": {
         "project": {
-          "version": "0.0.14"
+          "version": "0.0.15"
         }
-      },
-      "created": false
-    },
-    "packages/eslint-config/CHANGELOG.md": {
-      "before": {},
-      "after": {
-        "## 0.12.10": "## 0.12.10\n\n### Patch Changes\n\n- Update the TypeScript, React, Vitest, Unicorn and Zod lint plugins.\n\n"
-      },
-      "created": false
-    },
-    "packages/eslint-config/package.json": {
-      "before": {
-        "version": "0.12.9"
-      },
-      "after": {
-        "version": "0.12.10"
       },
       "created": false
     }

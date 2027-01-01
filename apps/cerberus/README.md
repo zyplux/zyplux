@@ -6,17 +6,27 @@ The repository guard and shared source classifier. Verifies invariants for zyplu
 
 - [`uv`](https://docs.astral.sh/uv/) and Python 3.14
 
-The `justfile` bite shells out to `just`, which ships with the package (via [`rust-just`](https://pypi.org/project/rust-just/)) — no separate install. The `jscpd` and `fallow` bites run their tools via `pnpx` at exact versions pinned in [`pnpm_policy.py`](src/cerberus/toolchain/pnpm_policy.py), so every cerberus release measures with the same tools everywhere; `pnpm` must be on PATH.
+The `justfile` bite shells out to `just`, which ships with the package (via [`rust-just`](https://pypi.org/project/rust-just/)) — no separate install. The `jscpd` and `fallow` bites run their tools via `pnpx` at exact versions pinned in [`pnpm_policy.py`](src/cerberus/shared/external_tools/pnpm_policy.py), so every cerberus release measures with the same tools everywhere; `pnpm` must be on PATH.
 
 Source checks use tracked and unignored files: TypeScript checks require `.ts`, `.tsx`, `.mts` or `.cts` files, and Python checks require `.py` or `.pyi` files. Executable TypeScript tool configuration counts as source. Manifests used only to install tooling do not require application lint, typecheck or test steps. Ruff, Knip, Pyrefly and pytest configuration stays optional without source; supplied configuration must satisfy the same invariants. Package metadata, dependency, CI and Markdown checks still apply.
 
 Every repository with a package manifest runs `pnpm run lint:workflows` in CI and its local lint recipe, including configuration-only repositories. The script runs actionlint with locked ShellCheck and Pyflakes integrations.
 
-CI uses one unquoted canonical command with literal arguments per `run` step. Python tool calls use `uv run --no-sync`; Prettier uses `pnpm exec prettier --check`.
+Local installation runs `uv sync --all-packages --all-groups` so developers can update the lockfile. Local checks finish with `uv run cerberus --fix`. Use `uv run cerberus --smoke --fix` for early validation.
+
+CI uses one unquoted command with literal arguments per `run` step. Shared setup runs `uv sync --locked --all-packages --all-groups`. Run Python tools with `uv run --locked` and Prettier with `pnpm exec prettier --check`. Finish validation with `uv run --locked cerberus` after tests generate coverage.
 
 The `pre_commit` bite requires pnpm workspaces to install Lefthook through the catalog and the root `prepare` script (`test ! -e .git || lefthook install`). Define piped pre-commit jobs in `lefthook.yml`. Keep Git’s default hook directory and let Lefthook own the pre-commit hook. Cerberus checks the Git settings of the checkout where it runs.
 
-Set `pre_commit.matches_ci = true` in `cerberus.toml` to require identical validation commands. Use one unconditional job starting with `set -e`, optionally source a staged checkout helper with `. scripts/prepare-staged-config.sh`, then list the commands following shared setup in CI, one per line and in order.
+Start the piped jobs with `uv run --no-sync cerberus pre-commit` to launch the installed hook without changing the developer’s environment. By default Cerberus selects checks by file type on a temporary copy of the staged files. Prettier reuses the local pnpm installation.
+
+When fast checks need Ruff or Rumdl, Cerberus runs `uv sync --offline --locked --all-packages --all-groups` once in the temporary checkout and invokes the tools directly from its virtual environment. Full validation always uses this sync. Run `just i` after dependency changes to populate the cache.
+
+Set `pre_commit.matches_ci = true` in `cerberus.toml` to run `pnpm run check:ci` in both pre-commit and CI. Define the checks in the root `package.json` script, joined with `&&` so a failure stops validation. Use a single Lefthook job. In the CI job, follow checkout and shared setup with only `pnpm run check:ci`. Keep workflow and job defaults and environment overrides unset. The validation step can supply `GH_TOKEN` from `github.token`.
+
+Full validation gives the staged files an independent Git index, local release tags and the original remote. It installs dependencies offline from the staged lockfiles with pnpm lifecycle scripts disabled. Keep dependencies cached and any required GitHub credentials available locally.
+
+Run hooks only in trusted checkouts. Workspace builds and staged package scripts execute locally.
 
 Tooling-only repositories carry a Python tooling manifest and run Rumdl for Markdown. Prettier is required only when TypeScript source is present.
 
@@ -27,6 +37,19 @@ The bump bite reads local Git tags by default. Keep the checkout's tags and targ
 Dependency freshness and tool-pin freshness share Airlock's registry client for npm, PyPI and GHCR. Tool-pin lookups select stable npm versions within the `latest` release line that satisfy the configured minimum release age. Lookup failures produce error findings.
 
 Named target tables derive their tag prefix as `<name>-v`; optional `release_tag` overrides the base name. Package names come from the referenced manifest, with optional `package_name` overrides. JSON and TOML manifests default to npm and PyPI publication respectively. Action targets use `kind = "action"` in the checked-out repository. Action fingerprints cover their manifest directory by default; `includes` selects other source paths. The version baseline uses full stable versions matching the target's tag prefix.
+
+## Repository reports
+
+Enable either report in `cerberus.toml`. Both are off by default.
+
+- `pre_commit.stage_workspace_graph = true` generates `WORKSPACE_GRAPH.md` with the locally installed `@zyplux/cz` 1.3.0 or later.
+- `pre_commit.stage_stats = true` generates `line_and_token_stats.md`, including the updated graph when enabled.
+
+Both reports use the staged checkout. Fast mode generates them after validation. Full CI mode generates them first because CI commands can rewrite files. Cerberus stages the reports together only after all checks pass.
+
+`uv run cerberus stats [PATH] [--out FILE] [--title TITLE]` writes line, syntax tree and token counts to `line_and_token_stats.md` in the selected directory. The source oracle groups code into production, infrastructure and tests.
+
+The report measures the full Git index, including unchanged files, using the staged `cerberus.toml`. Unstaged edits and untracked files do not affect the counts. Symbolic links, lockfiles, binary files and the report itself are excluded from totals. The command leaves the index unchanged. The first run may download the `o200k_base` tokenizer data.
 
 ## Lint a repo
 
@@ -49,6 +72,18 @@ Run `uv run cerberus --smoke` after dependency installation. Bites run in smoke 
 
 A repo switches a bite off with `off = true` in that bite's `cerberus.toml` table (see Config below); naming an off bite with `--check` still runs it.
 
+## Run one bite from Python
+
+Use `from cerberus import list_bites, run_bite`. `list_bites()` returns IDs in execution order. `run_bite("justfile", Path("checkout"))` runs that rule directly with the repository configuration and returns a `models.CheckResult`. An unknown ID raises `KeyError`. Pass a `Repository` to share cached reads across calls on the same checkout.
+
+## Source layout
+
+`from cerberus import models` exposes the [public models](src/cerberus/models/__init__.py) shared by checks, commands and tests. They are `Repo`, `Scope`, `Status`, `Finding` and `CheckResult`.
+
+[cli.py](src/cerberus/cli.py) registers one [command](src/cerberus/commands/) per `*_command.py` file. Each [bite](src/cerberus/bites/) defines one rule in a `*_bite.py` file. The [registry](src/cerberus/bites/registry/) lists the rules in execution order.
+
+Keep helpers with the command or category of bites that uses them. [shared/](src/cerberus/shared/) is for code reused across multiple contexts. It imports neither commands nor bites. [Repository](src/cerberus/shared/repository/) handles files and Git history. [GitHub Actions](src/cerberus/shared/github_actions/) discovers workflow files and reads their jobs and steps.
+
 ## Bites
 
 | ID                             | Scope       | Verifies                                                                            |
@@ -58,7 +93,6 @@ A repo switches a bite off with `off = true` in that bite's `cerberus.toml` tabl
 | `justfile`                     | content     | Recipe names, aliases, ordered `check` dependencies and body calls, local cerberus run, wrapped tool calls, no trailing whitespace |
 | `ci_workflow_gate`             | content     | `ci.yml` exists, exposes a `ci` check, runs on PRs (push to `main` recommended)      |
 | `ci_check_sequence`            | content     | `ci.yml` skips drafts, cancels superseded runs and uses shared setup before canonical checks             |
-| `ci_cerberus_step`             | content     | A CI workflow runs cerberus to self-verify org invariants                           |
 | `workflow_toolchain_only`      | content     | Workflows use shared package-manager setup and install no extra tools              |
 | `pyrefly`                      | content     | All code, tests included, type-checks under strict pyrefly with no relaxations       |
 | `ruff`                         | content     | ruff runs standalone in preview with `select = ["ALL"]`; relaxations stay sanctioned |
@@ -77,8 +111,8 @@ A repo switches a bite off with `off = true` in that bite's `cerberus.toml` tabl
 | `unique_test_ids`             | content     | Test file IDs are unique across languages and case IDs match their files               |
 | `story_tests_lockstep_py`      | content     | Python story criteria have a matching, title-matched pytest test          |
 | `story_tests_lockstep_ts`      | content     | Each TypeScript story directory pairs numeric or prefixed criterion IDs with tests          |
-| `cli_py_test_seam`             | content     | CLI apps' story tests import only their root module or cli entry module              |
-| `lib_py_test_seam`             | content     | Libraries' story tests import only their root module                                |
+| `cli_py_test_seam`             | content     | Tests and helpers use public interfaces of CLI apps              |
+| `lib_py_test_seam`             | content     | Tests and helpers use public interfaces of libraries                                |
 | `release_readiness` | content | Change intents are consumed, Python versions match, release notes exist and fingerprints match current contents |
 | `release_surface_version_bump` | git-history | A published target's version is bumped by exactly one step whenever its release contents change |
 | `codeowners_coverage`          | content     | `CODEOWNERS` present and covers `/.github/`                                          |
@@ -108,7 +142,7 @@ The `ci` job uses `if: github.event_name != 'pull_request' || !github.event.pull
 
 Every default lives in [`cerberus.toml`](src/cerberus/cerberus.toml), under its bite's table (`[source_oracle]`, `[justfile]`, `[pytest]`, …). The bundled file is the single home of the defaults; missing required keys are errors. A repo adjusts them with a root `cerberus.toml`, overlaid key by key. An explicit `--config PATH` stands in for that repository file. Lists replace the corresponding default list.
 
-The mandatory `cerberus_schema` bite validates repository overrides against the [configuration schema](src/cerberus/config_schema.py) before other bites run. Unknown settings, invalid types and malformed TOML produce failure findings. It has no configuration table and cannot be disabled.
+The mandatory `cerberus_schema` bite validates repository overrides against the [configuration schema](src/cerberus/shared/cerberus_config/config_schema.py) before other bites run. Unknown settings, invalid types and malformed TOML produce failure findings. It has no configuration table and cannot be disabled.
 
 Configurable bite tables also take a common `off` key, handled by the runner: `off = true` removes the bite from the run entirely — no output line — and an overlay's `off = false` re-enables a bite the bundled defaults ship off. `tool_pins_latest` ships off for exactly that reason: only the repo carrying the pin source can act on it, and that repo's overlay switches it on.
 
@@ -148,6 +182,8 @@ Python callers use `load_source_oracle(repo_root).classify(relative_path)` from 
 `tool_pins_latest` requires the newest stable jscpd/fallow versions eligible under pnpm's one-day release quarantine. It runs only in the repo carrying `pnpm_policy.py`; consumers receive updated pins through Cerberus releases.
 
 ## Package and source checks
+
+Python test checks cover every test and helper classified by the source oracle, including imports under `TYPE_CHECKING`. Tests can use the package root, CLI entry modules and submodules declared in a parent module’s literal `__all__`. Without `__all__`, only names defined in the module itself are public. Imported names require an explicit export.
 
 TypeScript seam checks use ESLint's resolved imports. Focused export, ownership and reference checks enforce package policies.
 

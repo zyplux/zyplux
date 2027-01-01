@@ -7,21 +7,21 @@ from functools import cache, partial
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
-from cerberus.graph.parse import parse_typescript
-from cerberus.graph.resolve_ts import resolve
-from cerberus.model import CheckResult, Scope
-from cerberus.syntax.tree_sitter_nodes import get_node_text, walk_nodes
-from cerberus.syntax.typescript_syntax import parse_jsonc, string_literal
-from cerberus.workspaces.npm_packages import list_packages
-from cerberus.workspaces.tsconfig_paths import load_paths
+from cerberus.bites.parsers.tsconfig_paths import load_paths
+from cerberus.models import CheckResult, Scope
+from cerberus.shared.syntax_parsers.source_parser import parse_typescript
+from cerberus.shared.syntax_parsers.tree_sitter_nodes import get_node_text, walk_nodes
+from cerberus.shared.syntax_parsers.typescript_syntax import parse_jsonc, string_literal
+from cerberus.shared.workspace_packages.npm_packages import list_packages
+from cerberus.shared.workspace_packages.typescript_imports import resolve
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from tree_sitter import Node
 
-    from cerberus.context import Context
-    from cerberus.model import Repo
+    from cerberus.models import Repo
+    from cerberus.shared.repository.context import Context
 
 ID = "no_worker_filesystem_imports"
 SUMMARY = "First-party runtime code reachable from Wrangler Worker entries avoids filesystem builtins"

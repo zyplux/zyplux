@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from cerberus.model import CheckResult, Scope
-from cerberus.repository.release_version_policy import check_release_surface
+from cerberus.bites.releases.release_version_policy import check_release_surface
+from cerberus.models import CheckResult, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
-    from cerberus.model import Repo
+    from cerberus.models import Repo
+    from cerberus.shared.repository.context import Context
 
 ID = "release_surface_version_bump"
 SUMMARY = "a published target's version is bumped by exactly one step whenever its release contents change"

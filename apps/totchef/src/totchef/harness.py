@@ -5,10 +5,11 @@ import pwd
 import shutil
 import stat
 import sys
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import TYPE_CHECKING
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 from loguru import logger
 
@@ -141,7 +142,7 @@ def fetch_url(url: str) -> bytes:
         msg = f"refusing to fetch {url!r}: only http/https URLs are allowed"
         raise ValueError(msg)
     request = Request(url, headers={"User-Agent": USER_AGENT})  # ruff: ignore[suspicious-url-open-usage] — scheme validated above; ruff's own preview mode still flags it: https://github.com/astral-sh/ruff/issues/7918
-    with urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:  # ruff: ignore[suspicious-url-open-usage] — same scheme guard, same acknowledged preview-mode limitation
+    with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:  # ruff: ignore[suspicious-url-open-usage] — same scheme guard, same acknowledged preview-mode limitation
         return response.read()
 
 

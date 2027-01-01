@@ -1,18 +1,18 @@
-"""Python library stories exercise the package root."""
+"""Tests and helpers use public interfaces of libraries."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from cerberus.model import CheckResult, Scope
-from cerberus.story_tests import python_test_imports
+from cerberus.bites.story_tests import python_test_imports
+from cerberus.models import CheckResult, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
-    from cerberus.model import Repo
+    from cerberus.models import Repo
+    from cerberus.shared.repository.context import Context
 
 ID = "lib_py_test_seam"
-SUMMARY = "libraries' story tests import only their root module (never other internals)"
+SUMMARY = "tests and helpers use public interfaces of libraries"
 SCOPE = Scope.CONTENT
 
 

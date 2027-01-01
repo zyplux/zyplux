@@ -41,6 +41,8 @@ if TYPE_CHECKING:
     from totchef.cook_base import CookResult, ReportRow
     from totchef.recipe_types import RecipeConfig
 
+__all__ = ["app"]
+
 app = typer.Typer(
     name="totchef",
     no_args_is_help=True,
@@ -159,7 +161,6 @@ def preview_plan(config: RecipeConfig) -> None:
     """Before a real run, print the plan table from a probe-only pass; its logs go to the file, not the terminal."""
     set_terminal_echo(enabled=False)
     results = run_recipe(config, dry_run=True)
-    drain_logs()
     set_terminal_echo(enabled=True)
     print_report(results, dry_run=True, title="Plan")
 
@@ -168,7 +169,6 @@ def _run_and_report(config: RecipeConfig, log_file: Path, start: float, *, dry_r
     """Run the recipe to completion and print its report; returns None if clean, 1 hard failure, SOFT_FAIL_EXIT soft."""
     results = run_recipe(config, dry_run=dry_run)
     append_removal_notices(config, results)
-    drain_logs()
     set_terminal_echo(enabled=True)
     print_report(results, dry_run=dry_run, elapsed=time.monotonic() - start)
 
@@ -279,8 +279,8 @@ def version_callback(*, value: bool) -> None:
 def list_cooks_callback(*, value: bool) -> None:
     """Print every resolvable cook — section, scope (root/user), origin (built-in/plugin/local) — as TOON."""
     if value:
-        if (path := try_find_recipe()) is not None:
-            registry.set_recipe_cooks_dir(find_cooks_dir(path))
+        path = try_find_recipe()
+        registry.set_recipe_cooks_dir(find_cooks_dir(path) if path else None)
         rows = [
             {"section": section, "scope": "root" if entry.needs_root else "user", "origin": entry.origin}
             for section, entry in sorted(registry.cook_registry().items())

@@ -23,23 +23,23 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./apps/action-setup-pm
-      - run: uv run --no-sync cerberus --smoke
+      - run: uv run --locked cerberus --smoke
         env:
           GH_TOKEN: ${{ github.token }}
       - run: pnpm run lint:workflows
       - run: pnpm run knip
-      - run: uv run --no-sync vulture
+      - run: uv run --locked vulture
       - run: pnpm run typecheck:ts
-      - run: uv run --no-sync rumdl check
-      - run: uv run --no-sync rumdl fmt --check
+      - run: uv run --locked rumdl check
+      - run: uv run --locked rumdl fmt --check
       - run: pnpm run lint:eslint
       - run: pnpm run lint:mermaid
       - run: pnpm exec prettier --check .
-      - run: uv run --no-sync ruff check
-      - run: uv run --no-sync ruff format --check
-      - run: uv run --no-sync pyrefly check
+      - run: uv run --locked ruff check
+      - run: uv run --locked ruff format --check
+      - run: uv run --locked pyrefly check
       - run: pnpm run test
-      - run: uv run --no-sync pytest
-      - run: uv run --no-sync cerberus
+      - run: uv run --locked pytest
+      - run: uv run --locked cerberus
         env:
           GH_TOKEN: ${{ github.token }}

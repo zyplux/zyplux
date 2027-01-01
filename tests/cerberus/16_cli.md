@@ -30,8 +30,6 @@
 
 ### 16.4.2 rejects an unknown check name given on the command line
 
-### 16.4.3 explains replacements for retired bites
-
 ## 16.5 pointing the linter at an alternate config file
 
 ### 16.5.1 uses the recipe requirements from the given config file instead of the bundled defaults
@@ -90,7 +88,7 @@ Bites keep their one-line verdicts by default; `--verbose` asks them to also ite
 
 ## 16.14 documenting configuration
 
-### 16.14.1 bite settings match module names
+### 16.14.1 bite settings match registered bites
 
 ### 16.14.2 local overrides use bite names and explain each setting
 

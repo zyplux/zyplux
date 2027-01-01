@@ -1,5 +1,11 @@
 # @zyplux/cz
 
+## 1.3.0
+
+### Minor Changes
+
+- Use `cz workspace-graph --source-snapshot FILE` to generate a dependency graph from Cerberus classifications in a directory without Git metadata.
+
 ## 1.2.0
 
 ### Minor Changes

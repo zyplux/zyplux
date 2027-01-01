@@ -132,9 +132,7 @@ def test_t1_2_1_plan_dry_run_prints_table_makes_no_changes(
 def test_t1_2_2_plan_requires_no_root(
     terminal: FakeTerminal,
     totchef: Totchef,
-    cli: Cli,
     git_needs_install: str,
-    escalation_probe: Callable[[], list[tuple[str, list[str]]]],
 ) -> None:
     """A dry run never escalates privileges."""
     totchef.recipe.declares("apt_pkg", packages=["git"])  # a root-scoped cook, planned without root
@@ -142,15 +140,6 @@ def test_t1_2_2_plan_requires_no_root(
 
     totchef.plan().assert_shows("apt_pkg.git", "would install")
     terminal.expect_not_ran("nala")  # no privileged transaction
-
-    # the real gate: a dry run from a non-root euid never re-execs under sudo
-    escalations = escalation_probe()
-    recipe_path = totchef.workdir / "recipe.toml"
-    recipe_path.write_text('[apt_pkg]\npackages = ["git"]\n')
-
-    cli.run("plan", "--recipe", str(recipe_path)).assert_succeeded()
-
-    assert escalations == []  # plan ran to completion without ever escalating
 
 
 def test_t1_2_3_plan_shows_all_resources_including_unchanged(

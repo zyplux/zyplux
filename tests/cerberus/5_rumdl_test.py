@@ -4,15 +4,16 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from expected_findings import error, fail, ok
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from cerberus.model import CheckResult
-    from seam_fixtures import MakeFinding, RunCheckOnDisk, RunCheckWithFiles
+    from cerberus import models
+    from seam_fixtures import RunCheckOnDisk, RunCheckWithFiles
 
-type RunRumdl = Callable[[str | None], CheckResult]
+type RunRumdl = Callable[[str | None], models.CheckResult]
 
 CHECK_ID = "rumdl"
 
@@ -38,39 +39,35 @@ FIXED_WITH_EXCLUDE = (
 
 @pytest.fixture
 def run_rumdl(run_check_with_files: RunCheckWithFiles) -> RunRumdl:
-    def run(content: str | None) -> CheckResult:
+    def run(content: str | None) -> models.CheckResult:
         files = {} if content is None else {".rumdl.toml": content}
         return run_check_with_files(CHECK_ID, files)
 
     return run
 
 
-def test_5_1_1_passes_when_the_config_matches_canonical(
-    run_rumdl: RunRumdl, rumdl_canonical: str, ok: MakeFinding
-) -> None:
+def test_5_1_1_passes_when_the_config_matches_canonical(run_rumdl: RunRumdl, rumdl_canonical: str) -> None:
     result = run_rumdl(rumdl_canonical)
     assert result.findings == [ok(".rumdl.toml matches the org canonical")]
 
 
-def test_5_1_2_passes_when_a_repo_specific_exclude_list_is_set(
-    run_rumdl: RunRumdl, rumdl_canonical: str, ok: MakeFinding
-) -> None:
+def test_5_1_2_passes_when_a_repo_specific_exclude_list_is_set(run_rumdl: RunRumdl, rumdl_canonical: str) -> None:
     content = rumdl_canonical.replace("]\n", ']\nexclude = ["reference_clones"]\n', 1)
     result = run_rumdl(content)
     assert result.findings == [ok(".rumdl.toml matches the org canonical")]
 
 
-def test_5_1_3_fails_when_the_rule_config_differs_from_canonical(run_rumdl: RunRumdl, fail: MakeFinding) -> None:
+def test_5_1_3_fails_when_the_rule_config_differs_from_canonical(run_rumdl: RunRumdl) -> None:
     result = run_rumdl(NON_CANONICAL)
     assert result.findings == [fail(".rumdl.toml rule config does not match the org canonical")]
 
 
-def test_5_1_4_fails_when_no_config_file_exists(run_rumdl: RunRumdl, fail: MakeFinding) -> None:
+def test_5_1_4_fails_when_no_config_file_exists(run_rumdl: RunRumdl) -> None:
     result = run_rumdl(None)
     assert result.findings == [fail("no .rumdl.toml at repo root")]
 
 
-def test_5_1_5_errors_when_the_config_cannot_be_parsed(run_rumdl: RunRumdl, error: MakeFinding) -> None:
+def test_5_1_5_errors_when_the_config_cannot_be_parsed(run_rumdl: RunRumdl) -> None:
     result = run_rumdl(UNPARSEABLE)
     assert result.findings == [
         error(
@@ -107,7 +104,7 @@ def test_5_2_3_rewrites_a_non_canonical_config_without_an_exclude_to_the_exact_c
 
 
 def test_5_2_4_passes_when_re_checked_after_being_fixed(
-    fixed_rumdl_toml: Path, run_check_on_disk: RunCheckOnDisk, ok: MakeFinding
+    fixed_rumdl_toml: Path, run_check_on_disk: RunCheckOnDisk
 ) -> None:
     del fixed_rumdl_toml
     result = run_check_on_disk(CHECK_ID, {}, fix=False)

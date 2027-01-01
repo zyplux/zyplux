@@ -7,12 +7,13 @@ from typing import TYPE_CHECKING
 import pytest
 from archive_fixture import configure_python_package, stage_packagers
 from cli_fixture import Reply, Response
+from expected_findings import ok, skip
 from release_fixture import build_release
 from release_surface_fixture import check_surface
 
 if TYPE_CHECKING:
     from release_fixture import ReleaseFixture
-    from seam_fixtures import FakeProc, MakeFinding, RunCheckOnDisk, RunCheckWithFiles
+    from seam_fixtures import FakeProc, RunCheckOnDisk, RunCheckWithFiles
 
 DONE = {"message": "every published target's version tracks its contents", "status": "pass"}
 
@@ -370,16 +371,14 @@ def test_14_4_9_uses_the_highest_stable_version_tag_for_the_configured_prefix(re
 CHECK_ID = "release_surface_version_bump"
 
 
-def test_14_6_1_skips_repos_that_publish_nothing(
-    run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc, skip: MakeFinding
-) -> None:
+def test_14_6_1_skips_repos_that_publish_nothing(run_check_with_files: RunCheckWithFiles, fake_proc: FakeProc) -> None:
     result = run_check_with_files(CHECK_ID, {})
     assert result.findings == [skip("no airlock_targets.toml — repo publishes nothing")]
     assert fake_proc.calls == []
 
 
 def test_14_6_2_checks_the_repository_without_an_npm_cli(
-    run_check_on_disk: RunCheckOnDisk, fake_proc: FakeProc, ok: MakeFinding
+    run_check_on_disk: RunCheckOnDisk, fake_proc: FakeProc
 ) -> None:
     result = run_check_on_disk(CHECK_ID, {"airlock_targets.toml": ""})
     assert result.findings == [ok(DONE["message"])]

@@ -12,12 +12,13 @@ import yaml
 from airlock import registries
 from airlock.errors import RELEASE_ERRORS
 
-from cerberus.model import CheckResult, Repo, Scope
+from cerberus.models import CheckResult, Repo, Scope
+from cerberus.shared.github_actions.workflow_files import load_workflow_files
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
 
-    from cerberus.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "zyplux_deps_latest"
 SUMMARY = "every @zyplux/* npm package, zyplux-* PyPI distribution, and ghcr.io/zyplux image is at latest release"
@@ -91,8 +92,8 @@ def _collect_usages(repo: Repo, ctx: Context) -> list[Usage]:
         usages.update(_uv_lock_usages(uv_lock))
     if (justfile := ctx.file(repo, "justfile")) is not None:
         usages.update(_pinned_text_usages(justfile, "justfile"))
-    for name, workflow in ctx.workflows(repo).items():
-        usages.update(_pinned_text_usages(workflow, f".github/workflows/{name}"))
+    for path, workflow in load_workflow_files(ctx.source).items():
+        usages.update(_pinned_text_usages(workflow, path.as_posix()))
     return sorted(usages)
 
 

@@ -1,5 +1,11 @@
 # zyplux-setup-pm
 
+## 1.2.1
+
+### Patch Changes
+
+- Expose the setup planner as a public Python module.
+
 ## 1.2.0
 
 ### Minor Changes

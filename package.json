@@ -31,7 +31,7 @@
     "lint:package": "publint --strict",
     "skills:install": "skills experimental_install",
     "prepare": "test ! -e .git || lefthook install",
-    "lint:workflows": "actionlint -shellcheck 'uv run --no-sync shellcheck' -pyflakes 'uv run --no-sync pyflakes'"
+    "lint:workflows": "actionlint -shellcheck 'uv run --locked shellcheck' -pyflakes 'uv run --locked pyflakes'"
   },
   "devDependencies": {
     "@kjanat/actionlint": "catalog:",

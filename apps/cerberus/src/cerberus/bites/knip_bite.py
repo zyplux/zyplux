@@ -8,13 +8,13 @@ from typing import TYPE_CHECKING, Any
 import yaml
 from airlock.targets import parse_manifest
 
-from cerberus.model import CheckResult, Scope
-from cerberus.toolchain.source_languages import has_source
-from cerberus.workspaces import workspace_members
+from cerberus.models import CheckResult, Scope
+from cerberus.shared.source_classification.source_languages import has_source
+from cerberus.shared.workspace_packages import workspace_members
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
-    from cerberus.model import Repo
+    from cerberus.models import Repo
+    from cerberus.shared.repository.context import Context
 
 ID = "knip"
 SUMMARY = (

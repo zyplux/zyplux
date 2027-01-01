@@ -6,10 +6,10 @@ import re
 import tomllib
 from typing import TYPE_CHECKING
 
-from cerberus.model import CheckResult, Repo, Scope
+from cerberus.models import CheckResult, Repo, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
+    from cerberus.shared.repository.context import Context
 
 ID = "line_length"
 SUMMARY = "ruff line-length and prettier printWidth are both 120"

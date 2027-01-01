@@ -6,10 +6,7 @@ from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import httpx
-from cerberus import bite_registry, config
-from cerberus.context import local_context
-from cerberus.model import CheckResult, Repo
-from cerberus.repository.release_version_policy import check_release_surface
+from cerberus import models, run_bite
 from cli_fixture import Request
 
 if TYPE_CHECKING:
@@ -18,6 +15,9 @@ if TYPE_CHECKING:
 
 def check_surface(fixture: ReleaseFixture, base: str | None = None) -> list[dict[str, str]]:
     client = httpx.Client
+    env = {**fixture.env, "AIRLOCK_TEST_ENDPOINT": fixture.endpoint}
+    if base:
+        env["GITHUB_BASE_REF"] = base.removeprefix("origin/")
 
     def respond(request: httpx.Request) -> httpx.Response:
         reply = fixture.respond(Request(str(request.url), request.method, dict(request.headers)))
@@ -26,20 +26,18 @@ def check_surface(fixture: ReleaseFixture, base: str | None = None) -> list[dict
         return httpx.Response(reply.status, json=reply.body, request=request)
 
     with (
-        patch.dict(os.environ, {**fixture.env, "AIRLOCK_TEST_ENDPOINT": fixture.endpoint}, clear=True),
+        patch.dict(os.environ, env, clear=True),
         patch(
-            "airlock.registries.httpx.Client",
+            "httpx.Client",
             side_effect=partial(client, transport=httpx.MockTransport(respond)),
         ),
     ):
         return [
             {"message": finding.message, "status": finding.status.name.lower()}
-            for finding in check_release_surface(
-                Repo("demo"), local_context(config.load(repo_root=fixture.root), fixture.root), base=base
-            )
+            for finding in run_bite("release_surface_version_bump", fixture.root).findings
         ]
 
 
-def check_readiness(fixture: ReleaseFixture) -> CheckResult:
+def check_readiness(fixture: ReleaseFixture) -> models.CheckResult:
     with patch.dict(os.environ, {**fixture.env, "AIRLOCK_TEST_ENDPOINT": fixture.endpoint}, clear=True):
-        return bite_registry.BY_ID["release_readiness"].run(Repo("demo"), local_context(config.load(), fixture.root))
+        return run_bite("release_readiness", fixture.root)

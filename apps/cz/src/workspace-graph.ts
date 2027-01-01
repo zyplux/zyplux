@@ -273,8 +273,8 @@ const buildReport = (members: Workspace[]) => {
   return lines.join('\n');
 };
 
-export const writeWorkspaceGraph = async (directory: string) => {
-  const { files, root } = await loadSourceSnapshot(directory);
+export const writeWorkspaceGraph = async (directory: string, sourceSnapshot?: string) => {
+  const { files, root } = await loadSourceSnapshot(directory, sourceSnapshot);
   const members = await loadWorkspaces(
     root,
     Object.fromEntries(Object.entries(files).filter(([, classification]) => classification.kind !== 'demo')),

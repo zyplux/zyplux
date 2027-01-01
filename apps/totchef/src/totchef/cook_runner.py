@@ -19,7 +19,7 @@ from loguru import logger
 from totchef import shell
 from totchef.cook_base import CookResult, EntrySpec, ReportRow, StateCook, Status, VersionedCook
 from totchef.harness import become_user
-from totchef.logs import cook_context, inline_mode
+from totchef.logs import cook_context, drain_logs, inline_mode
 from totchef.recipe_graph import (
     Node,
     build_cook,
@@ -608,5 +608,7 @@ def run_recipe(config: RecipeConfig, *, dry_run: bool) -> dict[str, CookResult]:
         while scheduler.running:
             scheduler.drain_one()
             bar.advance()
+        # A pending log line can redraw the live bar after Rich clears it.
+        drain_logs()
 
     return scheduler.results

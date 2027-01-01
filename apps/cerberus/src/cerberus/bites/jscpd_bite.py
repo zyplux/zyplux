@@ -11,13 +11,13 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from cerberus.model import CheckResult, Scope
-from cerberus.toolchain import pnpm_policy, subprocess_runner
-from cerberus.workspaces import workspace_members
+from cerberus.models import CheckResult, Scope
+from cerberus.shared.external_tools import pnpm_policy, subprocess_runner
+from cerberus.shared.workspace_packages import workspace_members
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
-    from cerberus.model import Repo
+    from cerberus.models import Repo
+    from cerberus.shared.repository.context import Context
 
 ID = "jscpd"
 SUMMARY = "copy-paste duplication per language stays under the configured jscpd threshold"

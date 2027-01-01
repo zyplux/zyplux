@@ -49,8 +49,9 @@ arrive.
 
 ### t8.2.1 transient progress bar cleared on exit
 
-On an interactive terminal, a transient progress bar shows completed/total
-resources and elapsed time; it's cleared on exit, leaving the logs above it.
+**Feature.** Operators see progress and elapsed time while cooks run. When the last cook finishes, its log line stays visible and the progress bar disappears before the report.
+
+**Test.** Run two cooks in a terminal. Check that the bar advances from 0/2 to 2/2, shows elapsed time and clears after both the final update and the last completion line. Check that the report contains no progress bar.
 
 ### t8.2.2 log lines colorized and tagged per cook
 
@@ -75,16 +76,9 @@ Each run writes a timestamped log under the invoking user's state dir
 (`~/.local/state/totchef/logs/`), resolved from `SUDO_USER` so a root re-exec still
 logs to the user's home, then chowned back to the user.
 
-### t8.3.2 all output funnels through a single pump
+### t8.3.2 terminal and log show cook output in order
 
-All output — the parent's and every forked cook's stdout/stderr — funnels
-through a single pump so log lines never interleave with the live table/progress
-region.
-
-### t8.3.2.2 write log is a safe no-op before a run opens a handle
-
-Before any run has opened a log handle, writing a log line is a safe no-op
-rather than a crash.
+The operator can correlate live output with the saved run. Two dependent cooks write to stdout and stderr. Both transcripts must show each line once, in execution order, before the report, with no internal drain markers.
 
 ### t8.3.3 dry run shows only plan on terminal but logs everything
 

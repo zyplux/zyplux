@@ -5,14 +5,15 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
+from expected_findings import fail, ok, skip
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from cerberus.model import CheckResult
-    from seam_fixtures import MakeFinding, RunCheckWithFiles
+    from cerberus import models
+    from seam_fixtures import RunCheckWithFiles
 
-type RunTsProjectReferences = Callable[[dict[str, str]], CheckResult]
+type RunTsProjectReferences = Callable[[dict[str, str]], models.CheckResult]
 
 CHECK_ID = "tsc"
 
@@ -32,23 +33,19 @@ def run_ts_project_references(run_check_with_files: RunCheckWithFiles) -> RunTsP
     return partial(run_check_with_files, CHECK_ID)
 
 
-def test_10_1_1_skips_repos_with_no_package_json(
-    run_ts_project_references: RunTsProjectReferences, skip: MakeFinding
-) -> None:
+def test_10_1_1_skips_repos_with_no_package_json(run_ts_project_references: RunTsProjectReferences) -> None:
     result = run_ts_project_references({"README.md": "# demo\n"})
     assert result.findings == [skip("no package.json")]
 
 
 def test_10_1_2_skips_repos_without_a_pnpm_workspace_manifest(
-    run_ts_project_references: RunTsProjectReferences, skip: MakeFinding
+    run_ts_project_references: RunTsProjectReferences,
 ) -> None:
     result = run_ts_project_references({"package.json": _TSB_PKG, "tsconfig.json": "{}"})
     assert result.findings == [skip("not a workspace")]
 
 
-def test_10_1_3_skips_workspaces_with_no_tsconfig_file(
-    run_ts_project_references: RunTsProjectReferences, skip: MakeFinding
-) -> None:
+def test_10_1_3_skips_workspaces_with_no_tsconfig_file(run_ts_project_references: RunTsProjectReferences) -> None:
     result = run_ts_project_references({"package.json": _TSB_PKG, **_WORKSPACE_YAML})
     assert result.findings == [skip("no tsconfig")]
 
@@ -57,7 +54,7 @@ def test_10_1_3_skips_workspaces_with_no_tsconfig_file(
     "manifest", [_NO_TYPECHECK_PKG, _BLANK_TYPECHECK_PKG, "not json"], ids=["missing", "blank", "invalid_json"]
 )
 def test_10_2_1_fails_when_the_typecheck_script_is_missing_or_blank(
-    run_ts_project_references: RunTsProjectReferences, manifest: str, fail: MakeFinding
+    run_ts_project_references: RunTsProjectReferences, manifest: str
 ) -> None:
     result = run_ts_project_references({"package.json": manifest, "tsconfig.json": "{}", **_WORKSPACE_YAML})
     assert result.findings == [fail("no `typecheck` script; expected `tsc -b` (project references)")]
@@ -74,7 +71,7 @@ def test_10_2_1_fails_when_the_typecheck_script_is_missing_or_blank(
     ids=["single_project", "per_package_fanout", "mention_only", "background_with_comment"],
 )
 def test_10_2_2_fails_when_the_typecheck_script_does_not_build_via_project_references(
-    run_ts_project_references: RunTsProjectReferences, manifest: str, script: str, fail: MakeFinding
+    run_ts_project_references: RunTsProjectReferences, manifest: str, script: str
 ) -> None:
     result = run_ts_project_references({"package.json": manifest, "tsconfig.json": "{}", **_WORKSPACE_YAML})
     assert result.findings == [fail(f"`typecheck` must run `tsc -b` (project references); found `{script}`")]
@@ -86,7 +83,7 @@ def test_10_2_2_fails_when_the_typecheck_script_does_not_build_via_project_refer
     ids=["tsc -b", "tsc --build", "delegated", "commented"],
 )
 def test_10_2_3_passes_when_the_typecheck_script_builds_via_project_references(
-    run_ts_project_references: RunTsProjectReferences, manifest: str, ok: MakeFinding
+    run_ts_project_references: RunTsProjectReferences, manifest: str
 ) -> None:
     result = run_ts_project_references({"package.json": manifest, "tsconfig.json": "{}", **_WORKSPACE_YAML})
     assert result.findings == [ok("typecheck runs via project references")]

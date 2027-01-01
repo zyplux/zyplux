@@ -1,5 +1,11 @@
 # zyplux-airlock
 
+## 2.2.11
+
+### Patch Changes
+
+- Report release errors consistently from the Typer app and allow callers to control polling delays per invocation.
+
 ## 2.2.10
 
 ### Patch Changes

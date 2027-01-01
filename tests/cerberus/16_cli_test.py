@@ -1,16 +1,16 @@
 # @story
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import tomllib
 from importlib import resources
-from operator import itemgetter
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from cerberus import __version__
+from cerberus import __version__, list_bites
 from cerberus.cli import app
 from rich.text import Text
 from typer.testing import CliRunner
@@ -18,9 +18,7 @@ from typer.testing import CliRunner
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from cerberus.context import Context
-    from cerberus.model import CheckResult, Repo
-    from seam_fixtures import RegisterFakeCheck
+    from seam_fixtures import FakeProc
     from typer.testing import Result
 
 
@@ -53,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo ci
-      - run: uvx zyplux-cerberus
+      - run: uv run --locked cerberus
 """
 
 CONFORMING_CODEOWNERS = """\
@@ -99,39 +97,49 @@ def test_16_1_2_defaults_to_the_current_directory_when_no_path_argument_is_given
 
 @requires_just
 def test_16_1_3_prints_each_active_bites_id_outcome_and_elapsed_time(
-    conforming_repo: Path, invoke_lint: Callable[..., Result], known_check_ids: tuple[str, ...], ctx: Context
+    conforming_repo: Path, invoke_lint: Callable[..., Result]
 ) -> None:
     (conforming_repo / ".github" / "CODEOWNERS").unlink()
 
     result = invoke_lint()
 
     assert result.exit_code == 1
-    for check_id in known_check_ids:
-        if check_id in ctx.config.disabled_bites:
+    defaults = tomllib.loads(resources.files("cerberus").joinpath("cerberus.toml").read_text())
+    disabled = {key for key, settings in defaults.items() if settings.get("off")}
+    for check_id in list_bites():
+        if check_id in disabled:
             assert check_id not in result.output
             continue
         rendered = (f"🐾 {check_id}", f"💢 {check_id}:", f"○ {check_id}:")
         assert any(line in result.output for line in rendered)
     assert "error: 💢 codeowners_coverage:" in result.output
     assert "🐾 justfile" in result.output
-    active_ids = set(known_check_ids) - ctx.config.disabled_bites
+    active_ids = set(list_bites()) - disabled
     assert len(re.findall(r"\b\d+ms$", result.output, re.MULTILINE)) == len(active_ids)
 
 
-def test_16_1_4_appends_a_bites_measured_detail_to_its_line(
-    invoke_lint: Callable[..., Result], register_fake_check: RegisterFakeCheck, check_result: type[CheckResult]
-) -> None:
-    def measured(repo: Repo, _ctx: Context) -> CheckResult:
-        result = check_result("codeowners_coverage", repo.name)
-        result.detail = "ts: 1167 (2.20%); py: 1623 (1.30%)"
-        return result
+@pytest.fixture
+def lint_duplicates(
+    conforming_repo: Path, fake_proc: FakeProc, invoke_lint: Callable[..., Result]
+) -> Callable[..., Result]:
+    (conforming_repo / "source.ts").write_text("export const sample = 1;")
 
-    register_fake_check("codeowners_coverage", measured)
+    def span(path: str, line: int) -> dict[str, object]:
+        return {"name": path, "startLoc": {"line": line, "column": 1}, "endLoc": {"line": line + 2, "column": 9}}
 
-    result = invoke_lint("--check", "codeowners_coverage")
+    report = {
+        "statistics": {"formats": {"typescript": {"duplicatedTokens": 54, "percentageTokens": 2.2}}},
+        "duplicates": [{"firstFile": span("src/a.ts", 4), "secondFile": span("src/b.ts", 40)}],
+    }
+    fake_proc.serve("jscpd", output_files={"jscpd-report.json": json.dumps(report)})
+    (conforming_repo / "cerberus.toml").write_text("[jscpd]\nthreshold = 7\n")
+    return invoke_lint
 
+
+def test_16_1_4_appends_a_bites_measured_detail_to_its_line(lint_duplicates: Callable[..., Result]) -> None:
+    result = lint_duplicates("--check", "jscpd")
     assert result.exit_code == 0, result.output
-    assert "🐾 codeowners_coverage ts: 1167 (2.20%); py: 1623 (1.30%)" in result.output
+    assert "🐾 jscpd ts: 54 (2.20%)" in result.stdout
 
 
 @requires_just
@@ -289,10 +297,10 @@ def test_16_6_5_disables_coverage_enforcement_independently_of_the_vitest_runner
     assert "🐾 vitest" in result.output
 
 
-def test_16_7_1_lists_every_registered_check_by_id(known_check_ids: tuple[str, ...]) -> None:
+def test_16_7_1_lists_every_registered_check_by_id() -> None:
     result = runner.invoke(app, ["list"])
     assert result.exit_code == 0, result.output
-    assert all(check_id in result.output for check_id in known_check_ids)
+    assert all(check_id in result.output for check_id in list_bites())
 
 
 def test_16_8_1_prints_the_cerberus_version() -> None:
@@ -309,140 +317,51 @@ def test_16_9_1_rejects_unknown_repository_options(invoke_lint: Callable[..., Re
 
 
 def test_16_10_1_reports_a_crashing_check_as_an_error_instead_of_aborting_the_run(
-    invoke_lint: Callable[..., Result], register_fake_check: RegisterFakeCheck
+    invoke_lint: Callable[..., Result], conforming_repo: Path
 ) -> None:
-    def explode(_repo: Repo, _ctx: Context) -> CheckResult:
-        msg = "boom"
-        raise RuntimeError(msg)
-
-    register_fake_check("codeowners_coverage", explode)
-
-    result = invoke_lint("--check", "codeowners_coverage")
-
+    (conforming_repo / ".github" / "CODEOWNERS").write_bytes(b"\xff")
+    result = invoke_lint("--check", "codeowners_coverage", "--check", "rumdl")
     assert result.exit_code == 1
-    assert re.search(r"codeowners_coverage: bite crashed: boom \d+ms", result.output)
+    assert "codeowners_coverage: bite crashed:" in result.stdout
+    assert "🐾 rumdl" in result.stdout
 
 
-def test_16_11_1_renders_a_skipped_bite_with_its_skip_glyph_and_reason(
-    invoke_lint: Callable[..., Result], register_fake_check: RegisterFakeCheck, check_result: type[CheckResult]
-) -> None:
-    def skipping(repo: Repo, _ctx: Context) -> CheckResult:
-        result = check_result("codeowners_coverage", repo.name)
-        result.skip("no airlock_targets.toml — repo publishes nothing")
-        return result
-
-    register_fake_check("codeowners_coverage", skipping)
-
-    result = invoke_lint("--check", "codeowners_coverage")
-
+def test_16_11_1_renders_a_skipped_bite_with_its_skip_glyph_and_reason(invoke_lint: Callable[..., Result]) -> None:
+    result = invoke_lint("--check", "release_surface_version_bump")
     assert result.exit_code == 0, result.output
-    assert "○ codeowners_coverage: no airlock_targets.toml — repo publishes nothing" in result.output
-    assert "🐾 codeowners_coverage" not in result.output
-
-
-_REPO_OVERRIDE_TOML = "[jscpd]\nthreshold = 7\n"
-
-
-def _register_config_probe(register_fake_check: RegisterFakeCheck, check_result: type[CheckResult]) -> None:
-    def probe(repo: Repo, ctx: Context) -> CheckResult:
-        result = check_result("codeowners_coverage", repo.name)
-        result.detail = f"threshold {ctx.config.jscpd_threshold:g} marker `{ctx.config.default_recipe_marker}`"
-        return result
-
-    register_fake_check("codeowners_coverage", probe)
+    assert "○ release_surface_version_bump: no airlock_targets.toml" in result.stdout
+    assert "🐾 release_surface_version_bump" not in result.stdout
 
 
 def test_16_12_1_overlays_a_repo_root_cerberus_toml_onto_the_bundled_defaults(
-    conforming_repo: Path,
-    invoke_lint: Callable[..., Result],
-    register_fake_check: RegisterFakeCheck,
-    check_result: type[CheckResult],
+    lint_duplicates: Callable[..., Result],
 ) -> None:
-    _register_config_probe(register_fake_check, check_result)
-    (conforming_repo / "cerberus.toml").write_text(_REPO_OVERRIDE_TOML)
-
-    result = invoke_lint("--check", "codeowners_coverage")
-
+    result = lint_duplicates("--check", "jscpd", "--check", "justfile")
     assert result.exit_code == 0, result.output
-    assert "threshold 7 marker `just --list`" in result.output
+    assert "🐾 jscpd ts: 54 (2.20%)" in result.stdout
+    assert "🐾 justfile" in result.stdout
 
 
 def test_16_12_2_applies_an_explicit_config_file_in_place_of_the_repos_own_overlay(
-    conforming_repo: Path,
-    invoke_lint: Callable[..., Result],
-    register_fake_check: RegisterFakeCheck,
-    check_result: type[CheckResult],
+    conforming_repo: Path, lint_duplicates: Callable[..., Result]
 ) -> None:
-    _register_config_probe(register_fake_check, check_result)
-    (conforming_repo / "cerberus.toml").write_text(_REPO_OVERRIDE_TOML)
     explicit = conforming_repo / "explicit.toml"
     explicit.write_text('[justfile]\ndefault_recipe_marker = "just --menu"\n')
-
-    result = invoke_lint("--check", "codeowners_coverage", "--config", str(explicit))
-
-    assert result.exit_code == 0, result.output
-    assert "threshold 0.1 marker `just --menu`" in result.output
+    result = lint_duplicates("--check", "jscpd", "--check", "justfile", "--config", str(explicit))
+    assert result.exit_code == 1, result.output
+    assert "💢 jscpd: ts: 54 (2.20%)" in result.stdout
+    assert "just --menu" in result.stdout
 
 
 def test_16_13_1_prints_a_bites_verbose_lines_only_when_run_with_verbose(
-    invoke_lint: Callable[..., Result], register_fake_check: RegisterFakeCheck, check_result: type[CheckResult]
+    lint_duplicates: Callable[..., Result],
 ) -> None:
-    def measured_clones(repo: Repo, _ctx: Context) -> CheckResult:
-        result = check_result("codeowners_coverage", repo.name)
-        result.ok("duplication is under the threshold in every language")
-        result.verbose_lines = ["    src/a.ts [4:1 - 24:9] duplicates src/b.ts [40:1 - 60:9]"]
-        return result
-
-    register_fake_check("codeowners_coverage", measured_clones)
-
-    plain = invoke_lint("--check", "codeowners_coverage")
+    plain = lint_duplicates("--check", "jscpd")
     assert plain.exit_code == 0, plain.output
-    assert "duplicates" not in plain.output
-
-    verbose = invoke_lint("--check", "codeowners_coverage", "--verbose")
+    assert "duplicates" not in plain.stdout
+    verbose = lint_duplicates("--check", "jscpd", "--verbose")
     assert verbose.exit_code == 0, verbose.output
-    assert "src/a.ts [4:1 - 24:9] duplicates src/b.ts [40:1 - 60:9]" in verbose.output
-
-
-@pytest.mark.parametrize(
-    "retirement",
-    [
-        ("package_exports", "consistent_package_export_entries"),
-        ("package_side_effects", "explicit_module_side_effects"),
-        ("project_references", "consistent_workspace_project_references"),
-        ("worker_runtime", "no_worker_filesystem_imports"),
-        ("cli_ts_test_seam", "test-seam-only-imports/use-package-type-exports/no-type-only-dependencies"),
-        ("lib_ts_test_seam", "test-seam-only-imports/use-package-type-exports/no-type-only-dependencies"),
-        ("fixture_roles_ts", "test-seam-only-imports/use-package-type-exports/no-type-only-dependencies"),
-        ("contract_keepers", "repository-local tests"),
-        ("dependency_direction", "repository-local tests"),
-    ],
-    ids=itemgetter(0),
-)
-@pytest.mark.parametrize("is_colored", [False, True])
-def test_16_4_3_explains_replacements_for_retired_bites(
-    conforming_repo: Path,
-    invoke_lint: Callable[..., Result],
-    retirement: tuple[str, str],
-    monkeypatch: pytest.MonkeyPatch,
-    *,
-    is_colored: bool,
-) -> None:
-    retired, replacement = retirement
-    monkeypatch.setenv("TERM", "xterm-256color")
-    monkeypatch.setenv("FORCE_COLOR", "1")
-    if is_colored:
-        monkeypatch.delenv("NO_COLOR", raising=False)
-    else:
-        monkeypatch.setenv("NO_COLOR", "1")
-    result = invoke_lint("--check", retired)
-    assert result.exit_code == USAGE_ERROR_EXIT
-    assert f"retired bite `{retired}`" in result.output
-    assert replacement in " ".join(Text.from_ansi(result.output).plain.replace("│", " ").split()), result.output
-    (conforming_repo / "cerberus.toml").write_text(f"[{retired}]\noff = true\n")
-    result = invoke_lint("--check", "codeowners_coverage")
-    assert result.exit_code == 1, result.output
-    assert f"{retired}: Extra inputs are not permitted" in " ".join(Text.from_ansi(result.output).plain.split())
+    assert "src/a.ts [4:1 - 6:9] duplicates src/b.ts [40:1 - 42:9]" in verbose.stdout
 
 
 def test_16_5_3_rejects_an_unknown_bite_setting(
@@ -456,15 +375,14 @@ def test_16_5_3_rejects_an_unknown_bite_setting(
     assert "vitest.min_coverage: Extra inputs are not permitted" in diagnostic
 
 
-def test_16_14_1_bite_settings_match_module_names(bite_module_names: dict[str, str]) -> None:
+def test_16_14_1_bite_settings_match_registered_bites() -> None:
     settings = tomllib.loads(resources.files("cerberus").joinpath("cerberus.toml").read_text())
-    assert bite_module_names == {name: name for name in bite_module_names}
-    assert settings.keys() == bite_module_names.keys() - {"cerberus_schema"}
+    assert settings.keys() == set(list_bites()) - {"cerberus_schema"}
 
 
-def test_16_14_2_local_overrides_use_bite_names_and_explain_each_setting(bite_module_names: dict[str, str]) -> None:
+def test_16_14_2_local_overrides_use_bite_names_and_explain_each_setting() -> None:
     local = (Path(__file__).resolve().parents[2] / "cerberus.toml").read_text()
-    assert tomllib.loads(local).keys() <= bite_module_names.keys()
+    assert tomllib.loads(local).keys() <= set(list_bites())
     assignments = re.finditer(r"(?m)^[ \t]*(?:\"[^\"\n]+\"|'[^'\n]+'|[\w.-]+)[ \t]*=", local)
     undocumented = []
     for assignment in assignments:
@@ -486,7 +404,7 @@ def test_16_15_1_skips_source_bites_when_manifests_only_install_tools(
         "minimumReleaseAge: 1440\nminimumReleaseAgeExcludePrune: true\n"
     )
     (conforming_repo / "lefthook.yml").write_text(
-        "pre-commit:\n  piped: true\n  jobs:\n    - run: uv run rumdl check\n"
+        "pre-commit:\n  piped: true\n  jobs:\n    - run: uv run --no-sync cerberus pre-commit\n"
     )
     (conforming_repo / "pyproject.toml").write_text("[tool.uv]\npackage = false\n")
     (conforming_repo / ".github/workflows/ci.yml").write_text(
@@ -496,7 +414,7 @@ def test_16_15_1_skips_source_bites_when_manifests_only_install_tools(
                 "      - uses: actions/checkout@v7\n"
                 "      - uses: zyplux/zyplux/apps/action-setup-pm@main\n"
                 "      - run: pnpm run lint:workflows\n"
-                "      - run: uv run --no-sync rumdl check"
+                "      - run: uv run --locked rumdl check"
             ),
         )
     )

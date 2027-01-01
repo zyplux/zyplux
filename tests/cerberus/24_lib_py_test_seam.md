@@ -20,16 +20,20 @@
 
 ### 24.2.5 allows a story test to import a third party module directly
 
-### 24.2.6 passes a disallowed import guarded under type checking
+### 24.2.6 rejects an internal import guarded under type checking
 
-### 24.2.7 passes a disallowed import guarded under a dotted type checking attribute
+### 24.2.7 rejects an internal import guarded under a dotted type checking attribute
 
 ### 24.2.8 fails a story test with a bare import of a deep submodule
 
 ### 24.2.9 passes a story test importing an annotated top level constant from the root module
 
-## 24.3 scoping to a package's own story tests
+## 24.3 checking tests and supporting code
 
 ### 24.3.1 skips cleanly when a package has no story test files yet
 
 ### 24.3.2 checks story tests nested under a domain
+
+### 24.3.3 explicitly exported modules are public
+
+A library may publish a submodule in its root `__all__`. Verify that the same imports pass with the declaration and fail without it.

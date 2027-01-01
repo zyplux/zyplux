@@ -1,5 +1,11 @@
 # zyplux-clipy
 
+## 1.0.0
+
+### Major Changes
+
+- Move repository metrics to Cerberus. Install zyplux-cerberus 0.31.0 or later and replace `clipy stats` with `cerberus stats`. The `ctop` and `justpty` commands are unchanged.
+
 ## 0.2.6
 
 ### Patch Changes

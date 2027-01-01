@@ -4,14 +4,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from expected_findings import error, fail, ok, skip
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from cerberus.model import CheckResult
-    from seam_fixtures import MakeFinding, RunCheckWithFiles
+    from cerberus import models
+    from seam_fixtures import RunCheckWithFiles
 
-type RunPytestCoverage = Callable[[str | None], CheckResult]
+type RunPytestCoverage = Callable[[str | None], models.CheckResult]
 
 CHECK_ID = "pytest"
 PYPROJECT = "pyproject.toml"
@@ -21,30 +22,26 @@ _OK_MESSAGE = "pytest coverage gate enforces >= 90% ([tool.coverage.report] fail
 
 @pytest.fixture
 def run_pytest_coverage(run_check_with_files: RunCheckWithFiles) -> RunPytestCoverage:
-    def _run(pyproject: str | None) -> CheckResult:
+    def _run(pyproject: str | None) -> models.CheckResult:
         files = {} if pyproject is None else {PYPROJECT: pyproject, "app.py": ""}
         return run_check_with_files(CHECK_ID, files)
 
     return _run
 
 
-def test_18_1_1_skips_repos_with_no_pyproject_file(run_pytest_coverage: RunPytestCoverage, skip: MakeFinding) -> None:
+def test_18_1_1_skips_repos_with_no_pyproject_file(run_pytest_coverage: RunPytestCoverage) -> None:
     result = run_pytest_coverage(None)
 
     assert result.findings == [skip("no pyproject.toml (not a Python repo)")]
 
 
-def test_18_2_1_errors_when_pyproject_cannot_be_parsed(
-    run_pytest_coverage: RunPytestCoverage, error: MakeFinding
-) -> None:
+def test_18_2_1_errors_when_pyproject_cannot_be_parsed(run_pytest_coverage: RunPytestCoverage) -> None:
     result = run_pytest_coverage("[project\nname = 'demo'\n")
 
     assert result.findings == [error("could not parse pyproject.toml")]
 
 
-def test_18_2_2_fails_when_there_is_no_tool_coverage_report_fail_under(
-    run_pytest_coverage: RunPytestCoverage, fail: MakeFinding
-) -> None:
+def test_18_2_2_fails_when_there_is_no_tool_coverage_report_fail_under(run_pytest_coverage: RunPytestCoverage) -> None:
     result = run_pytest_coverage("[project]\nname = 'demo'\n")
 
     assert result.findings == [
@@ -55,9 +52,7 @@ def test_18_2_2_fails_when_there_is_no_tool_coverage_report_fail_under(
     ]
 
 
-def test_18_2_3_fails_when_fail_under_is_not_a_number(
-    run_pytest_coverage: RunPytestCoverage, fail: MakeFinding
-) -> None:
+def test_18_2_3_fails_when_fail_under_is_not_a_number(run_pytest_coverage: RunPytestCoverage) -> None:
     pyproject = "[project]\nname = 'demo'\n\n[tool.coverage.report]\nfail_under = 'ninety'\n"
 
     result = run_pytest_coverage(pyproject)
@@ -67,9 +62,7 @@ def test_18_2_3_fails_when_fail_under_is_not_a_number(
     ]
 
 
-def test_18_3_1_fails_when_fail_under_is_below_the_required_floor(
-    run_pytest_coverage: RunPytestCoverage, fail: MakeFinding
-) -> None:
+def test_18_3_1_fails_when_fail_under_is_below_the_required_floor(run_pytest_coverage: RunPytestCoverage) -> None:
     pyproject = "[project]\nname = 'demo'\n\n[tool.coverage.report]\nfail_under = 80\n"
 
     result = run_pytest_coverage(pyproject)
@@ -79,7 +72,7 @@ def test_18_3_1_fails_when_fail_under_is_below_the_required_floor(
 
 @pytest.mark.parametrize("fail_under", [90, 95], ids=["at-floor", "above-floor"])
 def test_18_3_2_passes_when_fail_under_meets_or_exceeds_the_required_floor(
-    run_pytest_coverage: RunPytestCoverage, fail_under: int, ok: MakeFinding
+    run_pytest_coverage: RunPytestCoverage, fail_under: int
 ) -> None:
     pyproject = f"[project]\nname = 'demo'\n\n[tool.coverage.report]\nfail_under = {fail_under}\n"
 

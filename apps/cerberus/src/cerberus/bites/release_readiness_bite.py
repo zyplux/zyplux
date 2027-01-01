@@ -8,11 +8,11 @@ from airlock.content_hash import validate_contents
 from airlock.errors import RELEASE_ERRORS
 from airlock.notes import load_prepared_targets
 
-from cerberus.model import CheckResult, Scope
+from cerberus.models import CheckResult, Scope
 
 if TYPE_CHECKING:
-    from cerberus.context import Context
-    from cerberus.model import Repo
+    from cerberus.models import Repo
+    from cerberus.shared.repository.context import Context
 
 ID = "release_readiness"
 SUMMARY = "release notes, tracking versions and content fingerprints are ready for publication"

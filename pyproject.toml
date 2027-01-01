@@ -14,7 +14,6 @@ members = [
     "apps/clipy",
     "apps/action-setup-pm",
     "apps/totchef",
-    "apps/token_stats",
 ]
 
 [tool.uv.sources]
@@ -22,14 +21,13 @@ zyplux-airlock = { workspace = true }
 
 [tool.pytest.ini_options]
 pythonpath = ["tests/release_fixtures"]
-addopts = "-n auto --cov=airlock --cov=cerberus --cov=clipy --cov=setup_pm --cov=totchef --cov=token_stats --cov-report=term-missing --durations=20"
+addopts = "-n auto --cov=airlock --cov=cerberus --cov=clipy --cov=setup_pm --cov=totchef --cov-report=term-missing --durations=20"
 testpaths = [
     "tests/airlock",
     "tests/cerberus",
     "tests/clipy",
     "tests/setup_pm",
     "tests/totchef",
-    "tests/token_stats",
 ]
 
 [tool.coverage.run]
@@ -48,14 +46,12 @@ paths = [
     "apps/clipy/src",
     "apps/action-setup-pm/src",
     "apps/totchef/src",
-    "apps/token_stats/src",
     "tests/airlock",
     "tests/cerberus",
     "tests/clipy",
     "tests/release_fixtures",
     "tests/setup_pm",
     "tests/totchef",
-    "tests/token_stats",
 ]
 ignore_decorators = ["@app.command", "@app.callback", "@model_validator"]
 # Cooks are resolved by entry point / config-dir convention (totchef.registry), so vulture
@@ -65,7 +61,6 @@ ignore_names = [
     "pytestmark",
     "*Cook",
     "model_config",
-    "_fake_tokenizer_backend",
 ]
 
 [dependency-groups]

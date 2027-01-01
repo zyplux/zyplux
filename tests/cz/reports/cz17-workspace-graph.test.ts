@@ -148,4 +148,20 @@ describe('cz17.2 rendering the shared classification', () => {
     await expect(cz.run('workspace-graph')).rejects.toThrow();
     expect(await reports.graph()).toBe('previous report');
   });
+
+  test('cz17.2.5 builds a graph from the supplied source snapshot', async ({ cz, reports }) => {
+    await seedWorkspaces(reports);
+    await reports.write(
+      'sources.json',
+      JSON.stringify({
+        'packages/one/package.json': { is_test: false, kind: 'infra', needs_tests: false, root: 'packages/one' },
+      }),
+    );
+    await cz.run('workspace-graph', '.', '--source-snapshot', 'sources.json');
+    const report = await reports.graph();
+    expect(report).toContain('group_infra["infra"]');
+    expect(report).toContain('["one"]');
+    expect(report).not.toContain('["two"]');
+    expect(report).not.toContain('group_prod');
+  });
 });

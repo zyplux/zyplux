@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
     from act_fixtures import Totchef
     from arrange_fixtures import FakeHttp, FakeSkillsRepo, FakeSystem, FakeTerminal, RecipeBuilder
-    from totchef.recipe_types import RecipeValue
+    from totchef import RecipeValue
 
 
 def test_t12_1_1_skills_installs_each_declared_repo_via_the_skills_cli(
